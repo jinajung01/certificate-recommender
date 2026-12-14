@@ -1,0 +1,4 @@
+/** 서비스명 (2026-12-14 사용자 결정. 이전 이름: 자격증 추천 웹앱). 로고는 아직 없음 */
+export const SERVICE_NAME = "자격핏";
+export const SERVICE_NAME_EN = "JAGYEOK FIT";
+export const SERVICE_TAGLINE = "나에게 딱 맞는 자격증";

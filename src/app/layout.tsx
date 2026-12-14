@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { TopTabs } from "@/components/top-tabs";
+import { SERVICE_NAME, SERVICE_NAME_EN, SERVICE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "자격증 추천",
+  title: `${SERVICE_NAME} - ${SERVICE_TAGLINE}`,
+  applicationName: `${SERVICE_NAME} (${SERVICE_NAME_EN})`,
   description:
     "전공과 목표 직무를 알려 주면 지금 응시할 수 있는 국가기술자격을 골라 드려요.",
 };

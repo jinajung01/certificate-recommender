@@ -1,10 +1,10 @@
-# CLAUDE.md — 자격증 추천 웹앱 프로젝트 개발 규칙
+# CLAUDE.md — 자격핏 (JAGYEOK FIT) 프로젝트 개발 규칙
 
 이 저장소에서 작업할 때 지키는 규칙이다. 서비스 개요는 `openspec/project.md`, 이번 작업 범위와 구현 순서는 `openspec/changes/`의 Change 6개와 `docs/traceability.md` 1-1번, 기획 자료 링크는 `docs/sources.md`를 먼저 읽는다.
 
 ## 1. 프로젝트 목표
 
-- 서비스명: 자격증 추천 웹앱
+- 서비스명: 자격핏 (JAGYEOK FIT) : 나에게 딱 맞는 자격증 (2026-12-14 확정. 이전 이름: 자격증 추천 웹앱). 로고는 아직 없음
 - 목표: 승인된 OpenSpec 명세를 기준으로 프론트엔드 웹 MVP v1 구현 및 Vercel CI/CD 배포
 - 타깃 디바이스: 모바일 퍼스트 (최대 너비 440px 중앙 정렬 카드형 UI) + 데스크톱 대응
 - 기술 스택: Next.js + TypeScript + Tailwind CSS + shadcn/ui (2026-12-14 확정). 이 밖의 라이브러리는 필요할 때 제안하고 사용자 확인을 받는다
