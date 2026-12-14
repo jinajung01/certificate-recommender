@@ -1,37 +1,29 @@
 schema: spec-driven
-
 context: |
-  모든 OpenSpec 문서는 한국어로 쓴다.
-  서비스 개요·POV·제약은 openspec/project.md, 작업 규칙은 CLAUDE.md를 따른다.
-  기획 원문은 docs/ (노션 Day 01~11)에 있다.
+  이 프로젝트는 Notion, Figma, Jira를 사용한다.
+  자료 위치는 docs/sources.md를 참조한다.
+  - Notion: 서비스 기획 및 요구사항
+  - Figma: 화면 설계 및 사용자 인터랙션
+  - Jira: 개발 범위 및 프로젝트 관리
+  명세 작성 전 관련 자료를 MCP로 조회한다.
+  자료 간 불일치가 있으면 사용자에게 확인한다.
+  조회하지 못한 내용을 임의로 추측하지 않는다.
+  승인된 명세를 기준으로 구현한다.
+  모든 산출물은 한국어로 작성한다.
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
-
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - 기획 자료의 출처 URL을 기록한다.
+    - 관련 Jira 이슈 ID를 기록한다.
+    - 개발 범위(Must)와 제외 범위(Won't)를 명시한다.
+  specs:
+    - Notion의 요구사항과 서비스 정책을 반영한다.
+    - Figma의 화면 동작과 5대 상태(Default·Loading·Error·Empty·Partial)를 반영한다.
+    - 요청을 보내는 버튼에는 Active(중복 클릭 방지) 상태를 정의한다.
+    - 정상 및 예외 Scenario(Given-When-Then)를 작성한다.
+  design:
+    - 기존 아키텍처와 컬러 시스템(60:30:10, 초안은 CLAUDE.md 3번)을 고려한다.
+    - 관련 Figma Frame URL을 기록한다.
+  tasks:
+    - Jira 이슈 ID와의 관계를 기록한다.
+    - 요구사항별 테스트/QA 작업을 포함한다.

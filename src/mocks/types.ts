@@ -1,0 +1,115 @@
+/**
+ * Mock 데이터 타입 (app-foundation design 3).
+ * 일정·응시료·공고 값은 예시다. 화면에는 기준일·출처와 함께만 보여 준다 (P-05, CLAUDE.md 4).
+ */
+
+/** Mock 자격증 5개. 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
+export const CERT_IDS = [
+  "info-processing-engineer",
+  "bigdata-analysis-engineer",
+  "computer-specialist-level-1",
+  "info-management-pe",
+  "info-security-engineer",
+] as const;
+// TODO(확인 필요): Day 10 AI 명세에 cert_id 표기 규칙이 없음. 실제 cert_catalog ID 형식과 맞춘다
+
+export type CertId = (typeof CERT_IDS)[number];
+
+/** 출처·기준일을 함께 가진 값. 승인 전(approved=false)이거나 출처·기준일이 비면 "확인 중" (P-05) */
+export type Sourced<T> = {
+  value: T;
+  /** 기준일 YYYY-MM-DD */
+  baseDate: string;
+  source: string;
+  approved: boolean;
+};
+
+/** D3 요약 카드 정보 (Day 10 D3 노출 문구의 변수) */
+export type Cert = {
+  id: CertId;
+  name: string;
+  certType: string;
+  grade: string;
+  organizer: string;
+  eligibility: string;
+  examType: string;
+  passRule: string;
+  jobs: string[];
+  /** 요약 정보의 기준일 YYYY-MM-DD */
+  baseDate: string;
+  source: string;
+};
+
+/** D3 우대 공고 예시 (P-06) */
+export type Posting = {
+  id: string;
+  certId: CertId;
+  job: string;
+  company: string;
+  career: string;
+  /** 마감일 YYYY-MM-DD */
+  deadline: string;
+  url: string;
+  /** 출처가 없는 공고는 화면에서 숨긴다 (P-06) */
+  source: string;
+};
+
+export type Period = { start: string; end: string };
+
+export type StudyGuide = { title: string; desc: string };
+
+/** D4 일정·비용·공부법. 칸마다 승인 여부를 따로 가진다 (D4 / D4P / D4N) */
+export type Schedule = {
+  certId: CertId;
+  /** 화면 위쪽 "기준일 {baseDate}" */
+  baseDate: string;
+  applyUrl: Sourced<string>;
+  writtenApply: Sourced<Period>;
+  practicalApply: Sourced<Period>;
+  writtenExamDate: Sourced<string>;
+  writtenFee: Sourced<number>;
+  writtenStudy: Sourced<StudyGuide>;
+  practicalStudy: Sourced<StudyGuide>;
+};
+
+/* ---------- AI 응답 (Day 10 AI 명세 ③ Output) ---------- */
+
+export type AiStatus = "need_more_info" | "recommended" | "out_of_scope";
+
+export type NextQuestion = {
+  field: "major" | "target_job" | "education_level";
+  text: string;
+  /** 0~5개 */
+  options: string[];
+};
+
+export type CertReason = { cert_id: string; reason: string };
+
+export type AiResponse = {
+  status: AiStatus;
+  next_question?: NextQuestion;
+  /** 0~3개 */
+  recommendations: CertReason[];
+  /** 0개 이상 */
+  excluded: CertReason[];
+};
+
+/** P-04 학력 선택지 5개 (Day 10 D1-1 노출 문구) */
+export const EDUCATION_LEVELS = [
+  "고등학교 졸업",
+  "전문대 졸업(예정)",
+  "대학교 졸업(예정)",
+  "대학교 재학",
+  "기타",
+] as const;
+
+export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
+
+/** AI에 보내는 입력. 전공·학력·경력·희망 직무 외 개인정보는 받지 않는다 (P-04, P-08) */
+export type RecommendationInput = {
+  user_message: string;
+  major?: string;
+  target_job?: string;
+  education_level?: EducationLevel;
+  career?: string;
+};

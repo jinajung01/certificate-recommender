@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-heading: var(--font-sans);
+  --color-chat: var(--chat);
+  --color-accent-line: var(--accent-line);
+  --color-link: var(--link);
+  --color-success: var(--success);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-error: var(--error);
+  --color-error-text: var(--error-text);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * 컬러 토큰 (CLAUDE.md 3, 60:30:10 초안 · 2026-12-14)
+ * 60 바탕 / 30 카드 표면 / 10 강조. 글자색과 상태 컬러는 비율에 넣지 않는다.
+ * TODO(확인 필요): Figma 색 변수로 확정되면 값을 맞춘다
+ */
+:root {
+  /* 60 color.bg */
+  --background: #f8fafc;
+  /* color.text.primary (배경 대비 17.1:1) */
+  --foreground: #0f172a;
+  /* 30 color.surface */
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  /* 10 color.button.primary: 하늘색 배경 + 진한 글자 (8.3:1). 흰 글자 금지 */
+  --primary: #38bdf8;
+  --primary-foreground: #0f172a;
+  /* 30 color.button.secondary */
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  /* color.text.secondary (7.2:1) */
+  --muted-foreground: #475569;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  /* color.status.error */
+  --destructive: #dc2626;
+  /* color.button.secondary 테두리 */
+  --border: #cbd5e1;
+  --input: #cbd5e1;
+  /* color.accent.line (배경 3.9:1) */
+  --ring: #0284c7;
+  --radius: 0.75rem;
+
+  /* 30 color.surface.chat: AI 말풍선 */
+  --chat: #f0f9ff;
+  /* 10 color.accent.line: 현재 탭 밑줄, 선택된 버튼 테두리 */
+  --accent-line: #0284c7;
+  /* 10 color.link: 공고·접수 링크 글자 (5.7:1) */
+  --link: #0369a1;
+  /* 상태 컬러: 기본값(아이콘·테두리·배지 배경) / 글자용 */
+  --success: #059669;
+  --success-text: #047857;
+  --warning: #d97706;
+  --warning-text: #b45309;
+  --error: #dc2626;
+  --error-text: #dc2626;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}

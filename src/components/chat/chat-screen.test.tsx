@@ -1,0 +1,255 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MockBehavior } from "@/lib/ai";
+import { DELAY_TEXT, GREETING, LIMIT_TEXT, OUT_OF_SCOPE_TEXT } from "@/lib/chat-machine";
+import { RESULT_STORAGE_KEY } from "@/lib/session-store";
+import { USAGE_STORAGE_KEY, kstDate } from "@/lib/usage-limit";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+const aiSpy = vi.hoisted(() => ({ calls: 0 }));
+vi.mock("@/lib/ai", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/ai")>();
+  return {
+    ...actual,
+    requestRecommendation: (...args: Parameters<typeof actual.requestRecommendation>) => {
+      aiSpy.calls += 1;
+      return actual.requestRecommendation(...args);
+    },
+  };
+});
+
+import { ChatScreen } from "./chat-screen";
+
+const LATENCY = 1200;
+
+async function advance(ms: number) {
+  await act(() => vi.advanceTimersByTimeAsync(ms));
+}
+
+async function flush() {
+  await act(async () => {});
+}
+
+function input() {
+  return screen.getByLabelText("전공과 목표 직무 입력") as HTMLInputElement;
+}
+
+async function type(text: string) {
+  fireEvent.change(input(), { target: { value: text } });
+  fireEvent.click(screen.getByRole("button", { name: "전송" }));
+  await flush();
+}
+
+function setUsage(count: number) {
+  localStorage.setItem(USAGE_STORAGE_KEY, JSON.stringify({ date: kstDate(), count }));
+}
+
+function usage() {
+  return JSON.parse(localStorage.getItem(USAGE_STORAGE_KEY) ?? '{"count":0}').count as number;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  push.mockClear();
+  aiSpy.calls = 0;
+  localStorage.clear();
+  sessionStorage.clear();
+});
+afterEach(() => vi.useRealTimers());
+
+describe("D1 AI 챗봇", () => {
+  it("첫 안내 말풍선과 입력칸 안내를 Day 10 문구로 보여 준다", () => {
+    render(<ChatScreen />);
+    expect(screen.getByText(GREETING)).toBeInTheDocument();
+    expect(input()).toHaveAttribute("placeholder", "예: 컴퓨터공학 전공, 데이터 분석 직무 희망");
+  });
+
+  it("조건이 모두 있으면 D1L을 거쳐 D2로 간다 (1분 이내, NFR-01)", async () => {
+    render(<ChatScreen />);
+    await type("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정");
+    expect(screen.getByText("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정")).toBeInTheDocument();
+    expect(screen.getByTestId("chat-loading")).toBeInTheDocument();
+    expect(input().value).toBe("");
+
+    await advance(LATENCY);
+    expect(push).toHaveBeenCalledWith("/recommendations");
+    expect(LATENCY).toBeLessThan(60_000);
+    const stored = JSON.parse(sessionStorage.getItem(RESULT_STORAGE_KEY)!);
+    expect(stored.response.recommendations).toHaveLength(3);
+    expect(Object.keys(stored.conditions).sort()).toEqual(["education_level", "major", "target_job"]);
+    expect(usage()).toBe(1);
+  });
+
+  it("직무가 빠지면 D1-1 직무 버튼, 학력이 필요하면 학력 버튼 5개를 묻고 D2로 간다 (P-04)", async () => {
+    render(<ChatScreen />);
+    await type("컴퓨터공학 전공이에요.");
+    await advance(LATENCY);
+    expect(screen.getByText("목표 직무도 알려 주세요. 아래에서 골라 주세요.")).toBeInTheDocument();
+    for (const label of ["데이터 분석가", "백엔드 개발자", "아직 모르겠어요"]) {
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "데이터 분석가" }));
+    await flush();
+    await advance(LATENCY);
+    expect(screen.getByText("최종 학력을 골라 주세요.")).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "선택지" });
+    expect(group.querySelectorAll("button")).toHaveLength(5);
+    expect(document.body.textContent).not.toMatch(/학교 이름|학교명/);
+    expect(document.querySelectorAll("input")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "고등학교 졸업" }));
+    await flush();
+    await advance(LATENCY);
+    expect(push).toHaveBeenCalledWith("/recommendations");
+    expect(JSON.parse(sessionStorage.getItem(RESULT_STORAGE_KEY)!).response.recommendations).toHaveLength(1);
+  });
+
+  it("D1-1에서 버튼 대신 직무를 직접 입력해도 이어진다", async () => {
+    render(<ChatScreen />);
+    await type("컴퓨터공학 전공이에요.");
+    await advance(LATENCY);
+    await type("백엔드 개발");
+    await advance(LATENCY);
+    expect(screen.getByText("최종 학력을 골라 주세요.")).toBeInTheDocument();
+  });
+
+  it("[아직 모르겠어요]를 눌러도 D2까지 간다 (기준은 확인 필요)", async () => {
+    render(<ChatScreen />);
+    await type("컴퓨터공학 전공, 대학교 졸업 예정");
+    await advance(LATENCY);
+    fireEvent.click(screen.getByRole("button", { name: "아직 모르겠어요" }));
+    await flush();
+    await advance(LATENCY);
+    expect(push).toHaveBeenCalledWith("/recommendations");
+  });
+
+  it("범위 밖 질문은 안내만 하고 D2로 가지 않는다 (P-02)", async () => {
+    render(<ChatScreen />);
+    await type("토익 점수 올리고 싶어요");
+    await advance(LATENCY);
+    expect(screen.getByText(OUT_OF_SCOPE_TEXT)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    expect(usage()).toBe(0);
+  });
+});
+
+describe("D1-2 지연·실패 (P-12, AI 명세 ⑤)", () => {
+  it("5초가 지나면 지연 안내와 [다시 시도], 입력 내용(사용자 말풍선)은 그대로", async () => {
+    let behavior: MockBehavior = "hang";
+    render(<ChatScreen getBehavior={() => behavior} />);
+    await type("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정");
+    await advance(4999);
+    expect(screen.queryByText(DELAY_TEXT)).not.toBeInTheDocument();
+    await advance(1);
+    expect(screen.getByText(DELAY_TEXT)).toBeInTheDocument();
+    expect(screen.getByText("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정")).toBeInTheDocument();
+
+    behavior = "normal";
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    await flush();
+    await advance(LATENCY);
+    expect(push).toHaveBeenCalledWith("/recommendations");
+  });
+
+  it("형식 오류면 한 번 다시 요청하고, 또 실패하면 D1-2를 보여 준다. 자격증은 지어내지 않는다", async () => {
+    render(<ChatScreen getBehavior={() => "malformed"} />);
+    await type("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정");
+    await advance(LATENCY);
+    expect(aiSpy.calls).toBe(2);
+    await advance(LATENCY);
+    expect(screen.getByText(DELAY_TEXT)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(RESULT_STORAGE_KEY)).toBeNull();
+  });
+
+  it("다시 시도도 실패하면 D1-2가 다시 보인다", async () => {
+    render(<ChatScreen getBehavior={() => "hang"} />);
+    await type("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정");
+    await advance(5000);
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    await flush();
+    expect(screen.queryByText(DELAY_TEXT)).not.toBeInTheDocument();
+    await advance(5000);
+    expect(screen.getAllByText(DELAY_TEXT)).toHaveLength(1);
+  });
+});
+
+describe("Active(중복 클릭 방지)", () => {
+  it("전송을 빠르게 두 번 눌러도 말풍선·요청은 한 번", async () => {
+    render(<ChatScreen />);
+    fireEvent.change(input(), { target: { value: "컴퓨터공학 전공이에요." } });
+    const send = screen.getByRole("button", { name: "전송" });
+    fireEvent.click(send);
+    fireEvent.click(send);
+    await flush();
+    expect(screen.getAllByText("컴퓨터공학 전공이에요.")).toHaveLength(1);
+    expect(aiSpy.calls).toBe(1);
+  });
+
+  it("선택 버튼을 빠르게 두 번 눌러도 답은 한 번", async () => {
+    render(<ChatScreen />);
+    await type("컴퓨터공학 전공이에요.");
+    await advance(LATENCY);
+    const before = aiSpy.calls;
+    const button = screen.getByRole("button", { name: "데이터 분석가" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await flush();
+    expect(aiSpy.calls - before).toBe(1);
+    expect(screen.getAllByText("데이터 분석가")).toHaveLength(1);
+  });
+
+  it("[다시 시도]를 빠르게 두 번 눌러도 요청은 한 번", async () => {
+    render(<ChatScreen getBehavior={() => "hang"} />);
+    await type("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정");
+    await advance(5000);
+    const before = aiSpy.calls;
+    const retry = screen.getByRole("button", { name: "다시 시도" });
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    await flush();
+    expect(aiSpy.calls - before).toBe(1);
+  });
+});
+
+describe("하루 10회 제한 (P-07)", () => {
+  const FULL = "컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정";
+
+  it("10회째는 정상 추천, 11회째는 안내만 보이고 AI 호출이 없다. 입력 내용은 남는다", async () => {
+    setUsage(9);
+    render(<ChatScreen />);
+    await type(FULL);
+    await advance(LATENCY);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(usage()).toBe(10);
+
+    const callsBefore = aiSpy.calls;
+    await type(FULL);
+    expect(screen.getByText(LIMIT_TEXT)).toBeInTheDocument();
+    expect(aiSpy.calls).toBe(callsBefore);
+    expect(input().value).toBe(FULL);
+  });
+
+  it("추가 질문·범위 밖·실패는 세지 않는다", async () => {
+    let behavior: MockBehavior = "normal";
+    setUsage(9);
+    render(<ChatScreen getBehavior={() => behavior} />);
+    await type("컴퓨터공학 전공이에요."); // D1-1
+    await advance(LATENCY);
+    await type("토익 점수"); // 범위 밖
+    await advance(LATENCY);
+    behavior = "hang";
+    await type(FULL); // 실패
+    await advance(5000);
+    expect(usage()).toBe(9);
+
+    behavior = "normal";
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    await flush();
+    await advance(LATENCY);
+    expect(usage()).toBe(10); // 다시 시도 성공이 10회째
+  });
+});

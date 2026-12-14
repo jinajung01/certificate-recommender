@@ -1,0 +1,117 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getCert } from "@/mocks/certs";
+import { getPostings } from "@/mocks/postings";
+import type { CertId } from "@/mocks/types";
+import { BackLinkView } from "./back-link";
+import { CertDetail, CertNotFound } from "./cert-detail";
+
+const searchParams = vi.hoisted(() => ({ value: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => searchParams.value }));
+
+import { BackLink } from "./back-link";
+
+function renderD3(id: CertId) {
+  const cert = getCert(id)!;
+  return render(<CertDetail cert={cert} postings={getPostings(id)} back={<BackLinkView href="/recommendations" />} />);
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("D3 자격증 상세", () => {
+  it("Day 10 문구로 안내·요약 카드 여섯 항목·버튼을 보여 준다 (3초 이내: 서버에서 Mock으로 바로 그린다)", () => {
+    const start = performance.now();
+    renderD3("info-processing-engineer");
+    expect(performance.now() - start).toBeLessThan(3000);
+    expect(screen.getByText("정보처리기사 요약과 이 자격증을 우대하는 공고 예시예요.")).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "정보처리기사 요약" });
+    expect(within(card).getByText("국가기술자격 · 기사")).toBeInTheDocument();
+    for (const label of ["시행:", "응시자격:", "시험:", "합격:", "직무:"]) {
+      expect(within(card).getByText(label)).toBeInTheDocument();
+    }
+    expect(within(card).getByText("한국산업인력공단")).toBeInTheDocument();
+    expect(within(card).getByText(/기준일 2026-12-10/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "일정·비용·공부법 보기" })).toHaveAttribute(
+      "href",
+      "/certs/info-processing-engineer/schedule",
+    );
+  });
+
+  it("공고는 최대 3개, 직무·회사·경력·마감과 함께 보이고 근거 부족은 없다", () => {
+    renderD3("info-processing-engineer");
+    const list = screen.getByRole("region", { name: "이 자격증을 우대하는 공고" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(list).getByText("백엔드 개발자 · 가람소프트 · 신입 · 마감 2027-02-28")).toBeInTheDocument();
+    expect(within(list).queryByText("SI 개발자", { exact: false })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("evidence-low")).not.toBeInTheDocument();
+  });
+
+  it("[공고 ↗] → 외부 이동 안내 → 이동하기면 새 창, 닫기면 D3에 남는다", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderD3("info-processing-engineer");
+    const [first] = screen.getAllByRole("button", { name: /공고 원문 보기/ });
+
+    fireEvent.click(first);
+    expect(await screen.findByText("외부 사이트로 이동해요")).toBeInTheDocument();
+    expect(screen.getByText("실제 서비스에서는 새 창으로 열려요.")).toBeInTheDocument();
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByText("정보처리기사 요약과 이 자격증을 우대하는 공고 예시예요.")).toBeInTheDocument();
+
+    fireEvent.click(first);
+    fireEvent.click(await screen.findByRole("button", { name: "이동하기" }));
+    expect(open).toHaveBeenCalledWith("https://www.work24.go.kr/", "_blank", "noopener,noreferrer");
+  });
+
+  it("D3P: 공고 1개면 1개와 근거 부족 (P-06)", () => {
+    const { container } = renderD3("computer-specialist-level-1");
+    expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D3P");
+    expect(screen.getAllByRole("button", { name: /공고 원문 보기/ })).toHaveLength(1);
+    expect(screen.getByTestId("evidence-low")).toHaveTextContent("근거 부족");
+  });
+
+  it("출처 없는 공고는 숨긴다", () => {
+    renderD3("info-security-engineer");
+    expect(screen.queryByText(/자람정보/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("evidence-low")).toBeInTheDocument();
+  });
+
+  it("D3N: 공고 0개면 요약 카드·버튼·근거 부족이 보이고 빈 목록이 없다", () => {
+    const { container } = renderD3("info-management-pe");
+    expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D3N");
+    expect(screen.getByRole("region", { name: "정보관리기술사 요약" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "일정·비용·공부법 보기" })).toBeInTheDocument();
+    expect(screen.getByTestId("evidence-low")).toBeInTheDocument();
+    expect(container.querySelector("ul")).toBeNull();
+  });
+
+  it("[다른 자격증 보기]는 D2로, 하단 버튼 영역은 [←]와 떨어져 있다", () => {
+    const { container } = renderD3("info-processing-engineer");
+    expect(screen.getByRole("link", { name: "다른 자격증 보기" })).toHaveAttribute("href", "/recommendations");
+    const bottom = container.querySelector('[data-slot="d3-bottom-actions"]')!;
+    expect(within(bottom as HTMLElement).queryByRole("link", { name: "뒤로" })).toBeNull();
+  });
+});
+
+describe("[←] 뒤로", () => {
+  it("D2에서 들어오면 D2로", () => {
+    searchParams.value = new URLSearchParams();
+    render(<BackLink />);
+    expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/recommendations");
+  });
+
+  it("D0 [정한 자격증 정보 보기]로 들어오면(?from=home) D0로", () => {
+    searchParams.value = new URLSearchParams("from=home");
+    render(<BackLink />);
+    expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/");
+  });
+});
+
+describe("목록에 없는 자격증 (D3 Error)", () => {
+  it("멈추지 않고 D2·D0로 가는 길을 보여 준다", () => {
+    render(<CertNotFound back={<BackLinkView href="/recommendations" />} />);
+    expect(screen.getByRole("link", { name: "내 추천으로 가기" })).toHaveAttribute("href", "/recommendations");
+    expect(screen.getByRole("link", { name: "홈으로 가기" })).toHaveAttribute("href", "/");
+  });
+});

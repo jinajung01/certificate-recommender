@@ -1,0 +1,203 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { ActiveButton } from "@/components/active-button";
+import { useChat } from "@/hooks/use-chat";
+import type { MockBehavior } from "@/lib/ai";
+import { INPUT_PLACEHOLDER, type ChatMessage } from "@/lib/chat-machine";
+import { cn } from "@/lib/utils";
+import { demoScenarios, scenarioToText } from "@/mocks/demo";
+import { DemoControls } from "./demo-controls";
+
+type ChatScreenProps = {
+  /** 테스트에서 Mock 동작을 직접 정할 때 쓴다. 없으면 [오류 Fallback 체험] 토글을 따른다 */
+  getBehavior?: () => MockBehavior;
+  /** 시연용 [예시 데이터 채우기]·[오류 Fallback 체험]을 보일지 (D1에서만 켠다, demo-controls) */
+  demo?: boolean;
+};
+
+// TODO(확인 필요): 입력칸에 글이 있을 때 덮어쓰기 확인 여부 미정. 정해지기 전에는 지우지 않고 안내만 한다 (임시 문구)
+const KEEP_TEXT_NOTICE = "입력칸에 쓴 글이 있어 예시를 채우지 않았어요. 입력칸을 비우고 다시 눌러 주세요.";
+
+/**
+ * D1 · AI 챗봇 (D1 / D1-1 추가 질문 / D1L 로딩 / D1-2 지연 안내).
+ * 정책: P-02 범위 / P-03 추천 기준 / P-04 학력 질문 / P-07 하루 10회 / P-08 개인정보 / P-12 실패 안내
+ */
+export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
+  // [오류 Fallback 체험]: 기본값 꺼짐, 새로고침하면 꺼진다 (demo-controls design 1)
+  const [failMode, setFailMode] = useState(false);
+  const failModeRef = useRef(false);
+  const readBehavior = useCallback(
+    (): MockBehavior => getBehavior?.() ?? (failModeRef.current ? "hang" : "normal"),
+    [getBehavior],
+  );
+  const { state, send, choose, retry } = useChat({ getBehavior: readBehavior });
+  const [text, setText] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const nextScenario = useRef(0);
+  const lastFilled = useRef<string | null>(null);
+  const listEnd = useRef<HTMLDivElement>(null);
+  const loading = state.phase === "loading";
+  const lastQuestionId = [...state.messages].reverse().find((m) => m.role === "ai" && m.kind === "question")?.id;
+
+  useEffect(() => {
+    listEnd.current?.scrollIntoView?.({ block: "end" });
+  }, [state.messages.length, loading]);
+
+  async function handleSend() {
+    const result = send(text);
+    // 실제로 보냈을 때만 입력칸을 비운다. 10회 초과로 막히면 그대로 둔다 (P-07)
+    if (result.accepted) setText("");
+    await result.done;
+  }
+
+  async function handleFill() {
+    // 사용자가 직접 쓴 글은 지우지 않는다. 직전에 채운 예시는 다음 예시로 바꾼다
+    if (text.trim() && text !== lastFilled.current) {
+      setNotice(KEEP_TEXT_NOTICE);
+      return;
+    }
+    // TODO(확인 필요): 시나리오 고르는 방식 미정 (차례대로 / 목록 선택). 지금은 차례대로 바뀐다
+    const scenario = demoScenarios[nextScenario.current % demoScenarios.length];
+    nextScenario.current += 1;
+    const filled = scenarioToText(scenario);
+    lastFilled.current = filled;
+    setText(filled);
+    setNotice(null);
+    // 채우는 동안 잠깐 비활성 (Active). 빠르게 두 번 눌러도 하나만 채운다
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+
+  function handleFailMode(on: boolean) {
+    failModeRef.current = on;
+    setFailMode(on);
+  }
+
+  function preventSubmit(event: FormEvent) {
+    event.preventDefault();
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <h1 className="sr-only">AI 챗봇</h1>
+
+      <ol className="flex flex-col gap-3" aria-live="polite">
+        {state.messages.map((message) => (
+          <li key={message.id} className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}>
+            <MessageBubble
+              message={message}
+              showOptions={state.phase === "needMoreInfo" && message.id === lastQuestionId}
+              busy={loading}
+              onChoose={(option) => choose(option).done}
+              onRetry={retry}
+            />
+          </li>
+        ))}
+        {loading ? (
+          <li className="flex justify-start" data-testid="chat-loading">
+            <div className="rounded-2xl rounded-tl-sm bg-chat px-4 py-3">
+              <span className="sr-only">답변을 기다리는 중</span>
+              <span aria-hidden className="flex gap-1">
+                <span className="size-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
+                <span className="size-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
+                <span className="size-2 animate-bounce rounded-full bg-muted-foreground" />
+              </span>
+            </div>
+          </li>
+        ) : null}
+      </ol>
+      <div ref={listEnd} />
+
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-2 bg-background pt-6 pb-1">
+      {demo ? (
+        <DemoControls onFill={handleFill} failMode={failMode} onFailModeChange={handleFailMode} notice={notice} />
+      ) : null}
+      <form onSubmit={preventSubmit} className="flex gap-2">
+        <label htmlFor="chat-input" className="sr-only">
+          전공과 목표 직무 입력
+        </label>
+        <input
+          id="chat-input"
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setNotice(null);
+          }}
+          placeholder={INPUT_PLACEHOLDER}
+          autoComplete="off"
+          maxLength={200}
+          className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-card px-4 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-accent-line focus-visible:ring-2 focus-visible:ring-ring/30"
+        />
+        <ActiveButton
+          type="submit"
+          onClick={handleSend}
+          disabled={loading || !text.trim()}
+          className="w-auto shrink-0 px-5"
+        >
+          전송
+        </ActiveButton>
+      </form>
+      </div>
+    </div>
+  );
+}
+
+function MessageBubble({
+  message,
+  showOptions,
+  busy,
+  onChoose,
+  onRetry,
+}: {
+  message: ChatMessage;
+  showOptions: boolean;
+  busy: boolean;
+  onChoose: (option: string) => Promise<void>;
+  onRetry: () => Promise<void>;
+}) {
+  if (message.role === "user") {
+    return (
+      <p className="max-w-[80%] rounded-2xl rounded-tr-sm border border-border bg-card px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap text-foreground">
+        {message.text}
+      </p>
+    );
+  }
+
+  const bubble = "max-w-[90%] rounded-2xl rounded-tl-sm bg-chat px-4 py-3 text-[15px] leading-relaxed text-foreground";
+
+  if (message.kind === "question") {
+    return (
+      <div className={cn(bubble, "flex flex-col gap-3")}>
+        <p>{message.question.text}</p>
+        {showOptions && message.question.options.length > 0 ? (
+          <div className="flex flex-col gap-2" role="group" aria-label="선택지">
+            {message.question.options.map((option) => (
+              <ActiveButton
+                key={option}
+                variant="secondary"
+                disabled={busy}
+                onClick={() => onChoose(option)}
+                className="h-11 bg-card text-[15px]"
+              >
+                {option}
+              </ActiveButton>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (message.kind === "delay") {
+    return (
+      <div className={cn(bubble, "flex flex-col gap-3")} role="alert">
+        <p>{message.text}</p>
+        <ActiveButton onClick={onRetry} className="h-11 text-[15px]">
+          다시 시도
+        </ActiveButton>
+      </div>
+    );
+  }
+
+  return <p className={bubble}>{message.text}</p>;
+}

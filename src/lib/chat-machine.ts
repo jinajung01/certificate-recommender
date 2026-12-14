@@ -1,0 +1,104 @@
+import type { AiResponse, NextQuestion } from "@/mocks/types";
+
+/**
+ * D1 대화 상태 머신 (chatbot-recommendation design 1).
+ * idle(D1) → loading(D1L) → needMoreInfo(D1-1) / delayed(D1-2) / done(→ D2) / outOfScope
+ * limitReached: 하루 10회 초과 (P-07)
+ */
+export type ChatPhase = "idle" | "loading" | "needMoreInfo" | "delayed" | "done" | "outOfScope" | "limitReached";
+
+export type ChatMessage =
+  | { id: number; role: "user"; text: string }
+  | { id: number; role: "ai"; kind: "text"; text: string }
+  | { id: number; role: "ai"; kind: "question"; question: NextQuestion }
+  | { id: number; role: "ai"; kind: "delay"; text: string };
+
+export type ChatState = {
+  phase: ChatPhase;
+  messages: ChatMessage[];
+  /** 지금 답을 기다리는 추가 질문 (needMoreInfo일 때) */
+  question: NextQuestion | null;
+  nextId: number;
+};
+
+/* Day 10 노출 문구 */
+export const GREETING =
+  "전공과 목표 직무를 알려 주세요. 경력이 있다면 함께 적어 주시면 더 정확하게 추천해 드려요.";
+export const INPUT_PLACEHOLDER = "예: 컴퓨터공학 전공, 데이터 분석 직무 희망";
+export const DELAY_TEXT = "답변이 늦어지고 있어요. 입력한 내용은 그대로 있으니 다시 시도해 주세요.";
+export const OUT_OF_SCOPE_TEXT = "지금은 국가기술자격만 다뤄요";
+// TODO(확인 필요): P-07 초과 안내 문구 미정 (Day 10에 화면 없음). 정해지기 전 임시 문구
+export const LIMIT_TEXT = "오늘은 추천을 10번 모두 받았어요. 내일 다시 이용해 주세요.";
+
+export type ChatEvent =
+  | { type: "SEND"; text: string }
+  | { type: "RETRY" }
+  | { type: "DELAYED" }
+  | { type: "FAILED" }
+  | { type: "RESPONSE"; response: AiResponse }
+  | { type: "LIMIT" };
+
+export const initialChatState: ChatState = {
+  phase: "idle",
+  messages: [{ id: 0, role: "ai", kind: "text", text: GREETING }],
+  question: null,
+  nextId: 1,
+};
+
+function push(state: ChatState, message: Omit<ChatMessage, "id"> & Record<string, unknown>): ChatState {
+  return {
+    ...state,
+    messages: [...state.messages, { ...message, id: state.nextId } as ChatMessage],
+    nextId: state.nextId + 1,
+  };
+}
+
+function withoutDelay(state: ChatState): ChatState {
+  const messages = state.messages.filter((m) => !(m.role === "ai" && m.kind === "delay"));
+  return { ...state, messages };
+}
+
+export function chatReducer(state: ChatState, event: ChatEvent): ChatState {
+  switch (event.type) {
+    case "SEND":
+      return { ...push(withoutDelay(state), { role: "user", text: event.text }), phase: "loading", question: null };
+
+    case "RETRY":
+      return { ...withoutDelay(state), phase: "loading", question: null };
+
+    case "DELAYED":
+    case "FAILED":
+      // 5초 초과 또는 형식 오류 2회: 입력(사용자 말풍선)은 그대로 두고 안내 (P-12)
+      if (state.phase !== "loading") return state;
+      return { ...push(state, { role: "ai", kind: "delay", text: DELAY_TEXT }), phase: "delayed" };
+
+    case "RESPONSE": {
+      const base = withoutDelay(state);
+      const { response } = event;
+      if (response.status === "need_more_info" && response.next_question) {
+        return {
+          ...push(base, { role: "ai", kind: "question", question: response.next_question }),
+          phase: "needMoreInfo",
+          question: response.next_question,
+        };
+      }
+      if (response.status === "out_of_scope") {
+        return { ...push(base, { role: "ai", kind: "text", text: OUT_OF_SCOPE_TEXT }), phase: "outOfScope" };
+      }
+      return { ...base, phase: "done", question: null };
+    }
+
+    case "LIMIT":
+      return { ...push(state, { role: "ai", kind: "text", text: LIMIT_TEXT }), phase: "limitReached" };
+  }
+}
+
+/** 응시 가능 개수로 D2 / D2P / D2N을 고른다 (design 2). 3개를 넘으면 앞의 3개만 쓴다 (P-03) */
+export const MAX_RECOMMENDATIONS = 3;
+
+export function resultScreen(response: AiResponse): "D2" | "D2P" | "D2N" {
+  const n = Math.min(response.recommendations.length, MAX_RECOMMENDATIONS);
+  if (n === 0) return "D2N";
+  if (n < MAX_RECOMMENDATIONS) return "D2P";
+  return "D2";
+}

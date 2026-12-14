@@ -29,13 +29,16 @@ certificate-recommender/
 ├── openspec/
 │   ├── config.yaml               OpenSpec 설정 (openspec init으로 생성)
 │   ├── project.md                서비스 개요 · POV · 기술 스택 · 제약 조건
-│   └── changes/
-│       └── mvp-v1-frontend/
-│           ├── proposal.md       Why · Must 5개 · Should · Won't
-│           ├── spec.md           화면 5대 상태 · 정책 · AC
-│           └── tasks.md          구현 체크리스트 (Jira KAN-4·5·7·10)
+│   └── changes/                  Change마다 proposal · specs · design · tasks
+│       ├── app-foundation/        1. 레이아웃 · 탭 · D0 · Mock · 공통 버튼
+│       ├── chatbot-recommendation/ 2. D1 · D2 추천 (KAN-4)
+│       ├── demo-controls/         3. 시연용 버튼 · 토글 (KAN-49)
+│       ├── cert-detail-postings/  3. D3 상세 · 우대 공고 (KAN-5)
+│       ├── report-not-helpful/    4. 도움 안 됨 신고 (KAN-10)
+│       ├── exam-schedule/         4. D4 일정 · 비용 · 공부법 (KAN-7)
+│       └── archive/               대체된 이전 Change (mvp-v1-frontend)
 ├── docs/                         기획 원문 (노션 Day 01~11)
-├── src/                          프론트엔드 구현 코드 (기술 스택 확인 필요)
+├── src/                          프론트엔드 구현 코드 (Next.js + TypeScript + Tailwind CSS + shadcn/ui)
 ├── .claude/skills/               Claude Code용 OpenSpec 명령
 └── .agents/skills/               다른 도구용 OpenSpec 명령
 ```

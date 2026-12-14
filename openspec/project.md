@@ -26,7 +26,7 @@
 
 ## 기술 스택
 
-확인 필요. 후보: Vite + React / Next.js / HTML
+Next.js + TypeScript + Tailwind CSS + shadcn/ui (2026-12-14 확정)
 
 ## 제약 조건
 
