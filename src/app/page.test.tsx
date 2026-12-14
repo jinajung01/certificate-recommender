@@ -7,6 +7,7 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
     const { container } = render(<HomePage />);
     const text = container.textContent ?? "";
     const order = [
+      "자격핏",
       "내 조건으로 딸 수 있는 자격증 찾기",
       "안녕하세요! 전공과 목표 직무만 알려 주세요. 지금 응시할 수 있는 자격증을 골라 드리고,",
       "국가기술자격만 다뤄요",
@@ -16,6 +17,14 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
     const positions = order.map((s) => text.replace(/\s+/g, " ").indexOf(s.replace(/\s+/g, " ")));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it("제목 위에 서비스명 자격핏 (JAGYEOK FIT)을 보여 준다", () => {
+    render(<HomePage />);
+    const name = screen.getByTestId("service-name");
+    expect(name).toHaveTextContent("자격핏");
+    expect(name).toHaveTextContent("JAGYEOK FIT");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("내 조건으로 딸 수 있는 자격증 찾기");
   });
 
   it("주 버튼은 D1, 보조 버튼은 D3(임시: 정보처리기사)로 간다", () => {

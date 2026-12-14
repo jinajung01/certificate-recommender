@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { appButtonClass } from "@/components/button-styles";
 import { buttonVariants } from "@/components/ui/button";
+import { SERVICE_NAME, SERVICE_NAME_EN } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 /**
  * D0 · 홈 대시보드 (Day 10 D0, app-shell).
- * 구성: 상단 탭(레이아웃) → 제목 → AI 안내 문구 → 범위 칩 → 주 버튼 → 보조 버튼 → 하단 채팅칸
+ * 구성: 상단 탭(레이아웃) → 서비스명 → 제목 → AI 안내 문구 → 범위 칩 → 주 버튼 → 보조 버튼 → 하단 채팅칸
  * 정책: P-01 로그인 없음 / P-02 국가기술자격만
  */
 
@@ -15,6 +16,10 @@ const DECIDED_CERT_ID = "info-processing-engineer";
 export default function HomePage() {
   return (
     <div className="flex flex-1 flex-col">
+      {/* 서비스명 (2026-12-14 사용자 결정). Day 10 D0에 없던 요소. 로고는 아직 없음 */}
+      <p className="mb-1 text-sm font-bold text-foreground" data-testid="service-name">
+        {SERVICE_NAME} <span className="ml-1 text-xs font-medium tracking-wide text-muted-foreground">{SERVICE_NAME_EN}</span>
+      </p>
       <h1 className="text-2xl leading-snug font-bold text-foreground">
         내 조건으로 딸 수 있는 자격증 찾기
       </h1>
