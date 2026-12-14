@@ -11,7 +11,7 @@ export type ChatMessage =
   | { id: number; role: "user"; text: string }
   | { id: number; role: "ai"; kind: "text"; text: string }
   | { id: number; role: "ai"; kind: "question"; question: NextQuestion }
-  | { id: number; role: "ai"; kind: "delay"; text: string };
+  | { id: number; role: "ai"; kind: "delay"; text: string; reason: DelayReason };
 
 export type ChatState = {
   phase: ChatPhase;
@@ -26,6 +26,19 @@ export const GREETING =
   "전공과 목표 직무를 알려 주세요. 경력이 있다면 함께 적어 주시면 더 정확하게 추천해 드려요.";
 export const INPUT_PLACEHOLDER = "예: 컴퓨터공학 전공, 데이터 분석 직무 희망";
 export const DELAY_TEXT = "답변이 늦어지고 있어요. 입력한 내용은 그대로 있으니 다시 시도해 주세요.";
+
+/**
+ * D1-2 보충 안내: 왜 멈췄는지와 [다시 시도]를 누르면 어떻게 되는지 (2026-12-14 사용자 요청).
+ * P-12 문구(DELAY_TEXT)는 바꾸지 않고 그 아래에 덧붙인다.
+ * TODO(확인 필요): Day 10 D1-2에 없는 문구. 정책서·화면 설계에 반영할지 기획 확인
+ */
+export type DelayReason = "timeout" | "invalid";
+export const DELAY_REASON_TEXT: Record<DelayReason, string> = {
+  timeout: "AI가 5초 안에 답하지 못했어요.",
+  invalid: "AI 답변을 제대로 받지 못했어요.",
+};
+export const DELAY_HELP_TEXT =
+  "잠깐 접속이 몰리거나 연결이 느릴 때 생길 수 있어요. [다시 시도]를 누르면 입력한 내용으로 다시 물어봐요.";
 export const OUT_OF_SCOPE_TEXT = "지금은 국가기술자격만 다뤄요";
 // TODO(확인 필요): P-07 초과 안내 문구 미정 (Day 10에 화면 없음). 정해지기 전 임시 문구
 export const LIMIT_TEXT = "오늘은 추천을 10번 모두 받았어요. 내일 다시 이용해 주세요.";
@@ -70,7 +83,15 @@ export function chatReducer(state: ChatState, event: ChatEvent): ChatState {
     case "FAILED":
       // 5초 초과 또는 형식 오류 2회: 입력(사용자 말풍선)은 그대로 두고 안내 (P-12)
       if (state.phase !== "loading") return state;
-      return { ...push(state, { role: "ai", kind: "delay", text: DELAY_TEXT }), phase: "delayed" };
+      return {
+        ...push(state, {
+          role: "ai",
+          kind: "delay",
+          text: DELAY_TEXT,
+          reason: event.type === "DELAYED" ? "timeout" : "invalid",
+        }),
+        phase: "delayed",
+      };
 
     case "RESPONSE": {
       const base = withoutDelay(state);

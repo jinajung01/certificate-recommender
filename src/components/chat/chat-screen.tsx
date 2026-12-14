@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ActiveButton } from "@/components/active-button";
 import { useChat } from "@/hooks/use-chat";
 import type { MockBehavior } from "@/lib/ai";
-import { INPUT_PLACEHOLDER, type ChatMessage } from "@/lib/chat-machine";
+import { DELAY_HELP_TEXT, DELAY_REASON_TEXT, INPUT_PLACEHOLDER, type ChatMessage } from "@/lib/chat-machine";
 import { cn } from "@/lib/utils";
 import { demoScenarios, scenarioToText } from "@/mocks/demo";
 import { DemoControls } from "./demo-controls";
@@ -18,6 +18,43 @@ type ChatScreenProps = {
 
 // TODO(확인 필요): 입력칸에 글이 있을 때 덮어쓰기 확인 여부 미정. 정해지기 전에는 지우지 않고 안내만 한다 (임시 문구)
 const KEEP_TEXT_NOTICE = "입력칸에 쓴 글이 있어 예시를 채우지 않았어요. 입력칸을 비우고 다시 눌러 주세요.";
+
+/**
+ * D1L 처리 단계 안내 (2026-12-14 사용자 요청). 기다리는 동안 지금 무엇을 하는지 보여 준다.
+ * 실제 AI 처리 순서를 그대로 재는 값이 아니라, 지난 시간에 따라 바꿔 보여 주는 안내다.
+ * TODO(확인 필요): Day 10 D1L에 없는 문구. 화면 설계에 반영할지 기획 확인
+ */
+export const LOADING_STEPS = [
+  { afterMs: 0, text: "입력한 전공·학력·경력을 정리하고 있어요" },
+  { afterMs: 1000, text: "지금 응시할 수 있는 자격증인지 확인하고 있어요" },
+  { afterMs: 2500, text: "추천 이유를 쓰고 있어요" },
+] as const;
+export const LOADING_HINT = "보통 몇 초 안에 끝나요. 5초가 지나면 다시 시도할 수 있게 알려 드려요.";
+
+function LoadingBubble() {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timers = LOADING_STEPS.slice(1).map((s, i) => setTimeout(() => setStep(i + 1), s.afterMs));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  return (
+    <li className="flex justify-start" data-testid="chat-loading">
+      <div className="flex max-w-[85%] flex-col gap-2 rounded-2xl rounded-tl-sm bg-chat px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span aria-hidden className="flex shrink-0 gap-1">
+            <span className="size-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
+            <span className="size-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
+            <span className="size-2 animate-bounce rounded-full bg-muted-foreground" />
+          </span>
+          <p className="text-[15px] leading-relaxed text-foreground" data-testid="loading-step">
+            {LOADING_STEPS[step].text}
+          </p>
+        </div>
+        <p className="text-xs leading-relaxed text-muted-foreground">{LOADING_HINT}</p>
+      </div>
+    </li>
+  );
+}
 
 /**
  * D1 · AI 챗봇 (D1 / D1-1 추가 질문 / D1L 로딩 / D1-2 지연 안내).
@@ -93,18 +130,7 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
             />
           </li>
         ))}
-        {loading ? (
-          <li className="flex justify-start" data-testid="chat-loading">
-            <div className="rounded-2xl rounded-tl-sm bg-chat px-4 py-3">
-              <span className="sr-only">답변을 기다리는 중</span>
-              <span aria-hidden className="flex gap-1">
-                <span className="size-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
-                <span className="size-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
-                <span className="size-2 animate-bounce rounded-full bg-muted-foreground" />
-              </span>
-            </div>
-          </li>
-        ) : null}
+        {loading ? <LoadingBubble /> : null}
       </ol>
       <div ref={listEnd} />
 
@@ -192,6 +218,9 @@ function MessageBubble({
     return (
       <div className={cn(bubble, "flex flex-col gap-3")} role="alert">
         <p>{message.text}</p>
+        <p className="text-sm leading-relaxed text-muted-foreground" data-testid="delay-help">
+          {DELAY_REASON_TEXT[message.reason]} {DELAY_HELP_TEXT}
+        </p>
         <ActiveButton onClick={onRetry} className="h-11 text-[15px]">
           다시 시도
         </ActiveButton>

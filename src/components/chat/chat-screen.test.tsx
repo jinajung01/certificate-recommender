@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockBehavior } from "@/lib/ai";
-import { DELAY_TEXT, GREETING, LIMIT_TEXT, OUT_OF_SCOPE_TEXT } from "@/lib/chat-machine";
+import { DELAY_HELP_TEXT, DELAY_REASON_TEXT, DELAY_TEXT, GREETING, LIMIT_TEXT, OUT_OF_SCOPE_TEXT } from "@/lib/chat-machine";
 import { RESULT_STORAGE_KEY } from "@/lib/session-store";
 import { USAGE_STORAGE_KEY, kstDate } from "@/lib/usage-limit";
 
@@ -20,7 +20,7 @@ vi.mock("@/lib/ai", async (importOriginal) => {
   };
 });
 
-import { ChatScreen } from "./chat-screen";
+import { ChatScreen, LOADING_HINT, LOADING_STEPS } from "./chat-screen";
 
 const LATENCY = 1200;
 
@@ -72,8 +72,13 @@ describe("D1 AI 챗봇", () => {
     expect(screen.getByText("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정")).toBeInTheDocument();
     expect(screen.getByTestId("chat-loading")).toBeInTheDocument();
     expect(input().value).toBe("");
+    // 기다리는 동안 지금 하는 일과 예상 시간을 알려 준다
+    expect(screen.getByTestId("loading-step")).toHaveTextContent(LOADING_STEPS[0].text);
+    expect(screen.getByText(LOADING_HINT)).toBeInTheDocument();
+    await advance(LOADING_STEPS[1].afterMs);
+    expect(screen.getByTestId("loading-step")).toHaveTextContent(LOADING_STEPS[1].text);
 
-    await advance(LATENCY);
+    await advance(LATENCY - LOADING_STEPS[1].afterMs);
     expect(push).toHaveBeenCalledWith("/recommendations");
     expect(LATENCY).toBeLessThan(60_000);
     const stored = JSON.parse(sessionStorage.getItem(RESULT_STORAGE_KEY)!);
@@ -145,6 +150,9 @@ describe("D1-2 지연·실패 (P-12, AI 명세 ⑤)", () => {
     expect(screen.queryByText(DELAY_TEXT)).not.toBeInTheDocument();
     await advance(1);
     expect(screen.getByText(DELAY_TEXT)).toBeInTheDocument();
+    // P-12 문구 아래에 왜 멈췄는지와 [다시 시도]가 하는 일을 알려 준다
+    expect(screen.getByTestId("delay-help")).toHaveTextContent(DELAY_REASON_TEXT.timeout);
+    expect(screen.getByTestId("delay-help")).toHaveTextContent(DELAY_HELP_TEXT);
     expect(screen.getByText("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정")).toBeInTheDocument();
 
     behavior = "normal";
@@ -161,6 +169,7 @@ describe("D1-2 지연·실패 (P-12, AI 명세 ⑤)", () => {
     expect(aiSpy.calls).toBe(2);
     await advance(LATENCY);
     expect(screen.getByText(DELAY_TEXT)).toBeInTheDocument();
+    expect(screen.getByTestId("delay-help")).toHaveTextContent(DELAY_REASON_TEXT.invalid);
     expect(push).not.toHaveBeenCalled();
     expect(sessionStorage.getItem(RESULT_STORAGE_KEY)).toBeNull();
   });
