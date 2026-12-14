@@ -37,5 +37,5 @@ Jira: KAN-4 (홈에서 챗봇 진입). 이 Change에 해당하는 Jira 하위 �
 
 ## 6. 마무리
 
-- [ ] 6.1 `npm run build`가 통과하고 Vercel 배포가 성공하는지 확인한다
+- [x] 6.1 `npm run build`가 통과하고 Vercel 배포가 성공하는지 확인한다
 - [ ] 6.2 Figma를 읽을 수 있게 되면 D0(node 1-1007)와 화면을 비교하고, 다른 점을 docs/traceability.md 6번에 적는다
