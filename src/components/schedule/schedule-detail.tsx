@@ -125,18 +125,16 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
       </Section>
 
       {/*
-        스프린트 밖 버튼: D5(KAN-8, Should)와 다음 회차 화면이 없다.
-        TODO(확인 필요): D5(KAN-8)·다음 회차 화면 없음, 숨김/준비 중 미정. 지금은 "준비 중"으로 비활성 처리해 이동하지 않는다
+        [추천 교재·강의 보기] → D5 (study-materials, KAN-8).
+        [다음 회차 →]: 화면 없음. TODO(확인 필요): 다음 회차 화면 없음, 숨김/준비 중 미정. 지금은 "준비 중"으로 비활성 처리해 이동하지 않는다
       */}
       <div className="mt-auto flex flex-col gap-3 pt-4" data-slot="d4-out-of-sprint">
-        <button
-          type="button"
-          disabled
-          aria-describedby="d4-preparing"
-          className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border disabled:opacity-100 text-muted-foreground")}
+        <Link
+          href={`/certs/${cert.id}/materials`}
+          className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border")}
         >
-          추천 교재·강의 보기 (준비 중)
-        </button>
+          추천 교재·강의 보기
+        </Link>
         <button
           type="button"
           disabled

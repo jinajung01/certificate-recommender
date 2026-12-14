@@ -5,8 +5,10 @@ import { useMemo, useSyncExternalStore } from "react";
 import { ChevronRight } from "lucide-react";
 import { appButtonClass } from "@/components/button-styles";
 import { buttonVariants } from "@/components/ui/button";
-import { parseAiResponse } from "@/lib/catalog";
+import { CHECKING_LABEL, parseAiResponse } from "@/lib/catalog";
 import { MAX_RECOMMENDATIONS, resultScreen } from "@/lib/chat-machine";
+import { findAvailableWhen } from "@/lib/eligibility-timing";
+import type { Conditions } from "@/lib/extract";
 import { readResultRaw, subscribeResult, type StoredResult } from "@/lib/session-store";
 import { cn } from "@/lib/utils";
 import { getCert } from "@/mocks/certs";
@@ -50,7 +52,7 @@ export function RecommendationResult() {
 
   if (stored === undefined) return null;
   if (stored === null) return <NoResult />;
-  return <ResultView response={stored.response} />;
+  return <ResultView response={stored.response} conditions={stored.conditions} />;
 }
 
 /** 추천 결과 없이 D2에 들어옴 (D2의 Error) */
@@ -68,7 +70,7 @@ function NoResult() {
   );
 }
 
-function ResultView({ response }: { response: AiResponse }) {
+function ResultView({ response, conditions }: { response: AiResponse; conditions: Conditions }) {
   const screen = resultScreen(response);
   const recommendations = response.recommendations.slice(0, MAX_RECOMMENDATIONS);
   const n = recommendations.length;
@@ -125,6 +127,7 @@ function ResultView({ response }: { response: AiResponse }) {
                   <li key={item.cert_id}>
                     <p className="text-[15px] font-medium text-muted-foreground">제외: {cert.name}</p>
                     <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{item.reason}</p>
+                    <AvailableWhenLine certId={item.cert_id} conditions={conditions} />
                   </li>
                 );
               })}
@@ -140,5 +143,22 @@ function ResultView({ response }: { response: AiResponse }) {
         </Link>
       ) : null}
     </section>
+  );
+}
+
+// TODO(확인 필요): 시점 문구 형식("응시 가능 시점: …")과 날짜/조건 표시 방식 미정 (KAN-40)
+export const AVAILABLE_WHEN_LABEL = "응시 가능 시점";
+
+/**
+ * 제외 행의 응시 가능 시점 (US-06, excluded-eligibility-timing).
+ * 검수 규칙에 맞는 승인된 시점이 없으면 "확인 중"(경고 글자색, D3·D4와 같은 규칙).
+ */
+function AvailableWhenLine({ certId, conditions }: { certId: string; conditions: Conditions }) {
+  const when = findAvailableWhen(certId, conditions);
+  return (
+    <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground" data-slot="available-when">
+      {AVAILABLE_WHEN_LABEL}:{" "}
+      {when.kind === "known" ? when.text : <span className="font-medium text-warning-text">{CHECKING_LABEL}</span>}
+    </p>
   );
 }

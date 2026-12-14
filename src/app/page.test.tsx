@@ -1,8 +1,18 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 import HomePage from "./page";
 
 describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
+  beforeEach(() => {
+    push.mockClear();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
   it("Day 10 노출 문구를 구성 순서대로 보여 준다", () => {
     const { container } = render(<HomePage />);
     const text = container.textContent ?? "";
@@ -27,17 +37,86 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
     );
   });
 
-  it("하단 채팅칸은 비활성이라 눌러도 이동하거나 오류가 나지 않는다 (KAN-6 범위)", () => {
+  it("하단 채팅칸은 입력·전송을 쓸 수 있고 준비 중 표시가 없다 (cert-direct-ask)", () => {
     render(<HomePage />);
-    expect(screen.getByPlaceholderText("예: 정보처리기사 준비하려고요")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "전송" })).toBeDisabled();
+    expect(screen.getByPlaceholderText("예: 정보처리기사 준비하려고요")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "전송" })).toBeEnabled();
+    expect(screen.queryByText("준비 중")).toBeNull();
   });
 
-  it("하단 채팅칸에 준비 중 표시가 있고 입력칸이 그 안내를 가리킨다", () => {
+  it("정식 명칭 → D3(?from=home)로 이동한다 (US-03 AC)", async () => {
+    const user = userEvent.setup();
     render(<HomePage />);
-    expect(screen.getByText("준비 중")).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText("예: 정보처리기사 준비하려고요"), "정보처리기사 준비하려고요");
+    await user.click(screen.getByRole("button", { name: "전송" }));
+    expect(push).toHaveBeenCalledWith("/certs/info-processing-engineer?from=home");
+  });
+
+  it("줄임말 + Enter → D3로 이동한다 (US-03 AC)", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.type(screen.getByPlaceholderText("예: 정보처리기사 준비하려고요"), "빅분기{Enter}");
+    expect(push).toHaveBeenCalledWith("/certs/bigdata-analysis-engineer?from=home");
+  });
+
+  it("범위 밖 → \"지금은 국가기술자격만 다뤄요\", 이동 없음, 입력 유지 (US-03 AC, P-02)", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
     const input = screen.getByPlaceholderText("예: 정보처리기사 준비하려고요");
-    expect(input).toHaveAccessibleDescription(/준비 중/);
+    await user.type(input, "토익 점수 올리고 싶어요");
+    await user.click(screen.getByRole("button", { name: "전송" }));
+    expect(screen.getByRole("status")).toHaveTextContent("지금은 국가기술자격만 다뤄요");
+    expect(push).not.toHaveBeenCalled();
+    expect(input).toHaveValue("토익 점수 올리고 싶어요");
+  });
+
+  it("못 찾음 → D0E 안내 + 챗봇 링크, 고치면 안내가 사라진다", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    const input = screen.getByPlaceholderText("예: 정보처리기사 준비하려고요");
+    await user.type(input, "아무거나 추천해 주세요");
+    await user.click(screen.getByRole("button", { name: "전송" }));
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("자격증을 찾지 못했어요");
+    expect(within(status).getByRole("link", { name: "전공·직무로 자격증 추천받기" })).toHaveAttribute("href", "/chat");
+    expect(push).not.toHaveBeenCalled();
+    await user.type(input, "!");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("두 자격증 → 하나만 적어 달라는 안내, 이동 없음", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.type(screen.getByPlaceholderText("예: 정보처리기사 준비하려고요"), "정보처리기사랑 빅데이터분석기사");
+    await user.click(screen.getByRole("button", { name: "전송" }));
+    expect(screen.getByRole("status")).toHaveTextContent("자격증 이름을 하나만 적어 주세요.");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("빈 입력은 아무 일도 일어나지 않는다", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.click(screen.getByRole("button", { name: "전송" }));
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("전송을 빠르게 두 번 눌러도 이동은 한 번 (Active)", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.type(screen.getByPlaceholderText("예: 정보처리기사 준비하려고요"), "정처기");
+    const send = screen.getByRole("button", { name: "전송" });
+    await user.dblClick(send);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(send).toBeDisabled();
+  });
+
+  it("입력 문장을 브라우저 저장소에 남기지 않는다 (P-08)", async () => {
+    const user = userEvent.setup();
+    render(<HomePage />);
+    await user.type(screen.getByPlaceholderText("예: 정보처리기사 준비하려고요"), "정보처리기사 준비하려고요{Enter}");
+    const stored = JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage });
+    expect(stored).not.toContain("준비하려고요");
   });
 
   it("로그인 없이 열리고, 개인정보(이름·학교·연락처) 입력칸이 없다 (P-01, P-08)", () => {

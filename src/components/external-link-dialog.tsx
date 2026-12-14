@@ -9,15 +9,18 @@ import { cn } from "@/lib/utils";
 /**
  * 외부 이동 안내 (P-06, cert-detail-postings design 2).
  * [공고 ↗]·[접수 ↗]를 누르면 먼저 이 안내를 띄우고, 확인하면 새 창으로 연다. 닫으면 지금 화면에 남는다.
- * exam-schedule(D4 [접수 ↗])도 이 컴포넌트를 쓴다.
+ * exam-schedule(D4 [접수 ↗])·study-materials(D5 [자세히 보기])도 이 컴포넌트를 쓴다.
+ * onConfirm: [이동하기]를 눌렀을 때만 불린다 (D5 클릭 기록). [닫기]에서는 불리지 않는다.
  */
 export function ExternalLinkDialog({
   href,
   children,
   className,
   "aria-label": ariaLabel,
+  onConfirm,
 }: {
   href: string;
+  onConfirm?: () => void;
   children: ReactNode;
   className?: string;
   "aria-label"?: string;
@@ -25,6 +28,7 @@ export function ExternalLinkDialog({
   const [open, setOpen] = useState(false);
 
   function go() {
+    onConfirm?.();
     window.open(href, "_blank", "noopener,noreferrer");
     setOpen(false);
   }

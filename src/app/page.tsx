@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { appButtonClass } from "@/components/button-styles";
+import { DirectAsk } from "@/components/home/direct-ask";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -40,37 +41,8 @@ export default function HomePage() {
         </Link>
       </div>
 
-      {/*
-        하단 채팅칸: 자격증 이름으로 바로 묻기 (US-03, KAN-6, Should).
-        처리 방식: "준비 중" 표시 (2026-12-14 사용자 결정). 입력은 막아 두어 오류나 이동이 없다.
-        TODO(확인 필요): 안내 문구는 Day 10에 없는 임시 문구. KAN-6 구현 범위는 다음 변경 후보
-      */}
-      <div className="mt-auto flex flex-col gap-2 pt-10" data-slot="d0-ask">
-        <p id="d0-ask-preparing" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="rounded-full border border-border bg-card px-2 py-0.5 text-xs font-semibold">준비 중</span>
-          자격증 이름으로 바로 묻는 기능은 준비 중이에요.
-        </p>
-        <div className="flex gap-2">
-          <label htmlFor="d0-ask" className="sr-only">
-            자격증 이름으로 묻기
-          </label>
-          <input
-            id="d0-ask"
-            disabled
-            aria-describedby="d0-ask-preparing"
-            placeholder="예: 정보처리기사 준비하려고요"
-            className="h-12 min-w-0 flex-1 rounded-xl border border-dashed border-border bg-secondary px-4 text-[15px] placeholder:text-muted-foreground disabled:cursor-not-allowed"
-          />
-          <button
-            type="button"
-            disabled
-            aria-describedby="d0-ask-preparing"
-            className="h-12 rounded-xl border border-dashed border-border bg-secondary px-4 text-[15px] text-muted-foreground disabled:cursor-not-allowed"
-          >
-            전송
-          </button>
-        </div>
-      </div>
+      {/* 하단 채팅칸: 자격증 이름으로 바로 묻기 (US-03, KAN-6, cert-direct-ask) */}
+      <DirectAsk />
     </div>
   );
 }
