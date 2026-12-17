@@ -3,6 +3,9 @@ import { TopTabs } from "@/components/top-tabs";
 import { SERVICE_NAME, SERVICE_NAME_EN, SERVICE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
 
+/** Google 태그 관리자 컨테이너 ID (2026-12-17 사용자 결정. 공개되는 값이라 비밀 키가 아니다) */
+const GTM_ID = "GTM-P7HC4K27";
+
 export const metadata: Metadata = {
   title: `${SERVICE_NAME} - ${SERVICE_TAGLINE}`,
   applicationName: `${SERVICE_NAME} (${SERVICE_NAME_EN})`,
@@ -20,6 +23,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
       <head>
+        {/* Google 태그 관리자 설치 코드. 페이지마다 한 번만 넣는다 */}
+        <script async src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
         {/* Pretendard (CLAUDE.md 3). 불러오지 못하면 globals.css의 시스템 글꼴로 보인다 */}
         <link
           rel="stylesheet"
