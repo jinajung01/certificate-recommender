@@ -4,6 +4,8 @@ import RecommendationsLayout from "@/app/recommendations/layout";
 import { recommendedNone, recommendedOne, recommendedThree, withUnknownCert } from "@/mocks/aiResponses";
 import type { AiResponse } from "@/mocks/types";
 import { saveResult } from "@/lib/session-store";
+import type { Conditions } from "@/lib/extract";
+import { demoScenarios } from "@/mocks/demo";
 import { DISCLAIMER, RecommendationResult } from "./recommendation-result";
 
 function renderD2() {
@@ -15,8 +17,8 @@ function renderD2() {
   );
 }
 
-function store(response: AiResponse) {
-  saveResult({ conditions: { major: "컴퓨터공학", target_job: "데이터 분석가" }, response });
+function store(response: AiResponse, conditions: Conditions = { major: "컴퓨터공학", target_job: "데이터 분석가" }) {
+  saveResult({ conditions, response });
 }
 
 beforeEach(() => sessionStorage.clear());
@@ -90,5 +92,45 @@ describe("D2 내 추천", () => {
     renderD2();
     expect(screen.getByRole("link", { name: "전공·직무로 자격증 추천받기" })).toHaveAttribute("href", "/chat");
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
+  });
+
+  describe("제외 행의 응시 가능 시점 (US-06, excluded-eligibility-timing)", () => {
+    it.each(demoScenarios.map((sc) => [sc.screen, sc] as const))(
+      "%s: 모든 제외 행에 이유와 시점(또는 확인 중)이 있고, 응시 가능 행에는 시점이 없다",
+      (_screen, sc) => {
+        store(sc.response, sc.input);
+        renderD2();
+        const excluded = screen.getByRole("list", { name: "제외된 자격증" });
+        const rows = within(excluded).getAllByRole("listitem");
+        expect(rows).toHaveLength(sc.response.excluded.length);
+        for (const row of rows) expect(row).toHaveTextContent(/응시 가능 시점: .+/);
+        expect(document.querySelectorAll("[data-slot=available-when]")).toHaveLength(rows.length);
+        expect(screen.getAllByTestId("disclaimer")).toHaveLength(1);
+      },
+    );
+
+    it("대학교 재학 → 정보처리기사 제외 행에 \"졸업 예정 학기부터\"", () => {
+      store(recommendedNone, { major: "컴퓨터공학", target_job: "데이터 분석가", education_level: "대학교 재학" });
+      renderD2();
+      const row = screen.getByText("제외: 정보처리기사").closest("li")!;
+      expect(row).toHaveTextContent("응시 가능 시점: 졸업 예정 학기부터");
+    });
+
+    it("승인 전 규칙은 확인 중 (고등학교 졸업 · 정보보안기사)", () => {
+      store(recommendedOne, { major: "경영", target_job: "사무", education_level: "고등학교 졸업" });
+      renderD2();
+      expect(screen.getByText("제외: 정보보안기사").closest("li")).toHaveTextContent("응시 가능 시점: 확인 중");
+      expect(screen.getByText("제외: 정보처리기사").closest("li")).toHaveTextContent(
+        "응시 가능 시점: 같은 분야 실무 경력 4년 이상이 되면",
+      );
+    });
+
+    it("목록 밖 ID는 제외 목록에서도 빠지고 제외 행은 이동하지 않는다", () => {
+      store({ ...recommendedNone, excluded: [...recommendedNone.excluded, { cert_id: "toeic", reason: "x" }] });
+      renderD2();
+      const excluded = screen.getByRole("list", { name: "제외된 자격증" });
+      expect(within(excluded).getAllByRole("listitem")).toHaveLength(recommendedNone.excluded.length);
+      expect(within(excluded).queryByRole("link")).toBeNull();
+    });
   });
 });

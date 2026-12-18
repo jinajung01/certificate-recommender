@@ -4,6 +4,7 @@ import type { AiResponse, RecommendationInput } from "./types";
  * AI 응답 Mock (Day 10 AI 명세 ③ Output 형식 그대로).
  * 응시 가능 여부는 입력한 학력으로 설명되게 만들었다. 추천·제외 이유 문구는 예시다.
  * TODO(확인 필요): Day 10에 제외 이유 문구가 없음. Figma 프로토타입 문구와 대조한다
+ * 제외 이유에는 시점을 쓰지 않는다. 응시 가능 시점은 검수 규칙(eligibility-rules.ts)에서만 나온다 (excluded-eligibility-timing)
  */
 
 /** 시나리오 A: 응시 가능 3개 → D2 */
@@ -26,7 +27,7 @@ export const recommendedThree: AiResponse = {
   excluded: [
     {
       cert_id: "info-management-pe",
-      reason: "기사 취득 후 실무 경력 4년 이상 등이 필요해 지금은 응시할 수 없어요.",
+      reason: "기사를 먼저 취득하고 같은 분야 실무 경력을 쌓아야 해서 지금은 응시할 수 없어요.",
     },
   ],
 };
@@ -43,11 +44,11 @@ export const recommendedOne: AiResponse = {
   excluded: [
     {
       cert_id: "info-processing-engineer",
-      reason: "고등학교 졸업이면 동일 직무 실무 경력 4년 이상 등이 필요해요.",
+      reason: "고등학교 졸업이면 같은 분야 실무 경력이 있어야 응시할 수 있어요.",
     },
     {
       cert_id: "info-security-engineer",
-      reason: "고등학교 졸업이면 동일 직무 실무 경력 4년 이상 등이 필요해요.",
+      reason: "고등학교 졸업이면 같은 분야 실무 경력이 있어야 응시할 수 있어요.",
     },
   ],
 };
@@ -59,15 +60,15 @@ export const recommendedNone: AiResponse = {
   excluded: [
     {
       cert_id: "info-security-engineer",
-      reason: "대학교 재학 중이면 졸업 예정 학기부터 응시할 수 있어요.",
+      reason: "대학교 재학 중에는 아직 응시할 수 없어요.",
     },
     {
       cert_id: "info-processing-engineer",
-      reason: "대학교 재학 중이면 졸업 예정 학기부터 응시할 수 있어요.",
+      reason: "대학교 재학 중에는 아직 응시할 수 없어요.",
     },
     {
       cert_id: "info-management-pe",
-      reason: "기사 취득 후 실무 경력 4년 이상 등이 필요해요.",
+      reason: "기사를 먼저 취득하고 같은 분야 실무 경력을 쌓아야 해요.",
     },
   ],
 };

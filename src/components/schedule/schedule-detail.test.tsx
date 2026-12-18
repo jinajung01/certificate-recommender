@@ -103,11 +103,15 @@ describe("출처·승인 상태 (P-05)", () => {
 });
 
 describe("스프린트 밖 버튼·오류", () => {
-  it("[추천 교재·강의 보기]·[다음 회차 →]는 준비 중으로 비활성, 링크가 아니다", () => {
+  it("[추천 교재·강의 보기]는 같은 자격증 D5로 가고, [다음 회차 →]는 준비 중으로 비활성 (study-materials)", () => {
     renderD4("info-processing-engineer");
-    expect(screen.getByRole("button", { name: /추천 교재·강의 보기/ })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "추천 교재·강의 보기" })).toHaveAttribute(
+      "href",
+      "/certs/info-processing-engineer/materials",
+    );
+    expect(screen.queryByText(/추천 교재·강의 보기 \(준비 중\)/)).toBeNull();
     expect(screen.getByRole("button", { name: /다음 회차/ })).toBeDisabled();
-    expect(screen.queryByRole("link", { name: /교재|다음 회차/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /다음 회차/ })).toBeNull();
   });
 
   it("일정이 없는 자격증은 멈추지 않고 D3로 돌아갈 길을 보여 준다", () => {
