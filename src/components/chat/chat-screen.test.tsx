@@ -1,7 +1,18 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockBehavior } from "@/lib/ai";
-import { DELAY_HELP_TEXT, DELAY_REASON_TEXT, DELAY_TEXT, GREETING, LIMIT_TEXT, OUT_OF_SCOPE_TEXT } from "@/lib/chat-machine";
+import {
+  CANCEL_TEXT,
+  DELAY_HELP_TEXT,
+  DELAY_REASON_TEXT,
+  DELAY_TEXT,
+  FALLBACK_HELP_TEXT,
+  FALLBACK_LINK_TEXT,
+  GREETING,
+  LIMIT_TEXT,
+  OUT_OF_SCOPE_TEXT,
+  QNET_URL,
+} from "@/lib/chat-machine";
 import { RESULT_STORAGE_KEY } from "@/lib/session-store";
 import { USAGE_STORAGE_KEY, kstDate } from "@/lib/usage-limit";
 
@@ -260,5 +271,41 @@ describe("하루 10회 제한 (P-07)", () => {
     await flush();
     await advance(LATENCY);
     expect(usage()).toBe(10); // 다시 시도 성공이 10회째
+  });
+});
+
+describe("AI 3장면 보강 (2026-12-18, 13일차 기준)", () => {
+  it("D1-2에 대체 수단 [Q-Net에서 직접 찾아보기]가 있고, 안내 창을 거쳐 Q-Net을 연다", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    render(<ChatScreen getBehavior={() => "hang"} />);
+    await type("컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정");
+    await advance(5000);
+    expect(screen.getByText(FALLBACK_HELP_TEXT)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: FALLBACK_LINK_TEXT }));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "이동하기" }));
+    expect(open).toHaveBeenCalledWith(QNET_URL, "_blank", "noopener,noreferrer");
+    open.mockRestore();
+  });
+
+  it("D1L [취소]: 요청을 멈추고, 보낸 글을 입력칸에 돌려놓고, 결과로 가지 않으며 횟수도 세지 않는다", async () => {
+    render(<ChatScreen getBehavior={() => "normal"} />);
+    const sent = "컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정";
+    await type(sent);
+    expect(screen.getByTestId("chat-loading")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    await flush();
+    expect(screen.queryByTestId("chat-loading")).not.toBeInTheDocument();
+    expect(screen.getByText(CANCEL_TEXT)).toBeInTheDocument();
+    expect(input().value).toBe(sent);
+    await advance(6000);
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByText(DELAY_TEXT)).not.toBeInTheDocument();
+    expect(usage()).toBe(0);
+    // 취소 뒤에도 다시 보낼 수 있다
+    fireEvent.click(screen.getByRole("button", { name: "전송" }));
+    await flush();
+    await advance(LATENCY);
+    expect(push).toHaveBeenCalledWith("/recommendations");
   });
 });

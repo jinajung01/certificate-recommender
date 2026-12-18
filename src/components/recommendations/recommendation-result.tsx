@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useSyncExternalStore } from "react";
-import { ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ChevronRight, Copy } from "lucide-react";
 import { appButtonClass } from "@/components/button-styles";
 import { buttonVariants } from "@/components/ui/button";
 import { CHECKING_LABEL, parseAiResponse } from "@/lib/catalog";
@@ -88,8 +88,13 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
         </p>
       )}
 
+      <ConditionSummary conditions={conditions} />
+
       <div className="rounded-2xl border border-border bg-card p-4">
-        <h1 className="text-lg font-bold text-foreground">추천 결과</h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-lg font-bold text-foreground">추천 결과</h1>
+          <StatusBadge available={n > 0} />
+        </div>
         <p className="mt-1 text-sm text-muted-foreground">응시 가능한 자격증 {n}개</p>
 
         {n > 0 ? (
@@ -136,6 +141,8 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
         ) : null}
       </div>
 
+      <CopyResultButton text={resultToText(recommendations, response.excluded)} />
+
       {n === 0 ? (
         <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary)}>
           {/* TODO(확인 필요): D2N 버튼 문구 미정 (Day 07 시나리오 A "조건 바꿔 다시 추천") */}
@@ -160,5 +167,130 @@ function AvailableWhenLine({ certId, conditions }: { certId: string; conditions:
       {AVAILABLE_WHEN_LABEL}:{" "}
       {when.kind === "known" ? when.text : <span className="font-medium text-warning-text">{CHECKING_LABEL}</span>}
     </p>
+  );
+}
+
+/* ---------- AI 결과 장면 보강 (2026-12-18 사용자 요청, 13일차 과제 "AI 3장면" 기준) ---------- */
+// TODO(확인 필요): Day 10 D2 화면 설계에 없는 요소(상태 배지·조건 요약·결과 복사). 화면 설계·정책서에 반영할지 기획 확인
+
+/** 상태 배지. AI 응답에 확신도 값이 없어 점수를 지어내지 않고, 응시 가능 여부만 보여 준다 */
+export const BADGE_AVAILABLE = "응시 자격 확인됨";
+export const BADGE_NONE = "응시 가능 없음";
+
+function StatusBadge({ available }: { available: boolean }) {
+  return (
+    <span
+      data-testid="status-badge"
+      className={cn(
+        "shrink-0 rounded-full border bg-card px-2.5 py-0.5 text-xs font-semibold",
+        available ? "border-success text-success-text" : "border-warning text-warning-text",
+      )}
+    >
+      {available ? BADGE_AVAILABLE : BADGE_NONE}
+    </span>
+  );
+}
+
+export const NOT_ENTERED = "입력 안 함";
+
+/** 핵심 3줄 요약: 추천에 쓴 내 조건 (전공 / 희망 직무 / 학력·경력). P-08 4개 항목만 */
+export function summaryLines(conditions: Conditions): [string, string][] {
+  const eduCareer = [conditions.education_level, conditions.career].filter(Boolean).join(" · ");
+  return [
+    ["전공", conditions.major || NOT_ENTERED],
+    ["희망 직무", conditions.target_job || NOT_ENTERED],
+    ["학력·경력", eduCareer || NOT_ENTERED],
+  ];
+}
+
+function ConditionSummary({ conditions }: { conditions: Conditions }) {
+  return (
+    <section aria-label="추천에 쓴 내 조건" className="rounded-2xl border border-border bg-card p-4">
+      <h2 className="text-sm font-semibold text-foreground">이 조건으로 골랐어요</h2>
+      <dl className="mt-2 flex flex-col gap-1 text-sm">
+        {summaryLines(conditions).map(([label, value]) => (
+          <div key={label} className="flex gap-3">
+            <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 break-words text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+type Row = { cert_id: string; reason: string };
+
+/** [결과 복사]로 클립보드에 넣는 글. 고지 문구(P-09)를 항상 붙인다 */
+export function resultToText(recommendations: Row[], excluded: Row[]): string {
+  const name = (id: string) => getCert(id)?.name;
+  const lines = ["[자격핏 추천 결과]"];
+  recommendations.forEach((r, i) => {
+    if (name(r.cert_id)) lines.push(`${i + 1}. ${name(r.cert_id)} - ${r.reason}`);
+  });
+  if (recommendations.length === 0) lines.push("지금 조건으로 응시할 수 있는 자격증이 없어요.");
+  for (const e of excluded) if (name(e.cert_id)) lines.push(`제외: ${name(e.cert_id)} - ${e.reason}`);
+  lines.push("", DISCLAIMER);
+  return lines.join("\n");
+}
+
+export const COPY_DONE = "추천 결과를 복사했어요";
+export const COPY_FAILED = "복사하지 못했어요. 다시 눌러 주세요.";
+export const TOAST_MS = 2000;
+
+/** 클립보드 API가 막힌 브라우저(권한·내장 브라우저)에서는 예전 방식(execCommand)으로 한 번 더 시도한다 */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = typeof document.execCommand === "function" && document.execCommand("copy");
+      area.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function CopyResultButton({ text }: { text: string }) {
+  const [toast, setToast] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  async function copy() {
+    setToast((await copyText(text)) ? COPY_DONE : COPY_FAILED);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), TOAST_MS);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={copy}
+        className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border")}
+      >
+        <Copy aria-hidden className="size-4" />
+        결과 복사
+      </button>
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+        {toast ? (
+          <p role="status" className="rounded-xl bg-foreground px-4 py-2.5 text-sm font-medium text-background shadow-lg">
+            {toast}
+          </p>
+        ) : null}
+      </div>
+    </>
   );
 }

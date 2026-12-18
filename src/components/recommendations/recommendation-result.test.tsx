@@ -1,12 +1,21 @@
-import { act, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import RecommendationsLayout from "@/app/recommendations/layout";
 import { recommendedNone, recommendedOne, recommendedThree, withUnknownCert } from "@/mocks/aiResponses";
 import type { AiResponse } from "@/mocks/types";
 import { saveResult } from "@/lib/session-store";
 import type { Conditions } from "@/lib/extract";
 import { demoScenarios } from "@/mocks/demo";
-import { DISCLAIMER, RecommendationResult } from "./recommendation-result";
+import {
+  BADGE_AVAILABLE,
+  BADGE_NONE,
+  COPY_DONE,
+  COPY_FAILED,
+  DISCLAIMER,
+  NOT_ENTERED,
+  RecommendationResult,
+  TOAST_MS,
+} from "./recommendation-result";
 
 function renderD2() {
   const Layout = RecommendationsLayout as unknown as (p: { children: React.ReactNode }) => React.ReactElement;
@@ -132,5 +141,55 @@ describe("D2 내 추천", () => {
       expect(within(excluded).getAllByRole("listitem")).toHaveLength(recommendedNone.excluded.length);
       expect(within(excluded).queryByRole("link")).toBeNull();
     });
+  });
+});
+
+describe("D2 AI 결과 장면 보강 (2026-12-18, 13일차 기준)", () => {
+  it("상태 배지와 조건 3줄 요약이 보인다. 없는 조건은 '입력 안 함'", () => {
+    store(recommendedThree);
+    renderD2();
+    expect(screen.getByTestId("status-badge")).toHaveTextContent(BADGE_AVAILABLE);
+    const summary = screen.getByRole("region", { name: "추천에 쓴 내 조건" });
+    expect(within(summary).getByText("컴퓨터공학")).toBeInTheDocument();
+    expect(within(summary).getByText("데이터 분석가")).toBeInTheDocument();
+    expect(within(summary).getByText(NOT_ENTERED)).toBeInTheDocument();
+  });
+
+  it("0개면 배지가 '응시 가능 없음'", () => {
+    store(recommendedNone);
+    renderD2();
+    expect(screen.getByTestId("status-badge")).toHaveTextContent(BADGE_NONE);
+  });
+
+  it("[결과 복사]: 추천·제외·고지를 복사하고 2초 토스트를 띄운다", async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    store(recommendedThree);
+    renderD2();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "결과 복사" }));
+    });
+    const copied = writeText.mock.calls[0][0] as string;
+    expect(copied).toContain("1. 빅데이터분석기사");
+    expect(copied).toContain("제외: 정보관리기술사");
+    expect(copied).toContain(DISCLAIMER);
+    expect(screen.getByRole("status")).toHaveTextContent(COPY_DONE);
+    await act(() => vi.advanceTimersByTimeAsync(TOAST_MS));
+    expect(screen.queryByText(COPY_DONE)).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it("복사가 막히면 실패 토스트", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+      configurable: true,
+    });
+    store(recommendedOne);
+    renderD2();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "결과 복사" }));
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(COPY_FAILED);
   });
 });

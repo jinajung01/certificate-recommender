@@ -39,6 +39,19 @@ export const DELAY_REASON_TEXT: Record<DelayReason, string> = {
 };
 export const DELAY_HELP_TEXT =
   "잠깐 접속이 몰리거나 연결이 느릴 때 생길 수 있어요. [다시 시도]를 누르면 입력한 내용으로 다시 물어봐요.";
+/**
+ * D1-2 대체 수단 (2026-12-18 사용자 요청, 13일차 "AI 오류 Fallback" 기준).
+ * TODO(확인 필요): Day 10 D1-2에 없는 문구·버튼. 정책서 P-12·화면 설계에 반영할지 기획 확인
+ */
+export const QNET_URL = "https://www.q-net.or.kr/";
+export const FALLBACK_HELP_TEXT = "기다리기 어렵다면 시행처 Q-Net에서 직접 찾아볼 수도 있어요.";
+export const FALLBACK_LINK_TEXT = "Q-Net에서 직접 찾아보기";
+
+/**
+ * D1L [취소] 뒤 안내 (2026-12-18 사용자 요청, 13일차 "AI 대기" 기준). 입력한 글은 입력칸에 돌려놓는다.
+ * TODO(확인 필요): Day 10 D1L에 없는 문구. 화면 설계에 반영할지 기획 확인
+ */
+export const CANCEL_TEXT = "추천을 멈췄어요. 입력한 내용은 입력칸에 그대로 돌려놓았어요.";
 export const OUT_OF_SCOPE_TEXT = "지금은 국가기술자격만 다뤄요";
 // TODO(확인 필요): P-07 초과 안내 문구 미정 (Day 10에 화면 없음). 정해지기 전 임시 문구
 export const LIMIT_TEXT = "오늘은 추천을 10번 모두 받았어요. 내일 다시 이용해 주세요.";
@@ -49,7 +62,8 @@ export type ChatEvent =
   | { type: "DELAYED" }
   | { type: "FAILED" }
   | { type: "RESPONSE"; response: AiResponse }
-  | { type: "LIMIT" };
+  | { type: "LIMIT" }
+  | { type: "CANCEL" };
 
 export const initialChatState: ChatState = {
   phase: "idle",
@@ -108,6 +122,11 @@ export function chatReducer(state: ChatState, event: ChatEvent): ChatState {
       }
       return { ...base, phase: "done", question: null };
     }
+
+    case "CANCEL":
+      // D1L [취소]: 로딩 중일 때만. 하루 10회는 세지 않는다 (P-07: D2 결과가 나온 요청만 셈)
+      if (state.phase !== "loading") return state;
+      return { ...push(state, { role: "ai", kind: "text", text: CANCEL_TEXT }), phase: "idle", question: null };
 
     case "LIMIT":
       return { ...push(state, { role: "ai", kind: "text", text: LIMIT_TEXT }), phase: "limitReached" };

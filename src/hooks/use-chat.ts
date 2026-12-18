@@ -31,6 +31,8 @@ export function useChat({ getBehavior }: UseChatOptions = {}) {
   const conditions = useRef<Conditions>({});
   const lastInput = useRef<RecommendationInput | null>(null);
   const inFlight = useRef<AbortController | null>(null);
+  /** 지금 진행 중인 요청을 멈추는 함수 (D1L [취소]) */
+  const stopCurrent = useRef<(() => void) | null>(null);
 
   const handleResponse = useCallback(
     (response: AiResponse) => {
@@ -58,6 +60,11 @@ export function useChat({ getBehavior }: UseChatOptions = {}) {
           dispatch({ type: "DELAYED" });
           settle();
         }, DELAY_MS);
+        stopCurrent.current = () => {
+          clearTimeout(timer);
+          controller.abort();
+          settle();
+        };
 
         (async () => {
           try {
@@ -73,7 +80,10 @@ export function useChat({ getBehavior }: UseChatOptions = {}) {
             clearTimeout(timer);
             if (!(error instanceof RequestAbortedError)) dispatch({ type: "FAILED" });
           } finally {
-            if (inFlight.current === controller) inFlight.current = null;
+            if (inFlight.current === controller) {
+              inFlight.current = null;
+              stopCurrent.current = null;
+            }
             settle();
           }
         })();
@@ -132,5 +142,14 @@ export function useChat({ getBehavior }: UseChatOptions = {}) {
     return run(lastInput.current);
   }, [run]);
 
-  return { state, send, choose, retry };
+  /** D1L [취소]: 요청을 멈추고 마지막으로 보낸 글을 돌려준다 (입력칸에 되돌리기용) */
+  const cancel = useCallback((): string => {
+    stopCurrent.current?.();
+    stopCurrent.current = null;
+    inFlight.current = null;
+    dispatch({ type: "CANCEL" });
+    return lastInput.current?.user_message ?? "";
+  }, []);
+
+  return { state, send, choose, retry, cancel };
 }

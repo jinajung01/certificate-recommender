@@ -1,10 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { ActiveButton } from "@/components/active-button";
+import { appButtonClass } from "@/components/button-styles";
+import { ExternalLinkDialog } from "@/components/external-link-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import { useChat } from "@/hooks/use-chat";
 import type { MockBehavior } from "@/lib/ai";
-import { DELAY_HELP_TEXT, DELAY_REASON_TEXT, INPUT_PLACEHOLDER, type ChatMessage } from "@/lib/chat-machine";
+import {
+  DELAY_HELP_TEXT,
+  DELAY_REASON_TEXT,
+  FALLBACK_HELP_TEXT,
+  FALLBACK_LINK_TEXT,
+  INPUT_PLACEHOLDER,
+  QNET_URL,
+  type ChatMessage,
+} from "@/lib/chat-machine";
 import { cn } from "@/lib/utils";
 import { demoScenarios, scenarioToText } from "@/mocks/demo";
 import { DemoControls } from "./demo-controls";
@@ -31,7 +43,7 @@ export const LOADING_STEPS = [
 ] as const;
 export const LOADING_HINT = "보통 몇 초 안에 끝나요. 5초가 지나면 다시 시도할 수 있게 알려 드려요.";
 
-function LoadingBubble() {
+function LoadingBubble({ onCancel }: { onCancel: () => void }) {
   const [step, setStep] = useState(0);
   useEffect(() => {
     const timers = LOADING_STEPS.slice(1).map((s, i) => setTimeout(() => setStep(i + 1), s.afterMs));
@@ -51,6 +63,14 @@ function LoadingBubble() {
           </p>
         </div>
         <p className="text-xs leading-relaxed text-muted-foreground">{LOADING_HINT}</p>
+        {/* [취소] (2026-12-18 사용자 요청, 13일차 "AI 대기" 기준). TODO(확인 필요): Day 10 D1L에 없는 버튼 */}
+        <button
+          type="button"
+          onClick={onCancel}
+          className="h-11 self-start rounded-lg px-2 text-sm font-medium text-link underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          취소
+        </button>
       </div>
     </li>
   );
@@ -68,7 +88,7 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
     (): MockBehavior => getBehavior?.() ?? (failModeRef.current ? "hang" : "normal"),
     [getBehavior],
   );
-  const { state, send, choose, retry } = useChat({ getBehavior: readBehavior });
+  const { state, send, choose, retry, cancel } = useChat({ getBehavior: readBehavior });
   const [text, setText] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const nextScenario = useRef(0);
@@ -105,6 +125,12 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
 
+  function handleCancel() {
+    const sent = cancel();
+    // 입력칸에 새로 쓴 글이 있으면 덮지 않는다
+    if (!text.trim()) setText(sent);
+  }
+
   function handleFailMode(on: boolean) {
     failModeRef.current = on;
     setFailMode(on);
@@ -130,7 +156,7 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
             />
           </li>
         ))}
-        {loading ? <LoadingBubble /> : null}
+        {loading ? <LoadingBubble onCancel={handleCancel} /> : null}
       </ol>
       <div ref={listEnd} />
 
@@ -224,6 +250,16 @@ function MessageBubble({
         <ActiveButton onClick={onRetry} className="h-11 text-[15px]">
           다시 시도
         </ActiveButton>
+        {/* 대체 수단: AI 없이 시행처에서 직접 찾기 (2026-12-18 사용자 요청, 13일차 "AI 오류 Fallback" 기준)
+            TODO(확인 필요): Day 10 D1-2에 없는 버튼. 정책서 P-12·화면 설계에 반영할지 기획 확인 */}
+        <p className="text-sm leading-relaxed text-muted-foreground">{FALLBACK_HELP_TEXT}</p>
+        <ExternalLinkDialog
+          href={QNET_URL}
+          className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "h-11 border bg-card text-[15px]")}
+        >
+          {FALLBACK_LINK_TEXT}
+          <ArrowUpRight aria-hidden className="size-4" />
+        </ExternalLinkDialog>
       </div>
     );
   }
