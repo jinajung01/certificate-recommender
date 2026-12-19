@@ -27,4 +27,4 @@ Jira: KAN-5. 하위 작업 KAN-22(D3 구현), KAN-23(QA). KAN-19·20·21(공고 
 - [x] 4.1 AC 테스트: D2에서 자격증을 누르면 D3가 3초 이내에 보인다 (US-02)
 - [x] 4.2 AC 테스트: 공고는 최대 3개, 원문 링크가 외부 이동 안내를 거쳐 열린다
 - [x] 4.3 AC 테스트: 공고 0개·1개 Mock에서 "근거 부족"이 보인다 (P-06)
-- [ ] 4.4 `npm run build`가 통과하는지 확인하고, Figma를 읽을 수 있게 되면 D3(node 1-1011)와 비교해 다른 점을 docs/traceability.md 6번에 적는다
+- [x] 4.4 `npm run build`가 통과하는지 확인하고, Figma를 읽을 수 있게 되면 D3(node 1-1011)와 비교해 다른 점을 docs/traceability.md 6번에 적는다

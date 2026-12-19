@@ -32,5 +32,5 @@ Jira: KAN-8 (KAN 1 스프린트 2). 하위 작업 KAN-36(빈 상태·한쪽만 �
 - [x] 5.1 AC 테스트: D4 → D5에 이 자격증에 맞는 교재·강의가 보인다 (US-05)
 - [x] 5.2 AC 테스트: 제휴 항목에 "제휴"가 보이고 제휴 안내 문구가 늘 보인다 (US-05, P-10)
 - [x] 5.3 AC 테스트: 판매처 링크가 외부 이동 안내를 거쳐 열린다
-- [ ] 5.4 393px 화면에서 목록이 넘치지 않는지 브라우저로 확인하고, `npm run build`가 통과하는지 확인한다. docs/traceability.md US-05·P-10·NFR-04 행과 6-12번을 갱신한다
-- [ ] 5.5 Figma를 읽을 수 있게 되면 D5(node 1-1013)와 비교해 다른 점을 docs/traceability.md 6번에 적는다
+- [x] 5.4 393px 화면에서 목록이 넘치지 않는지 브라우저로 확인하고, `npm run build`가 통과하는지 확인한다. docs/traceability.md US-05·P-10·NFR-04 행과 6-12번을 갱신한다
+- [ ] 5.5 Figma를 읽을 수 있게 되면 D5(node 1-1013)와 비교해 다른 점을 docs/traceability.md 6번에 적는다 (2026-12-19 Figma 무료 한도로 미대조, docs/traceability.md 17·22번에 남김)
