@@ -19,14 +19,14 @@ describe("D4 일정·비용·공부법 (US-04)", () => {
     const { container } = renderD4("info-processing-engineer");
     expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D4");
     expect(screen.getByRole("heading", { level: 1, name: "정보처리기사" })).toBeInTheDocument();
-    expect(screen.getByText("기준일 2026.12.10")).toBeInTheDocument();
-    expect(within(section("원서접수")).getByText("필기 접수 2027.01.25~2027.01.28")).toBeInTheDocument();
+    expect(screen.getByText("기준일 2026.12.22")).toBeInTheDocument();
+    expect(within(section("원서접수")).getByText("필기 접수 2027.01.18~2027.01.21")).toBeInTheDocument();
     expect(within(section("원서접수")).getByText("실기 접수 2027.03.22~2027.03.25")).toBeInTheDocument();
     expect(within(section("원서접수")).getByRole("button", { name: /원서접수 사이트 열기/ })).toHaveTextContent("접수 ↗");
-    expect(within(section("시험 일정")).getByText("필기 시험 2027.02.15")).toBeInTheDocument();
+    expect(within(section("시험 일정")).getByText("필기 시험 2027.02.12~2027.03.02")).toBeInTheDocument();
     expect(within(section("비용")).getByText("필기 응시료 19,400원")).toBeInTheDocument();
-    expect(within(section("비용")).getByText("출처: Q-Net 시행일정 (예시 데이터)")).toBeInTheDocument();
-    expect(within(section("공부법")).getByRole("button", { name: /필기: 기출 위주로 5과목 고르게/ })).toBeInTheDocument();
+    expect(within(section("비용")).getByText("출처: Q-Net 종목 안내")).toBeInTheDocument();
+    expect(within(section("공부법")).getByRole("button", { name: /필기: 기출 위주로 과목별로 고르게/ })).toBeInTheDocument();
     expect(within(section("공부법")).getByRole("button", { name: /실기: 코드 읽기와 서술형 대비/ })).toBeInTheDocument();
     expect(screen.queryByText("확인 중")).toBeNull();
   });
@@ -74,12 +74,13 @@ describe("출처·승인 상태 (P-05)", () => {
     expect(screen.getAllByText("확인 중").length).toBeGreaterThanOrEqual(5);
   });
 
-  it("D4P: 응시료·실기 공부법만 확인 중, 나머지는 값과 출처", () => {
+  it("D4P: 원문과 대조하지 못한 일정·응시료는 확인 중, 승인된 공부법은 값과 출처", () => {
     const { container } = renderD4("bigdata-analysis-engineer");
     expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D4P");
     expect(within(section("비용")).getByText("확인 중")).toBeInTheDocument();
     expect(screen.queryByText(/17,800원/)).toBeNull();
-    expect(within(section("시험 일정")).getByText("필기 시험 2027.04.19")).toBeInTheDocument();
+    expect(within(section("시험 일정")).getByText("확인 중")).toBeInTheDocument();
+    expect(screen.queryByText(/2027\.04\.10/)).toBeNull();
     expect(screen.getByRole("button", { name: "실기: 확인 중" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /필기: 통계 기초부터/ })).toBeInTheDocument();
   });
@@ -88,10 +89,10 @@ describe("출처·승인 상태 (P-05)", () => {
     renderD4("info-processing-engineer", (s) => ({
       ...s,
       writtenFee: { ...s.writtenFee, source: "" },
-      writtenExamDate: { ...s.writtenExamDate, baseDate: "" },
+      writtenExamDate: { ...s.writtenExamDate!, baseDate: "" },
     }));
     expect(screen.queryByText(/19,400원/)).toBeNull();
-    expect(screen.queryByText(/2027\.02\.15/)).toBeNull();
+    expect(screen.queryByText(/2027\.02\.12/)).toBeNull();
     expect(within(section("비용")).getByText("확인 중")).toBeInTheDocument();
   });
 
@@ -99,6 +100,30 @@ describe("출처·승인 상태 (P-05)", () => {
     expect(scheduleState(getSchedule("info-processing-engineer")!)).toBe("D4");
     expect(scheduleState(getSchedule("bigdata-analysis-engineer")!)).toBe("D4P");
     expect(scheduleState(getSchedule("info-management-pe")!)).toBe("D4N");
+  });
+});
+
+describe("시험 형식별 칸 (soft-launch-certs)", () => {
+  it("실기가 없는 SQLD는 실기 칸을 만들지 않고, 대조 전 값은 숨긴다", () => {
+    const { container } = renderD4("sqld");
+    expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D4P");
+    expect(screen.queryByText(/실기/)).toBeNull();
+    expect(screen.queryByText(/50,000원|2027\.03\.13/)).toBeNull();
+    expect(screen.getByRole("button", { name: "필기: 확인 중" })).toBeInTheDocument();
+  });
+
+  it("상시시험인 컴퓨터활용능력 1급은 날짜 대신 상시 접수를 안내한다", () => {
+    const { container } = renderD4("computer-specialist-level-1");
+    expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D4");
+    expect(within(section("원서접수")).getByText(/상시 접수/)).toBeInTheDocument();
+    expect(screen.queryByText(/필기 접수|2027\./)).toBeNull();
+    expect(within(section("비용")).getByText("필기 응시료 20,500원")).toBeInTheDocument();
+  });
+
+  it("값이 아예 없는 칸(경영정보시각화능력 접수일)도 확인 중으로 보인다", () => {
+    renderD4("business-info-visualization");
+    expect(within(section("원서접수")).getAllByText("확인 중")).toHaveLength(2);
+    expect(within(section("비용")).getByText("필기 응시료 22,000원")).toBeInTheDocument();
   });
 });
 

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: `${SERVICE_NAME} - ${SERVICE_TAGLINE}`,
   applicationName: `${SERVICE_NAME} (${SERVICE_NAME_EN})`,
   description:
-    "전공과 목표 직무를 알려 주면 지금 응시할 수 있는 국가기술자격을 골라 드려요.",
+    "전공과 목표 직무를 알려 주면 지금 응시할 수 있는 자격증을 골라 드려요.",
 };
 
 export const viewport: Viewport = {

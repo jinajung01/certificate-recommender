@@ -10,7 +10,7 @@ import { lookupCert } from "@/lib/cert-lookup";
  * D0 하단 채팅칸: 자격증 이름으로 바로 묻기 (US-03, KAN-6, cert-direct-ask design 3).
  * 찾으면 D3(?from=home → [←]가 D0), 못 찾으면 D0에 머물며 안내. 입력은 상태에만 두고 저장하지 않는다 (P-08).
  */
-export const OUT_OF_SCOPE_TEXT = "지금은 국가기술자격만 다뤄요";
+export const OUT_OF_SCOPE_TEXT = "지금은 국가기술자격과 SQLD·ADsP만 다뤄요";
 // TODO(확인 필요): D0E 문구 미정 (Day 10 D0, KAN-26). 임시 문구
 export const NOT_FOUND_TEXT = "자격증을 찾지 못했어요. 정확한 자격증 이름으로 다시 적거나, 전공·직무로 추천받아 보세요.";
 // TODO(확인 필요): 이름이 여러 개일 때 문구 미정 (KAN-24·KAN-26). 임시 문구

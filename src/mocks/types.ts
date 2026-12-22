@@ -3,13 +3,17 @@
  * 일정·응시료·공고 값은 예시다. 화면에는 기준일·출처와 함께만 보여 준다 (P-05, CLAUDE.md 4).
  */
 
-/** Mock 자격증 5개. 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
+/** 자격증 목록 (소프트 런칭 7개 + 제외 예시 2개). 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
 export const CERT_IDS = [
   "info-processing-engineer",
   "bigdata-analysis-engineer",
   "computer-specialist-level-1",
   "info-management-pe",
   "info-security-engineer",
+  "sqld",
+  "adsp",
+  "business-info-visualization",
+  "social-survey-analyst-level-2",
 ] as const;
 // TODO(확인 필요): Day 10 AI 명세에 cert_id 표기 규칙이 없음. 실제 cert_catalog ID 형식과 맞춘다
 
@@ -64,12 +68,17 @@ export type Schedule = {
   /** 화면 위쪽 "기준일 {baseDate}" */
   baseDate: string;
   applyUrl: Sourced<string>;
-  writtenApply: Sourced<Period>;
-  practicalApply: Sourced<Period>;
-  writtenExamDate: Sourced<string>;
+  /** 상시시험 안내. 있으면 정해진 접수일·시험일이 없어 아래 날짜 칸 대신 보여 준다 */
+  alwaysOpen?: Sourced<string>;
+  /** 실기가 없는 시험 (SQLD, ADsP). 실기 칸을 만들지 않는다 */
+  writtenOnly?: boolean;
+  writtenApply?: Sourced<Period>;
+  practicalApply?: Sourced<Period>;
+  /** 하루면 날짜, CBT처럼 여러 날이면 기간 */
+  writtenExamDate?: Sourced<string | Period>;
   writtenFee: Sourced<number>;
   writtenStudy: Sourced<StudyGuide>;
-  practicalStudy: Sourced<StudyGuide>;
+  practicalStudy?: Sourced<StudyGuide>;
 };
 
 /* ---------- AI 응답 (Day 10 AI 명세 ③ Output) ---------- */

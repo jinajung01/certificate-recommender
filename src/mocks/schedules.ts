@@ -1,91 +1,191 @@
 import type { CertId, Schedule, Sourced } from "./types";
 
 /**
- * 자격증별 일정·응시료·공부법 예시 (P-05). 값은 예시이며 실제 시행 일정이 아니다.
- * 승인 여부로 D4 상태를 재현한다: 정보처리기사·컴퓨터활용능력 1급 전부 승인(D4) /
- * 빅데이터분석기사 응시료·실기 공부법 승인 전(D4P) / 정보관리기술사 전부 승인 전(D4N) /
- * 정보보안기사 일정 없음(D4 Error 처리 확인용).
- * TODO(확인 필요): Figma 프로토타입 값과 대조. 응시료·날짜는 시행처 공고로 검수 전까지 예시로만 쓴다
+ * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 7개 + 제외 예시 정보관리기술사.
+ * - ok: 시행처 원문에서 확인한 값, 또는 이전부터 쓰던 공부법 예시
+ * - pending: 시행처 원문과 대조하지 못한 값, 또는 운영자 검수 전 공부법 초안 → 화면에는 "확인 중"
+ * 대조가 끝나면 pending을 ok로 바꾸면 화면에 나온다.
+ * 정기시험은 2027년 첫 회차만 넣는다. TODO(확인 필요): 접수가 지난 뒤 다음 회차 표시 방식 미정 (Day 10 D4)
+ * 응시료는 2026-12-22에 안내된 금액이다. TODO(확인 필요): 2027년 변경 여부
  */
-const BASE_DATE = "2026-12-10";
-const QNET = "Q-Net 시행일정 (예시 데이터)";
+const EXAMPLE_DATE = "2026-12-10";
+const CHECKED_DATE = "2026-12-22";
+const HRDK_NOTICE = "한국산업인력공단 공고 제2026-195호";
+const QNET = "Q-Net 종목 안내";
+const KORCHAM = "대한상공회의소 자격평가사업단";
+const DATAQ = "데이터자격검정";
+const SECONDARY = "민간 사이트 정리 (시행처 원문 대조 전)";
+const EXAMPLE = "예시 데이터";
+const DRAFT = "자격핏 초안 (검수 전)";
 
-function ok<T>(value: T, source = QNET): Sourced<T> {
-  return { value, baseDate: BASE_DATE, source, approved: true };
+function ok<T>(value: T, source: string, baseDate = CHECKED_DATE): Sourced<T> {
+  return { value, baseDate, source, approved: true };
 }
 
-function pending<T>(value: T, source = QNET): Sourced<T> {
-  return { value, baseDate: BASE_DATE, source, approved: false };
+function pending<T>(value: T, source = SECONDARY, baseDate = CHECKED_DATE): Sourced<T> {
+  return { value, baseDate, source, approved: false };
 }
 
 export const schedules: Schedule[] = [
   {
     certId: "info-processing-engineer",
-    baseDate: BASE_DATE,
-    applyUrl: ok("https://www.q-net.or.kr/"),
-    writtenApply: ok({ start: "2027-01-25", end: "2027-01-28" }),
-    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }),
-    writtenExamDate: ok("2027-02-15"),
-    writtenFee: ok(19400),
-    writtenStudy: ok({
-      title: "기출 위주로 5과목 고르게",
-      desc: "최근 기출을 과목별로 풀고, 과락(40점 미만)이 나지 않도록 약한 과목을 먼저 보완해요.",
-    }),
-    practicalStudy: ok({
-      title: "코드 읽기와 서술형 대비",
-      desc: "C·Java·Python 코드 결과 문제와 SQL, 용어 서술 문제를 매일 조금씩 연습해요.",
-    }),
+    baseDate: CHECKED_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, HRDK_NOTICE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, HRDK_NOTICE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, HRDK_NOTICE),
+    writtenFee: ok(19400, QNET),
+    writtenStudy: ok(
+      {
+        title: "기출 위주로 과목별로 고르게",
+        desc: "최근 기출을 과목별로 풀고, 과락(40점 미만)이 나지 않도록 약한 과목을 먼저 보완해요.",
+      },
+      EXAMPLE,
+      EXAMPLE_DATE,
+    ),
+    practicalStudy: ok(
+      {
+        title: "코드 읽기와 서술형 대비",
+        desc: "C·Java·Python 코드 결과 문제와 SQL, 용어 서술 문제를 매일 조금씩 연습해요.",
+      },
+      EXAMPLE,
+      EXAMPLE_DATE,
+    ),
   },
   {
     certId: "bigdata-analysis-engineer",
-    baseDate: BASE_DATE,
-    applyUrl: ok("https://www.dataq.or.kr/", "데이터자격검정 (예시 데이터)"),
-    writtenApply: ok({ start: "2027-03-02", end: "2027-03-08" }, "데이터자격검정 (예시 데이터)"),
-    practicalApply: ok({ start: "2027-05-24", end: "2027-05-28" }, "데이터자격검정 (예시 데이터)"),
-    writtenExamDate: ok("2027-04-19", "데이터자격검정 (예시 데이터)"),
-    writtenFee: pending(17800, "데이터자격검정 (예시 데이터)"),
+    baseDate: CHECKED_DATE,
+    applyUrl: ok("https://www.dataq.or.kr/", DATAQ),
+    writtenApply: pending({ start: "2027-03-08", end: "2027-03-12" }),
+    practicalApply: pending({ start: "2027-05-24", end: "2027-05-28" }),
+    writtenExamDate: pending("2027-04-10"),
+    writtenFee: pending(17800),
     writtenStudy: ok(
       {
         title: "통계 기초부터 차근차근",
         desc: "분석 기획·데이터 탐색·모델링·결과 해석 4과목 중 통계 개념을 먼저 잡아요.",
       },
-      "데이터자격검정 (예시 데이터)",
+      EXAMPLE,
+      EXAMPLE_DATE,
     ),
     practicalStudy: pending(
       { title: "R 또는 Python으로 작업형 연습", desc: "전처리부터 모델 평가까지 한 번에 짜 보는 연습을 해요." },
-      "데이터자격검정 (예시 데이터)",
+      DRAFT,
     ),
   },
   {
     certId: "computer-specialist-level-1",
-    baseDate: BASE_DATE,
-    applyUrl: ok("https://license.korcham.net/", "대한상공회의소 (예시 데이터)"),
-    writtenApply: ok({ start: "2027-01-04", end: "2027-01-10" }, "대한상공회의소 (예시 데이터)"),
-    practicalApply: ok({ start: "2027-02-01", end: "2027-02-07" }, "대한상공회의소 (예시 데이터)"),
-    writtenExamDate: ok("2027-01-23", "대한상공회의소 (예시 데이터)"),
-    writtenFee: ok(19500, "대한상공회의소 (예시 데이터)"),
+    baseDate: CHECKED_DATE,
+    applyUrl: ok("https://license.korcham.net/", KORCHAM),
+    alwaysOpen: ok("시험장마다 열린 날짜를 골라 접수해요.", KORCHAM),
+    writtenFee: ok(20500, KORCHAM),
     writtenStudy: ok(
       { title: "기출 문제 반복", desc: "컴퓨터 일반·스프레드시트·데이터베이스 기출을 3회 이상 반복해요." },
-      "대한상공회의소 (예시 데이터)",
+      EXAMPLE,
+      EXAMPLE_DATE,
     ),
     practicalStudy: ok(
       { title: "엑셀 함수와 액세스 실습", desc: "자주 나오는 함수와 쿼리·폼·보고서 작업을 시간 재며 연습해요." },
-      "대한상공회의소 (예시 데이터)",
+      EXAMPLE,
+      EXAMPLE_DATE,
+    ),
+  },
+  {
+    certId: "sqld",
+    baseDate: CHECKED_DATE,
+    writtenOnly: true,
+    applyUrl: ok("https://www.dataq.or.kr/", DATAQ),
+    writtenApply: pending({ start: "2027-02-01", end: "2027-02-05" }),
+    writtenExamDate: pending("2027-03-13"),
+    writtenFee: pending(50000),
+    writtenStudy: pending(
+      {
+        title: "SQL 기본 및 활용부터",
+        desc: "문항이 많은 SQL 기본 및 활용을 먼저 공부하고, 쿼리를 직접 실행해 결과를 맞혀 봐요. 데이터 모델링은 용어를 정리해 과락을 막아요.",
+      },
+      DRAFT,
+    ),
+  },
+  {
+    certId: "adsp",
+    baseDate: CHECKED_DATE,
+    writtenOnly: true,
+    applyUrl: ok("https://www.dataq.or.kr/", DATAQ),
+    writtenApply: pending({ start: "2027-01-25", end: "2027-01-29" }),
+    writtenExamDate: pending("2027-02-27"),
+    writtenFee: pending(50000),
+    writtenStudy: pending(
+      {
+        title: "데이터분석 과목에 시간 집중",
+        desc: "50문항 중 30문항이 나오는 데이터분석 과목에 시간을 가장 많이 쓰고, 나머지 두 과목은 기출로 개념을 익혀요.",
+      },
+      DRAFT,
+    ),
+  },
+  {
+    certId: "business-info-visualization",
+    baseDate: CHECKED_DATE,
+    applyUrl: ok("https://license.korcham.net/", KORCHAM),
+    // 접수 시작일은 자료를 찾지 못했다. 접수는 시험일 4일 전까지 (대한상공회의소)
+    writtenApply: undefined,
+    practicalApply: undefined,
+    writtenExamDate: pending("2027-01-23"),
+    writtenFee: ok(22000, KORCHAM),
+    writtenStudy: pending(
+      { title: "경영 지표와 차트 고르는 기준", desc: "경영 지표 용어를 먼저 익히고, 상황에 맞는 차트를 고르는 기준을 정리해요." },
+      DRAFT,
+    ),
+    practicalStudy: pending(
+      { title: "도구 하나로 대시보드 연습", desc: "파워BI와 태블로 중 하나만 정해, 70분을 재며 대시보드를 만들어요." },
+      DRAFT,
+    ),
+  },
+  {
+    certId: "social-survey-analyst-level-2",
+    baseDate: CHECKED_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, HRDK_NOTICE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, HRDK_NOTICE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, HRDK_NOTICE),
+    writtenFee: ok(19400, QNET),
+    writtenStudy: pending(
+      { title: "통계부터 먼저", desc: "통계분석과 활용을 먼저 시작하고, 조사방법과 자료처리는 기출로 익혀요." },
+      DRAFT,
+    ),
+    practicalStudy: pending(
+      { title: "설문지 작성과 통계 프로그램", desc: "설문지를 직접 써 보고, 통계 프로그램으로 분석하는 연습을 해요." },
+      DRAFT,
     ),
   },
   {
     certId: "info-management-pe",
-    baseDate: BASE_DATE,
-    applyUrl: pending("https://www.q-net.or.kr/"),
-    writtenApply: pending({ start: "2027-01-25", end: "2027-01-28" }),
-    practicalApply: pending({ start: "2027-03-22", end: "2027-03-25" }),
-    writtenExamDate: pending("2027-02-08"),
-    writtenFee: pending(67800),
-    writtenStudy: pending({ title: "답안 구조 연습", desc: "토픽별 답안 틀을 만들어 손으로 써 보는 연습을 해요." }),
-    practicalStudy: pending({ title: "면접 대비", desc: "실무 경험을 기술 토픽과 연결해 말하는 연습을 해요." }),
+    baseDate: EXAMPLE_DATE,
+    applyUrl: pending("https://www.q-net.or.kr/", EXAMPLE, EXAMPLE_DATE),
+    writtenApply: pending({ start: "2027-01-25", end: "2027-01-28" }, EXAMPLE, EXAMPLE_DATE),
+    practicalApply: pending({ start: "2027-03-22", end: "2027-03-25" }, EXAMPLE, EXAMPLE_DATE),
+    writtenExamDate: pending("2027-02-08", EXAMPLE, EXAMPLE_DATE),
+    writtenFee: pending(67800, EXAMPLE, EXAMPLE_DATE),
+    writtenStudy: pending(
+      { title: "답안 구조 연습", desc: "토픽별 답안 틀을 만들어 손으로 써 보는 연습을 해요." },
+      EXAMPLE,
+      EXAMPLE_DATE,
+    ),
+    practicalStudy: pending(
+      { title: "면접 대비", desc: "실무 경험을 기술 토픽과 연결해 말하는 연습을 해요." },
+      EXAMPLE,
+      EXAMPLE_DATE,
+    ),
   },
 ];
 
 export function getSchedule(certId: CertId): Schedule | undefined {
   return schedules.find((s) => s.certId === certId);
+}
+
+/** 이 시험에 있어야 하는 칸만 모은다. 실기 없는 시험의 실기 칸, 상시시험의 날짜 칸은 뺀다 */
+export function scheduleFields(s: Schedule): (Sourced<unknown> | undefined)[] {
+  const dates = s.alwaysOpen
+    ? [s.alwaysOpen]
+    : [s.writtenApply, s.writtenExamDate, ...(s.writtenOnly ? [] : [s.practicalApply])];
+  return [s.applyUrl, ...dates, s.writtenFee, s.writtenStudy, ...(s.writtenOnly ? [] : [s.practicalStudy])];
 }

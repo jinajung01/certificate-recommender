@@ -1,4 +1,4 @@
-import type { AiResponse, RecommendationInput } from "./types";
+import type { AiResponse, CertReason, RecommendationInput } from "./types";
 
 /**
  * AI 응답 Mock (Day 10 AI 명세 ③ Output 형식 그대로).
@@ -72,6 +72,58 @@ export const recommendedNone: AiResponse = {
     },
   ],
 };
+
+/** 희망 직무가 PM·기획 계열인지. 소프트 런칭 테스트 대상(AI PM 수강생)용 */
+export function isPlanningJob(targetJob: string): boolean {
+  return /(^|[^a-z])(pm|po)([^a-z]|$)|기획|프로덕트/i.test(targetJob);
+}
+
+const PM_REASONS = {
+  sqld: "서비스 지표를 직접 뽑아 볼 때 쓰는 SQL을 익힐 수 있고, 응시 제한이 없어요.",
+  adsp: "데이터 분석의 기본 개념을 필기시험 한 번으로 보여 줄 수 있고, 응시 제한이 없어요.",
+  "business-info-visualization": "지표를 대시보드로 만들고 읽는 연습이 되고, 응시 제한이 없어요.",
+  "social-survey-analyst-level-2": "설문 설계와 통계를 다뤄 사용자 조사에 도움이 되고, 응시 제한이 없어요.",
+  "bigdata-analysis-engineer": "AI·데이터 제품을 이해하는 근거가 되고, 대학 졸업(예정)이면 전공과 관계없이 응시할 수 있어요.",
+  "info-processing-engineer": "개발자와 협업할 때 필요한 기본 지식을 보여 주고, 대학 졸업(예정)으로 응시할 수 있어요.",
+} as const;
+
+type PmCertId = keyof typeof PM_REASONS;
+
+/**
+ * PM·기획 직무 Mock 추천. 전공·학력으로 정해진 순서에서 고른다 (AI가 아니라 규칙).
+ * 순서는 "AI PM 수강생용 자격증 7개" 문서의 조합 결과를 따른다. 실제 수강생 결과가 나오면 바꾼다.
+ * TODO(확인 필요): 실제 AI 연동(KAN-16) 때 없앤다
+ */
+export function planningResponse(input: RecommendationInput): AiResponse {
+  const major = input.major ?? "";
+  const graduate = input.education_level === "대학교 졸업(예정)";
+  const noCareer = !input.career || input.career === "없음";
+
+  let picks: PmCertId[] = ["sqld", "adsp", "business-info-visualization"];
+  if (graduate && /컴퓨터|소프트웨어|정보통신|전산/.test(major)) {
+    picks = ["info-processing-engineer", "sqld", "bigdata-analysis-engineer"];
+  } else if (graduate && /통계|수학/.test(major)) {
+    picks = ["bigdata-analysis-engineer", "sqld", "social-survey-analyst-level-2"];
+  } else if (/심리|사회/.test(major)) {
+    picks = ["social-survey-analyst-level-2", "adsp", "business-info-visualization"];
+  }
+
+  // 경력이 있으면 기사 응시 자격이 생길 수 있어 제외로 단정하지 않는다
+  const excluded: CertReason[] = graduate
+    ? [{ cert_id: "info-management-pe", reason: "기사를 먼저 취득하고 같은 분야 실무 경력을 쌓아야 해서 지금은 응시할 수 없어요." }]
+    : noCareer && input.education_level !== "기타"
+      ? (["bigdata-analysis-engineer", "info-processing-engineer"] as const).map((cert_id) => ({
+          cert_id,
+          reason: "기사 시험은 대학 졸업(예정)이나 정해진 경력이 있어야 응시할 수 있어요.",
+        }))
+      : [];
+
+  return {
+    status: "recommended",
+    recommendations: picks.map((cert_id) => ({ cert_id, reason: PM_REASONS[cert_id] })),
+    excluded,
+  };
+}
 
 /** 전공이 빠짐 → D1-1 전공 질문. 버튼 없이 입력칸으로 답한다 */
 export const needMajor: AiResponse = {

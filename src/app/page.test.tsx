@@ -20,7 +20,7 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
       "자격핏",
       "내 조건으로 딸 수 있는 자격증 찾기",
       "안녕하세요! 전공과 목표 직무만 알려 주세요. 지금 응시할 수 있는 자격증을 골라 드리고,",
-      "국가기술자격만 다뤄요",
+      "국가기술자격과 SQLD·ADsP만 다뤄요",
       "전공·직무로 자격증 추천받기",
       "정한 자격증 정보 보기",
     ];
@@ -68,13 +68,13 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
     expect(push).toHaveBeenCalledWith("/certs/bigdata-analysis-engineer?from=home");
   });
 
-  it("범위 밖 → \"지금은 국가기술자격만 다뤄요\", 이동 없음, 입력 유지 (US-03 AC, P-02)", async () => {
+  it("범위 밖 → \"지금은 국가기술자격과 SQLD·ADsP만 다뤄요\", 이동 없음, 입력 유지 (US-03 AC, P-02)", async () => {
     const user = userEvent.setup();
     render(<HomePage />);
     const input = screen.getByPlaceholderText("예: 정보처리기사 준비하려고요");
     await user.type(input, "토익 점수 올리고 싶어요");
     await user.click(screen.getByRole("button", { name: "전송" }));
-    expect(screen.getByRole("status")).toHaveTextContent("지금은 국가기술자격만 다뤄요");
+    expect(screen.getByRole("status")).toHaveTextContent("지금은 국가기술자격과 SQLD·ADsP만 다뤄요");
     expect(push).not.toHaveBeenCalled();
     expect(input).toHaveValue("토익 점수 올리고 싶어요");
   });

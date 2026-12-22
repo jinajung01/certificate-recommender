@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { malformedResponse, needEducation, needMajor, needTargetJob, outOfScope, recommendedNone, recommendedOne, recommendedThree } from "@/mocks/aiResponses";
+import { getCert } from "@/mocks/certs";
+import { EDUCATION_LEVELS } from "@/mocks/types";
+import { isPlanningJob, malformedResponse, needEducation, needMajor, needTargetJob, outOfScope, recommendedNone, recommendedOne, recommendedThree } from "@/mocks/aiResponses";
 import { parseAiResponse } from "./catalog";
 import { RequestAbortedError, pickMockResponse, requestRecommendation } from "./ai";
 
@@ -62,7 +64,43 @@ describe("pickMockResponse", () => {
     expect(pickMockResponse({ user_message: "", major: "컴퓨터공학", target_job: "데이터 분석가" })).toBe(needEducation);
   });
 
-  it("국가기술자격 밖 질문은 out_of_scope (P-02)", () => {
+  it("범위 밖 질문은 out_of_scope (P-02)", () => {
     expect(pickMockResponse({ user_message: "토익 점수 올리는 법 알려 줘" })).toBe(outOfScope);
+  });
+});
+
+describe("PM·기획 직무 Mock 추천 (소프트 런칭 AI PM 수강생)", () => {
+  const recommend = (major: string, education_level: (typeof EDUCATION_LEVELS)[number], target_job = "AI PM", career = "없음") => {
+    const parsed = parseAiResponse(pickMockResponse({ user_message: "", major, target_job, education_level, career }));
+    if (!parsed.ok) throw new Error("malformed");
+    expect(parsed.removedCertIds).toEqual([]);
+    return parsed.response;
+  };
+  const ids = (r: { recommendations: { cert_id: string }[] }) => r.recommendations.map((x) => x.cert_id);
+
+  it("전공에 따라 추천이 달라진다", () => {
+    expect(ids(recommend("경영", "대학교 졸업(예정)"))).toEqual(["sqld", "adsp", "business-info-visualization"]);
+    expect(ids(recommend("컴퓨터공학", "대학교 졸업(예정)"))).toEqual(["info-processing-engineer", "sqld", "bigdata-analysis-engineer"]);
+    expect(ids(recommend("통계학", "대학교 졸업(예정)", "데이터 PM"))).toEqual(["bigdata-analysis-engineer", "sqld", "social-survey-analyst-level-2"]);
+    expect(ids(recommend("심리학", "대학교 졸업(예정)", "서비스 기획자"))).toEqual(["social-survey-analyst-level-2", "adsp", "business-info-visualization"]);
+  });
+
+  it("대학 졸업(예정)이 아니면 응시 제한이 없는 자격증만 추천한다 (심각 오류 0건, AI 명세 ④)", () => {
+    for (const level of EDUCATION_LEVELS.filter((l) => l !== "대학교 졸업(예정)")) {
+      for (const major of ["컴퓨터공학", "통계학", "심리학", "경영"]) {
+        for (const id of ids(recommend(major, level))) expect(getCert(id)!.eligibility).toBe("제한 없음");
+      }
+    }
+  });
+
+  it("경력이 있거나 학력이 기타면 기사를 제외로 단정하지 않는다", () => {
+    expect(recommend("경영", "고등학교 졸업").excluded).toHaveLength(2);
+    expect(recommend("경영", "고등학교 졸업", "AI PM", "5년").excluded).toEqual([]);
+    expect(recommend("경영", "기타").excluded).toEqual([]);
+  });
+
+  it("PM·기획이 아닌 직무는 기존 시나리오를 쓴다", () => {
+    expect(isPlanningJob("데이터 분석가")).toBe(false);
+    expect(isPlanningJob("npm 개발")).toBe(false);
   });
 });

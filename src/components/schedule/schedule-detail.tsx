@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { CHECKING_LABEL, toDisplayable, type Displayable } from "@/lib/catalog";
 import { formatDate, formatWon } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { scheduleFields } from "@/mocks/schedules";
 import type { Cert, Period, Schedule } from "@/mocks/types";
 import { SourceNote } from "./source-note";
 import { StudyAccordion } from "./study-accordion";
@@ -15,15 +16,7 @@ export type ScheduleState = "D4" | "D4P" | "D4N";
 
 /** 승인된 칸 개수로 D4 / D4P / D4N을 정한다 (design 1) */
 export function scheduleState(schedule: Schedule): ScheduleState {
-  const fields = [
-    schedule.applyUrl,
-    schedule.writtenApply,
-    schedule.practicalApply,
-    schedule.writtenExamDate,
-    schedule.writtenFee,
-    schedule.writtenStudy,
-    schedule.practicalStudy,
-  ].map((f) => toDisplayable<unknown>(f).status);
+  const fields = scheduleFields(schedule).map((f) => toDisplayable(f).status);
   const shown = fields.filter((s) => s === "shown").length;
   if (shown === 0) return "D4N";
   return shown === fields.length ? "D4" : "D4P";
@@ -72,6 +65,7 @@ function Field<T>({ field, label, render }: { field: Displayable<T>; label: stri
 }
 
 const period = (p: Period) => `${formatDate(p.start)}~${formatDate(p.end)}`;
+const dateOrPeriod = (d: string | Period) => (typeof d === "string" ? formatDate(d) : period(d));
 
 /**
  * D4 · 일정·비용·공부법 (D4 / D4P / D4N). Day 10 D4 노출 문구를 따른다.
@@ -92,8 +86,16 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
       </div>
 
       <Section title="원서접수">
-        <Field field={toDisplayable(schedule.writtenApply)} label="필기 접수" render={period} />
-        <Field field={toDisplayable(schedule.practicalApply)} label="실기 접수" render={period} />
+        {schedule.alwaysOpen ? (
+          <Field field={toDisplayable(schedule.alwaysOpen)} label="상시 접수" render={(v) => v} />
+        ) : (
+          <>
+            <Field field={toDisplayable(schedule.writtenApply)} label="필기 접수" render={period} />
+            {schedule.writtenOnly ? null : (
+              <Field field={toDisplayable(schedule.practicalApply)} label="실기 접수" render={period} />
+            )}
+          </>
+        )}
         {applyUrl.status === "shown" ? (
           <div className="-ml-2">
             <ExternalLinkDialog href={applyUrl.value} aria-label={`${cert.name} 원서접수 사이트 열기`}>
@@ -108,7 +110,11 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
       </Section>
 
       <Section title="시험 일정">
-        <Field field={toDisplayable(schedule.writtenExamDate)} label="필기 시험" render={formatDate} />
+        {schedule.alwaysOpen ? (
+          <p className="text-[15px] text-foreground">정해진 시험일이 없어요. 접수할 때 날짜를 골라요.</p>
+        ) : (
+          <Field field={toDisplayable(schedule.writtenExamDate)} label="필기 시험" render={dateOrPeriod} />
+        )}
       </Section>
 
       <Section title="비용">
@@ -119,7 +125,9 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
         <StudyAccordion
           items={[
             { key: "written", label: "필기", field: toDisplayable(schedule.writtenStudy) },
-            { key: "practical", label: "실기", field: toDisplayable(schedule.practicalStudy) },
+            ...(schedule.writtenOnly
+              ? []
+              : [{ key: "practical", label: "실기", field: toDisplayable(schedule.practicalStudy) }]),
           ]}
         />
       </Section>

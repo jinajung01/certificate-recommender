@@ -30,7 +30,7 @@ describe("D3 자격증 상세", () => {
       expect(within(card).getByText(label)).toBeInTheDocument();
     }
     expect(within(card).getByText("한국산업인력공단")).toBeInTheDocument();
-    expect(within(card).getByText(/기준일 2026-12-10/)).toBeInTheDocument();
+    expect(within(card).getByText(/기준일 2026-12-22/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "일정·비용·공부법 보기" })).toHaveAttribute(
       "href",
       "/certs/info-processing-engineer/schedule",

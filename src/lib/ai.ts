@@ -1,9 +1,11 @@
 import {
+  isPlanningJob,
   malformedResponse,
   needEducation,
   needMajor,
   needTargetJob,
   outOfScope,
+  planningResponse,
   scenarios,
 } from "@/mocks/aiResponses";
 import type { RecommendationInput } from "@/mocks/types";
@@ -48,6 +50,8 @@ export function pickMockResponse(input: RecommendationInput): unknown {
   if (!input.major?.trim()) return needMajor;
   if (!input.target_job?.trim()) return needTargetJob;
   if (!input.education_level) return needEducation;
+
+  if (isPlanningJob(input.target_job)) return planningResponse(input);
 
   const matched = scenarios.find((s) => s.input.education_level === input.education_level);
   return (matched ?? scenarios[0]).response;

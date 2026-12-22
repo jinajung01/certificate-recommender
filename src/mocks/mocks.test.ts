@@ -2,16 +2,25 @@ import { describe, expect, it } from "vitest";
 import * as aiMocks from "./aiResponses";
 import { certs } from "./certs";
 import { postings } from "./postings";
-import { schedules } from "./schedules";
+import { scheduleFields, schedules } from "./schedules";
 import { CERT_IDS } from "./types";
 
-const ALLOWED_NAMES = ["정보처리기사", "빅데이터분석기사", "컴퓨터활용능력 1급", "정보관리기술사", "정보보안기사"];
+const LAUNCH_NAMES = [
+  "SQLD",
+  "ADsP",
+  "경영정보시각화능력",
+  "사회조사분석사 2급",
+  "빅데이터분석기사",
+  "정보처리기사",
+  "컴퓨터활용능력 1급",
+];
+const ALLOWED_NAMES = [...LAUNCH_NAMES, "정보관리기술사", "정보보안기사"];
 
 describe("자격증 Mock (cert-catalog: 자격증 목록 범위)", () => {
-  it("자격증은 프로토타입 예시 5개뿐이고 모두 국가기술자격이다", () => {
+  it("자격증은 소프트 런칭 7개와 제외 예시 2개뿐이고, SQLD·ADsP 밖에는 모두 국가기술자격이다", () => {
     expect(certs.map((c) => c.name).sort()).toEqual([...ALLOWED_NAMES].sort());
     expect(certs.map((c) => c.id).sort()).toEqual([...CERT_IDS].sort());
-    expect(certs.every((c) => c.certType === "국가기술자격")).toBe(true);
+    expect(certs.filter((c) => c.certType !== "국가기술자격").map((c) => c.name).sort()).toEqual(["ADsP", "SQLD"]);
   });
 
   it("요약 카드 항목과 기준일·출처가 모두 채워져 있다", () => {
@@ -42,8 +51,8 @@ describe("공고·일정 Mock", () => {
   it("일정 승인 여부로 D4 / D4P / D4N을 재현한다", () => {
     const approvedRatio = (id: string) => {
       const s = schedules.find((x) => x.certId === id)!;
-      const fields = [s.applyUrl, s.writtenApply, s.practicalApply, s.writtenExamDate, s.writtenFee, s.writtenStudy, s.practicalStudy];
-      return fields.filter((f) => f.approved).length / fields.length;
+      const fields = scheduleFields(s);
+      return fields.filter((f) => f?.approved).length / fields.length;
     };
     expect(approvedRatio("info-processing-engineer")).toBe(1);
     expect(approvedRatio("bigdata-analysis-engineer")).toBeGreaterThan(0);
@@ -51,9 +60,22 @@ describe("공고·일정 Mock", () => {
     expect(approvedRatio("info-management-pe")).toBe(0);
   });
 
+  it("소프트 런칭 7개는 모두 일정 데이터가 있고, 원문과 대조하지 못한 값은 승인 전이다 (P-05)", () => {
+    for (const name of LAUNCH_NAMES) {
+      const cert = certs.find((c) => c.name === name)!;
+      expect(schedules.some((s) => s.certId === cert.id)).toBe(true);
+    }
+    for (const s of schedules) {
+      for (const f of scheduleFields(s)) {
+        if (f && /대조 전|검수 전/.test(f.source)) expect(f.approved).toBe(false);
+      }
+    }
+  });
+
   it("모든 일정 값에 기준일과 출처가 있다 (P-05)", () => {
     for (const s of schedules) {
-      for (const f of [s.applyUrl, s.writtenApply, s.practicalApply, s.writtenExamDate, s.writtenFee, s.writtenStudy, s.practicalStudy]) {
+      for (const f of scheduleFields(s)) {
+        if (!f) continue; // 값이 없는 칸은 화면에서 "확인 중"
         expect(f.baseDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(f.source.trim()).not.toBe("");
       }

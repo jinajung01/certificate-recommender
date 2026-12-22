@@ -30,7 +30,14 @@ describe("lookupCert (cert-direct-ask: 자격증 이름으로 D3 이동)", () =>
     expect(lookupCert("정처기, 정보처리기사")).toEqual({ kind: "found", certId: "info-processing-engineer" });
   });
 
-  it("국가기술자격 밖 이름은 out_of_scope", () => {
+  it("소프트 런칭에 추가한 자격증을 찾는다 (SQLD·ADsP 포함)", () => {
+    expect(lookupCert("sqld 준비하려고요")).toEqual({ kind: "found", certId: "sqld" });
+    expect(lookupCert("ADSP")).toEqual({ kind: "found", certId: "adsp" });
+    expect(lookupCert("경영정보시각화 능력")).toEqual({ kind: "found", certId: "business-info-visualization" });
+    expect(lookupCert("사회조사분석사2급")).toEqual({ kind: "found", certId: "social-survey-analyst-level-2" });
+  });
+
+  it("범위 밖 이름은 out_of_scope", () => {
     expect(lookupCert("토익 점수 올리고 싶어요")).toEqual({ kind: "out_of_scope" });
   });
 
