@@ -81,7 +81,7 @@ describe("출처·승인 상태 (P-05)", () => {
     expect(screen.queryByText(/17,800원/)).toBeNull();
     expect(within(section("시험 일정")).getByText("확인 중")).toBeInTheDocument();
     expect(screen.queryByText(/2027\.04\.10/)).toBeNull();
-    expect(screen.getByRole("button", { name: "실기: 확인 중" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "실기: 파이썬이나 R 하나로 직접 짜 보기" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /필기: 통계 기초부터/ })).toBeInTheDocument();
   });
 
@@ -115,6 +115,7 @@ describe("시험 형식별 칸 (soft-launch-certs)", () => {
   it.each<CertId>([
     "sqld",
     "adsp",
+    "bigdata-analysis-engineer",
     "business-info-visualization",
     "social-survey-analyst-level-2",
     "service-experience-design-engineer",

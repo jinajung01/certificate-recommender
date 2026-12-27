@@ -4,7 +4,7 @@ import type { CertId, Schedule, Sourced } from "./types";
  * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 제외 예시 정보관리기술사.
  * - ok: 시행처 원문에서 확인한 값, 또는 이전부터 쓰던 공부법 예시
  * - pending: 시행처 원문과 대조하지 못한 값, 또는 운영자 검수 전 공부법 초안 → 화면에는 "확인 중"
- * 공부법 6개(SQLD, ADsP, 경영정보시각화능력, 사회조사분석사 2급, 서비스·경험디자인기사, 리눅스마스터 2급)는 2026-12-27 사용자가 승인했다.
+ * 공부법 7개(SQLD, ADsP, 빅데이터분석기사 실기, 경영정보시각화능력, 사회조사분석사 2급, 서비스·경험디자인기사, 리눅스마스터 2급)는 2026-12-27 사용자가 승인했다.
  * 대조가 끝나면 pending을 ok로 바꾸면 화면에 나온다.
  * 정기시험은 2027년 첫 회차만 넣는다. TODO(확인 필요): 접수가 지난 뒤 다음 회차 표시 방식 미정 (Day 10 D4)
  * 응시료는 2026-12-22에 안내된 금액이다. TODO(확인 필요): 2027년 변경 여부
@@ -19,7 +19,6 @@ const KAIT = "한국정보통신진흥협회 2027년 시험 안내";
 const DATAQ = "데이터자격검정";
 const SECONDARY = "민간 사이트 정리 (시행처 원문 대조 전)";
 const EXAMPLE = "예시 데이터";
-const DRAFT = "자격핏 초안 (검수 전)";
 const GUIDE = "자격핏 정리 (시험 과목 바탕)";
 
 function ok<T>(value: T, source: string, baseDate = CHECKED_DATE): Sourced<T> {
@@ -72,12 +71,12 @@ export const schedules: Schedule[] = [
       EXAMPLE,
       EXAMPLE_DATE,
     ),
-    practicalStudy: pending(
+    practicalStudy: ok(
       {
         title: "파이썬이나 R 하나로 직접 짜 보기",
         desc: "데이터 정리부터 시작해, 배점이 가장 큰 예측 모델 만들기를 끝까지 짜 봐요. 그다음 가설검정 같은 통계 문제를 연습해요.",
       },
-      DRAFT,
+      GUIDE,
       "2026-12-27",
     ),
   },
