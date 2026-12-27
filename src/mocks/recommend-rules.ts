@@ -175,7 +175,7 @@ const DEV_BENEFITS: Partial<Record<CertId, (career: string) => string>> = {
   adsp: (career) => `필요한 데이터 분석 기본 개념을 ${career}에 더할 수 있어요.`,
   "bigdata-analysis-engineer": (career) => `필요한 데이터 분석 과정을 ${career}에 더할 수 있어요.`,
   "business-info-visualization": (career) => `필요한 지표 대시보드 능력을 ${career}에 더할 수 있어요.`,
-  "aice-associate": (career) => `필요한 AI 모델링 실습을 ${career}에 더할 수 있어요.`,
+  "aice-associate": (career) => `필요한 AI 모델링 능력을 파이썬 실기로 ${career}에 더할 수 있어요.`,
   "linux-master-level-2": (career) => `필요한 리눅스 서버 기본기를 ${career}에 더할 수 있어요.`,
   sqlp: (career) => `필요한 SQL 튜닝 능력을 ${career}과 함께 보여 줄 수 있어요.`,
   adp: (career) => `필요한 고급 데이터 분석 능력을 ${career}에 더할 수 있어요.`,

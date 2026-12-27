@@ -233,11 +233,11 @@ export const certs: Cert[] = [
     grade: "Associate",
     organizer: "KT",
     eligibility: "제한 없음",
-    examType: "실기(파이썬 작업형 14문항). 필기 없음",
+    examType: "실기(파이썬 작업형 14문항, 90분). 필기 없음",
     passRule: "80점 이상 (자격 유효기간 3년)",
     jobs: ["AI 기획", "데이터 분석가", "AI 엔지니어"],
     baseDate: "2026-12-27",
-    source: "민간자격정보서비스(공인 여부), 그 밖은 민간 자료 (시행처 원문 대조 전)",
+    source: "AICE 공식 사이트, 민간자격정보서비스. 응시자격은 민간 자료 (원문 대조 전)",
     officialUrl: "https://aice.study/main",
   },
 ];
