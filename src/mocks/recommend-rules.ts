@@ -302,9 +302,9 @@ function recommendReason(certId: CertId, family: JobFamily, input: Recommendatio
   if (certId === "adp") {
     return `${benefit} 학사 취득 후 실무 경력 3년 이상이면 응시할 수 있어요. 경력 인정 여부는 시행처에서 확인해 주세요.`;
   }
-  // 학사 학위를 받은 사람만 응시할 수 있어 졸업 예정자는 확인이 필요하다
+  // 시험일 전에 학사 학위를 받아야 한다 (데이터자격검정 응시자격). 졸업 예정자에게 바로 응시할 수 있다고 말하지 않는다
   if (certId === "sqlp" && input.education_level === "대학교 졸업(예정)") {
-    return `${benefit} 학사 학위를 받았으면 응시할 수 있어요. 아직 졸업 예정이라면 시행처에서 확인해 주세요.`;
+    return `${benefit} 시험일 전까지 학사 학위를 받아야 응시할 수 있어요. 졸업 예정이라면 시행처에서 응시 자격을 확인해 주세요.`;
   }
   // 대학 졸업(예정)이 아닌데 기사를 추천했다면 개발 경력으로 응시하는 경우다
   if (NEEDS_DEGREE.includes(certId) && input.education_level !== "대학교 졸업(예정)") {

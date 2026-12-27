@@ -271,7 +271,7 @@ describe("국가공인 민간자격 추천 (2026-12-27)", () => {
   it("SQLP는 개발 경력 3년부터, 학위나 경력 조건과 함께 추천한다", () => {
     const grad = run("비전공", "백엔드 개발자", GRAD, "개발 3년");
     expect(grad.ids).toEqual(["info-processing-engineer", "sqlp", "linux-master-level-2"]);
-    expect(grad.reason("sqlp")).toContain("아직 졸업 예정이라면 시행처에서 확인");
+    expect(grad.reason("sqlp")).toContain("시험일 전까지 학사 학위를 받아야");
     expect(run("비전공", "백엔드 개발자", GRAD, "개발 2년").ids).not.toContain("sqlp");
     expect(run("비전공", "백엔드 개발자", "고등학교 졸업", "개발 3년").ids).not.toContain("sqlp");
     expect(run("비전공", "백엔드 개발자", "고등학교 졸업", "개발 4년").reason("sqlp")).toContain("실무 경력 4년 이상");
