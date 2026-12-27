@@ -113,6 +113,9 @@ describe("D1 AI 챗봇", () => {
     expect(screen.getByText("최종 학력을 골라 주세요.")).toBeInTheDocument();
     const group = screen.getByRole("group", { name: "선택지" });
     expect(group.querySelectorAll("button")).toHaveLength(5);
+    // 이미 졸업한 사람도 자기 선택지를 알아볼 수 있게 풀어 쓴다
+    expect(screen.getByRole("button", { name: "대학교 졸업 (예정 포함)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "전문대 졸업 (예정 포함)" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/학교 이름|학교명/);
     expect(document.querySelectorAll("input")).toHaveLength(1);
 

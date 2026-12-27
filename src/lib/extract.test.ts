@@ -18,6 +18,7 @@ describe("extractConditions (조건 추출 Mock)", () => {
     });
     expect(extractConditions("대학교 재학 중이에요").education_level).toBe("대학교 재학");
     expect(extractConditions("대학교 졸업 예정").education_level).toBe("대학교 졸업(예정)");
+    expect(extractConditions("대학을 졸업한 취준생이에요").education_level).toBe("대학교 졸업(예정)");
   });
 
   it("전공만 말하면 직무는 비어 있다", () => {

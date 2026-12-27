@@ -12,7 +12,7 @@ const EDUCATION_PATTERNS: [RegExp, EducationLevel][] = [
   [/재학/, "대학교 재학"],
   [/전문대/, "전문대 졸업(예정)"],
   [/고등학교|고졸/, "고등학교 졸업"],
-  [/대학교?\s*졸업|대졸|졸업\s*예정/, "대학교 졸업(예정)"],
+  [/대학교?[을를]?\s*졸업|대졸|졸업\s*예정/, "대학교 졸업(예정)"],
 ];
 
 function clean(value: string) {

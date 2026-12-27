@@ -9,6 +9,7 @@ import { CHECKING_LABEL, parseAiResponse } from "@/lib/catalog";
 import { MAX_RECOMMENDATIONS, resultScreen } from "@/lib/chat-machine";
 import { findAvailableWhen } from "@/lib/eligibility-timing";
 import type { Conditions } from "@/lib/extract";
+import { educationLabel } from "@/lib/format";
 import { readResultRaw, subscribeResult, type StoredResult } from "@/lib/session-store";
 import { cn } from "@/lib/utils";
 import { getCert } from "@/mocks/certs";
@@ -206,7 +207,7 @@ export const NOT_ENTERED = "입력 안 함";
 
 /** 핵심 3줄 요약: 추천에 쓴 내 조건 (전공 / 희망 직무 / 학력·경력). P-08 4개 항목만 */
 export function summaryLines(conditions: Conditions): [string, string][] {
-  const eduCareer = [conditions.education_level, conditions.career].filter(Boolean).join(" · ");
+  const eduCareer = [conditions.education_level && educationLabel(conditions.education_level), conditions.career].filter(Boolean).join(" · ");
   return [
     ["전공", conditions.major || NOT_ENTERED],
     ["희망 직무", conditions.target_job || NOT_ENTERED],

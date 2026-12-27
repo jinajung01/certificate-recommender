@@ -2,7 +2,7 @@ import Link from "next/link";
 import { appButtonClass } from "@/components/button-styles";
 import { DirectAsk } from "@/components/home/direct-ask";
 import { buttonVariants } from "@/components/ui/button";
-import { SERVICE_NAME, SERVICE_NAME_EN } from "@/lib/brand";
+import { LANDING_URL, SERVICE_NAME, SERVICE_NAME_EN } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,9 +18,18 @@ export default function HomePage() {
   return (
     <div className="flex flex-1 flex-col">
       {/* 서비스명 (2026-12-14 사용자 결정). Day 10 D0에 없던 요소. 로고는 아직 없음 */}
-      <p className="mb-1 text-sm font-bold text-foreground" data-testid="service-name">
-        {SERVICE_NAME} <span className="ml-1 text-xs font-medium tracking-wide text-muted-foreground">{SERVICE_NAME_EN}</span>
-      </p>
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <p className="text-sm font-bold text-foreground" data-testid="service-name">
+          {SERVICE_NAME} <span className="ml-1 text-xs font-medium tracking-wide text-muted-foreground">{SERVICE_NAME_EN}</span>
+        </p>
+        {/* 랜딩에서 들어온 사용자가 돌아갈 길 (2026-12-23 동료 피드백). Day 10 D0에 없던 요소 */}
+        <a
+          href={LANDING_URL}
+          className="-my-3 inline-flex min-h-11 items-center rounded-lg text-sm font-medium text-link underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          서비스 소개 보기
+        </a>
+      </div>
       <h1 className="text-2xl leading-snug font-bold text-foreground">
         내 조건으로 딸 수 있는 자격증 찾기
       </h1>

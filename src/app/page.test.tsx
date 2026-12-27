@@ -37,6 +37,14 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("내 조건으로 딸 수 있는 자격증 찾기");
   });
 
+  it("서비스 소개(랜딩) 페이지로 돌아가는 링크가 있다", () => {
+    render(<HomePage />);
+    expect(screen.getByRole("link", { name: "서비스 소개 보기" })).toHaveAttribute(
+      "href",
+      "https://jagyeok-fit-landing.vercel.app/",
+    );
+  });
+
   it("주 버튼은 D1, 보조 버튼은 D3(임시: 정보처리기사)로 간다", () => {
     render(<HomePage />);
     expect(screen.getByRole("link", { name: "전공·직무로 자격증 추천받기" })).toHaveAttribute("href", "/chat");

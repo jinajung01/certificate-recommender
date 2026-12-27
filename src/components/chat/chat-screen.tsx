@@ -17,6 +17,7 @@ import {
   QNET_URL,
   type ChatMessage,
 } from "@/lib/chat-machine";
+import { educationLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { demoScenarios, scenarioToText } from "@/mocks/demo";
 import { DemoControls } from "./demo-controls";
@@ -210,7 +211,7 @@ function MessageBubble({
   if (message.role === "user") {
     return (
       <p className="max-w-[80%] rounded-2xl rounded-tr-sm border border-border bg-card px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap text-foreground">
-        {message.text}
+        {educationLabel(message.text)}
       </p>
     );
   }
@@ -231,7 +232,7 @@ function MessageBubble({
                 onClick={() => onChoose(option)}
                 className="h-11 bg-card text-[15px]"
               >
-                {option}
+                {educationLabel(option)}
               </ActiveButton>
             ))}
           </div>
