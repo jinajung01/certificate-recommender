@@ -299,6 +299,11 @@ function recommendReason(certId: CertId, family: JobFamily, input: Recommendatio
   if (certId === "service-experience-design-engineer") {
     return `${benefit} ${majorName(major)} 전공은 관련 학과 목록에 있어 대학 졸업(예정)으로 응시할 수 있어요. 심사는 졸업증명서의 학과명으로 하니 시행처에서 한 번 확인해 주세요.`;
   }
+  // 응시 자격을 원문으로 확인하지 못했다. 응시 제한이 없다고 말하지 않는다
+  if (certId === "aice-associate") {
+    const link = RELATED_MAJORS[certId]?.some((pattern) => pattern.test(major)) ? ` ${majorName(major)} 전공과 이어져요.` : "";
+    return `${benefit}${link} 응시 자격은 시행처에서 확인해 주세요.`;
+  }
   if (certId === "adp") {
     return `${benefit} 학사 취득 후 실무 경력 3년 이상이면 응시할 수 있어요. 경력 인정 여부는 시행처에서 확인해 주세요.`;
   }

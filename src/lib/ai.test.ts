@@ -93,7 +93,7 @@ describe("PM·기획 직무 Mock 추천 (소프트 런칭 AI PM 수강생)", () 
   it("대학 졸업(예정)이 아니면 응시 제한이 없는 자격증만 추천한다 (심각 오류 0건, AI 명세 ④)", () => {
     for (const level of EDUCATION_LEVELS.filter((l) => l !== "대학교 졸업(예정)")) {
       for (const major of ["컴퓨터공학", "통계학", "심리학", "경영"]) {
-        for (const id of ids(recommend(major, level))) expect(getCert(id)!.eligibility).toBe("제한 없음");
+        for (const id of ids(recommend(major, level))) expect(getCert(id)!.eligibility).toMatch(id === "aice-associate" ? /^확인 중/ : /^제한 없음$/);
       }
     }
   });
@@ -152,7 +152,9 @@ describe("추천 이유는 입력한 전공·직무를 따른다 (2026-12-23 동
   it("대학 졸업(예정)이 아니면 모든 직무에서 응시 제한 없는 자격증만 추천한다", () => {
     for (const level of EDUCATION_LEVELS.filter((l) => l !== "대학교 졸업(예정)")) {
       for (const major of majors) for (const job of jobs) {
-        for (const r of run(major, job, level).recommendations) expect(getCert(r.cert_id)!.eligibility).toBe("제한 없음");
+        for (const r of run(major, job, level).recommendations) {
+          expect(getCert(r.cert_id)!.eligibility).toMatch(r.cert_id === "aice-associate" ? /^확인 중/ : /^제한 없음$/);
+        }
       }
     }
   });
@@ -283,6 +285,13 @@ describe("국가공인 민간자격 추천 (2026-12-27)", () => {
     const junior = run("경영학", "데이터 분석가", GRAD);
     expect(junior.ids).not.toContain("adp");
     expect(junior.reason("adp")).toContain("ADsP를 먼저 취득");
+  });
+
+  it("AICE Associate는 응시 자격 확인 전이라 제한이 없다고 말하지 않는다", () => {
+    for (const reason of [run("컴퓨터공학", "AI PM", GRAD).reason("aice-associate"), run("비전공", "AI PM", GRAD, "개발 3년").reason("aice-associate")]) {
+      expect(reason).toContain("응시 자격은 시행처에서 확인");
+      expect(reason).not.toContain("제한이 없어요");
+    }
   });
 
   it("랜딩 예시와 같은 조건의 결과는 그대로다", () => {

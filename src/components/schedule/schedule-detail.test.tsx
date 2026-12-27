@@ -120,6 +120,16 @@ describe("시험 형식별 칸 (soft-launch-certs)", () => {
     expect(within(section("비용")).getByText("필기 응시료 20,500원")).toBeInTheDocument();
   });
 
+  it("1차·2차 시험인 리눅스마스터 2급은 두 차수의 시험일과 응시료를 보여 준다", () => {
+    const { container } = renderD4("linux-master-level-2");
+    expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D4P");
+    expect(within(section("원서접수")).getByText("1차 접수 2026.12.28~2027.01.08")).toBeInTheDocument();
+    expect(within(section("시험 일정")).getByText("2차 시험 2027.03.13")).toBeInTheDocument();
+    expect(within(section("비용")).getByText("1차 응시료 33,000원")).toBeInTheDocument();
+    expect(within(section("비용")).getByText("2차 응시료 55,000원")).toBeInTheDocument();
+    expect(screen.queryByText(/필기|실기/)).toBeNull();
+  });
+
   it("값이 아예 없는 칸(경영정보시각화능력 접수일)도 확인 중으로 보인다", () => {
     renderD4("business-info-visualization");
     expect(within(section("원서접수")).getAllByText("확인 중")).toHaveLength(2);

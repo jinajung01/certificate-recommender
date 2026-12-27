@@ -1,7 +1,7 @@
 import type { CertId, Schedule, Sourced } from "./types";
 
 /**
- * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 제외 예시 정보관리기술사.
+ * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 제외 예시 정보관리기술사.
  * - ok: 시행처 원문에서 확인한 값, 또는 이전부터 쓰던 공부법 예시
  * - pending: 시행처 원문과 대조하지 못한 값, 또는 운영자 검수 전 공부법 초안 → 화면에는 "확인 중"
  * 대조가 끝나면 pending을 ok로 바꾸면 화면에 나온다.
@@ -14,6 +14,7 @@ const HRDK_NOTICE = "한국산업인력공단 공고 제2026-195호";
 const QNET = "Q-Net 종목 안내";
 const KORCHAM = "대한상공회의소 자격평가사업단";
 const KIDP = "한국디자인진흥원 2027년 시험 안내";
+const KAIT = "한국정보통신진흥협회 2027년 시험 안내";
 const DATAQ = "데이터자격검정";
 const SECONDARY = "민간 사이트 정리 (시행처 원문 대조 전)";
 const EXAMPLE = "예시 데이터";
@@ -178,6 +179,29 @@ export const schedules: Schedule[] = [
     ),
   },
   {
+    certId: "linux-master-level-2",
+    baseDate: "2026-12-27",
+    stageLabels: { written: "1차", practical: "2차" },
+    applyUrl: ok("https://www.ihd.or.kr/", KAIT, "2026-12-27"),
+    // 제2701회. 응시료도 이 회차 1차 접수부터 적용되는 금액이다
+    writtenApply: ok({ start: "2026-12-28", end: "2027-01-08" }, KAIT, "2026-12-27"),
+    practicalApply: ok({ start: "2027-02-01", end: "2027-02-12" }, KAIT, "2026-12-27"),
+    writtenExamDate: ok("2027-01-30", KAIT, "2026-12-27"),
+    practicalExamDate: ok("2027-03-13", KAIT, "2026-12-27"),
+    writtenFee: ok(33000, KAIT, "2026-12-27"),
+    practicalFee: ok(55000, KAIT, "2026-12-27"),
+    writtenStudy: pending(
+      { title: "기본 명령어부터", desc: "파일과 권한, 사용자 관리 명령어를 직접 입력해 보며 익혀요." },
+      DRAFT,
+      "2026-12-27",
+    ),
+    practicalStudy: pending(
+      { title: "운영 및 관리에 시간 집중", desc: "셸, 프로세스, 소프트웨어 설치를 실습하고 과목별 과락이 나지 않게 고르게 공부해요." },
+      DRAFT,
+      "2026-12-27",
+    ),
+  },
+  {
     certId: "info-management-pe",
     baseDate: EXAMPLE_DATE,
     applyUrl: pending("https://www.q-net.or.kr/", EXAMPLE, EXAMPLE_DATE),
@@ -207,5 +231,6 @@ export function scheduleFields(s: Schedule): (Sourced<unknown> | undefined)[] {
   const dates = s.alwaysOpen
     ? [s.alwaysOpen]
     : [s.writtenApply, s.writtenExamDate, ...(s.writtenOnly ? [] : [s.practicalApply])];
-  return [s.applyUrl, ...dates, s.writtenFee, s.writtenStudy, ...(s.writtenOnly ? [] : [s.practicalStudy])];
+  const practicalExtras = [s.practicalExamDate, s.practicalFee].filter((f) => f !== undefined);
+  return [s.applyUrl, ...dates, ...practicalExtras, s.writtenFee, s.writtenStudy, ...(s.writtenOnly ? [] : [s.practicalStudy])];
 }

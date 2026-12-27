@@ -14,9 +14,10 @@ const LAUNCH_NAMES = [
   "정보처리기사",
   "컴퓨터활용능력 1급",
   "서비스·경험디자인기사",
+  "리눅스마스터 2급",
 ];
 /** 간단 정보와 공식 사이트만 있는 국가공인 민간자격 (2026-12-27) */
-const SIMPLE_NAMES = ["GTQ(포토샵)", "GTQi(일러스트)", "리눅스마스터 2급", "네트워크관리사 2급", "SQLP", "ADP", "AICE Associate"];
+const SIMPLE_NAMES = ["GTQ(포토샵)", "GTQi(일러스트)", "네트워크관리사 2급", "SQLP", "ADP", "AICE Associate"];
 const ALLOWED_NAMES = [...LAUNCH_NAMES, ...SIMPLE_NAMES, "정보관리기술사", "정보보안기사"];
 
 describe("자격증 Mock (cert-catalog: 자격증 목록 범위)", () => {
@@ -24,7 +25,7 @@ describe("자격증 Mock (cert-catalog: 자격증 목록 범위)", () => {
     expect(certs.map((c) => c.name).sort()).toEqual([...ALLOWED_NAMES].sort());
     expect(certs.map((c) => c.id).sort()).toEqual([...CERT_IDS].sort());
     const others = certs.filter((c) => c.certType !== "국가기술자격");
-    expect(others.map((c) => c.name).sort()).toEqual(["ADsP", "SQLD", ...SIMPLE_NAMES].sort());
+    expect(others.map((c) => c.name).sort()).toEqual(["ADsP", "SQLD", "리눅스마스터 2급", ...SIMPLE_NAMES].sort());
     expect(others.every((c) => c.certType === "국가공인 민간자격")).toBe(true);
   });
 
@@ -72,7 +73,7 @@ describe("공고·일정 Mock", () => {
     expect(approvedRatio("info-management-pe")).toBe(0);
   });
 
-  it("소프트 런칭 8개는 모두 일정 데이터가 있고, 원문과 대조하지 못한 값은 승인 전이다 (P-05)", () => {
+  it("상세 정보가 있는 9개는 모두 일정 데이터가 있고, 원문과 대조하지 못한 값은 승인 전이다 (P-05)", () => {
     for (const name of LAUNCH_NAMES) {
       const cert = certs.find((c) => c.name === name)!;
       expect(schedules.some((s) => s.certId === cert.id)).toBe(true);

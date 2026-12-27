@@ -3,7 +3,7 @@
  * 일정·응시료·공고 값은 예시다. 화면에는 기준일·출처와 함께만 보여 준다 (P-05, CLAUDE.md 4).
  */
 
-/** 자격증 목록 (상세 정보가 있는 8개 + 간단 정보만 있는 국가공인 민간자격 7개 + 제외 예시 2개). 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
+/** 자격증 목록 (상세 정보가 있는 9개 + 간단 정보만 있는 국가공인 민간자격 6개 + 제외 예시 2개). 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
 export const CERT_IDS = [
   "info-processing-engineer",
   "bigdata-analysis-engineer",
@@ -82,11 +82,16 @@ export type Schedule = {
   alwaysOpen?: Sourced<string>;
   /** 실기가 없는 시험 (SQLD, ADsP). 실기 칸을 만들지 않는다 */
   writtenOnly?: boolean;
+  /** 필기·실기가 아니라 1차·2차로 나뉘는 시험(리눅스마스터)의 칸 이름. 없으면 필기·실기 */
+  stageLabels?: { written: string; practical: string };
   writtenApply?: Sourced<Period>;
   practicalApply?: Sourced<Period>;
   /** 하루면 날짜, CBT처럼 여러 날이면 기간 */
   writtenExamDate?: Sourced<string | Period>;
+  /** 실기(2차) 시험일·응시료는 Day 10 D4에 없는 칸이라, 원문 값을 넣은 시험에만 보인다 */
+  practicalExamDate?: Sourced<string | Period>;
   writtenFee: Sourced<number>;
+  practicalFee?: Sourced<number>;
   writtenStudy: Sourced<StudyGuide>;
   practicalStudy?: Sourced<StudyGuide>;
 };

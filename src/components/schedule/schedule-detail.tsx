@@ -73,6 +73,7 @@ const dateOrPeriod = (d: string | Period) => (typeof d === "string" ? formatDate
  */
 export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Schedule }) {
   const applyUrl = toDisplayable(schedule.applyUrl);
+  const stage = schedule.stageLabels ?? { written: "필기", practical: "실기" };
 
   return (
     <div className="flex flex-1 flex-col gap-4" data-screen={scheduleState(schedule)}>
@@ -90,9 +91,9 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
           <Field field={toDisplayable(schedule.alwaysOpen)} label="상시 접수" render={(v) => v} />
         ) : (
           <>
-            <Field field={toDisplayable(schedule.writtenApply)} label="필기 접수" render={period} />
+            <Field field={toDisplayable(schedule.writtenApply)} label={`${stage.written} 접수`} render={period} />
             {schedule.writtenOnly ? null : (
-              <Field field={toDisplayable(schedule.practicalApply)} label="실기 접수" render={period} />
+              <Field field={toDisplayable(schedule.practicalApply)} label={`${stage.practical} 접수`} render={period} />
             )}
           </>
         )}
@@ -113,21 +114,29 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
         {schedule.alwaysOpen ? (
           <p className="text-[15px] text-foreground">정해진 시험일이 없어요. 접수할 때 날짜를 골라요.</p>
         ) : (
-          <Field field={toDisplayable(schedule.writtenExamDate)} label="필기 시험" render={dateOrPeriod} />
+          <>
+            <Field field={toDisplayable(schedule.writtenExamDate)} label={`${stage.written} 시험`} render={dateOrPeriod} />
+            {schedule.practicalExamDate ? (
+              <Field field={toDisplayable(schedule.practicalExamDate)} label={`${stage.practical} 시험`} render={dateOrPeriod} />
+            ) : null}
+          </>
         )}
       </Section>
 
       <Section title="비용">
-        <Field field={toDisplayable(schedule.writtenFee)} label="필기 응시료" render={formatWon} />
+        <Field field={toDisplayable(schedule.writtenFee)} label={`${stage.written} 응시료`} render={formatWon} />
+        {schedule.practicalFee ? (
+          <Field field={toDisplayable(schedule.practicalFee)} label={`${stage.practical} 응시료`} render={formatWon} />
+        ) : null}
       </Section>
 
       <Section title="공부법">
         <StudyAccordion
           items={[
-            { key: "written", label: "필기", field: toDisplayable(schedule.writtenStudy) },
+            { key: "written", label: stage.written, field: toDisplayable(schedule.writtenStudy) },
             ...(schedule.writtenOnly
               ? []
-              : [{ key: "practical", label: "실기", field: toDisplayable(schedule.practicalStudy) }]),
+              : [{ key: "practical", label: stage.practical, field: toDisplayable(schedule.practicalStudy) }]),
           ]}
         />
       </Section>
