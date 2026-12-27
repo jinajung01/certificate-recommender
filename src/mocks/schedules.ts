@@ -73,8 +73,12 @@ export const schedules: Schedule[] = [
       EXAMPLE_DATE,
     ),
     practicalStudy: pending(
-      { title: "R 또는 Python으로 작업형 연습", desc: "전처리부터 모델 평가까지 한 번에 짜 보는 연습을 해요." },
+      {
+        title: "파이썬이나 R 하나로 직접 짜 보기",
+        desc: "데이터 정리부터 시작해, 배점이 가장 큰 예측 모델 만들기를 끝까지 짜 봐요. 그다음 가설검정 같은 통계 문제를 연습해요.",
+      },
       DRAFT,
+      "2026-12-27",
     ),
   },
   {
