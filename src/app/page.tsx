@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 /**
  * D0 · 홈 대시보드 (Day 10 D0, app-shell).
  * 구성: 상단 탭(레이아웃) → 서비스명 → 제목 → AI 안내 문구 → 범위 칩 → 주 버튼 → 보조 버튼 → 하단 채팅칸
- * 정책: P-01 로그인 없음 / P-02 국가기술자격과 SQLD·ADsP (2026-12-22 소프트 런칭 변경)
+ * 정책: P-01 로그인 없음 / P-02 국가기술자격과 국가공인 민간자격 (2026-12-22, 12-27 소프트 런칭 변경)
  */
 
 // TODO(확인 필요): [정한 자격증 정보 보기]로 열 자격증을 고르는 방법 미정. 임시로 정보처리기사(Day 07 시나리오 C)
@@ -40,7 +40,7 @@ export default function HomePage() {
       </p>
 
       <p className="mt-3 self-start rounded-full border border-border bg-card px-3 py-1 text-sm text-muted-foreground">
-        국가기술자격과 SQLD·ADsP만 다뤄요
+        국가기술자격과 국가공인 민간자격을 다뤄요
       </p>
 
       <div className="mt-8 flex flex-col gap-3">

@@ -51,5 +51,6 @@ export const eligibilityRules: EligibilityRule[] = [
     approved: true,
   },
   { certId: "info-management-pe", educationLevel: "any", availableWhen: "기사 취득 후 같은 분야 실무 경력 4년 이상이 되면", approved: true },
-  // 컴퓨터활용능력 1급, SQLD, ADsP, 경영정보시각화능력, 사회조사분석사 2급은 응시 제한이 없어 제외되지 않는다
+  { certId: "adp", educationLevel: "any", availableWhen: "ADsP를 취득하거나, 학사 취득 후 실무 경력 3년 이상이 되면", approved: true },
+  // 컴퓨터활용능력 1급, SQLD, ADsP, 경영정보시각화능력, 사회조사분석사 2급과 GTQ, GTQi, 리눅스마스터 2급, 네트워크관리사 2급, AICE Associate는 응시 제한이 없어 제외되지 않는다
 ];

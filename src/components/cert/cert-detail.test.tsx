@@ -86,6 +86,16 @@ describe("D3 자격증 상세", () => {
     expect(container.querySelector("ul")).toBeNull();
   });
 
+  it("간단 정보만 있는 자격증은 D4 버튼 대신 공식 사이트로 안내한다", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderD3("gtq");
+    expect(screen.queryByRole("link", { name: "일정·비용·공부법 보기" })).not.toBeInTheDocument();
+    expect(screen.getByText(/일정·비용·공부법은 아직 준비하고 있어요/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "GTQ(포토샵) 공식 사이트 열기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "이동하기" }));
+    expect(open).toHaveBeenCalledWith("https://license.kpc.or.kr/", "_blank", "noopener,noreferrer");
+  });
+
   it("[다른 자격증 보기]는 D2로, 하단 버튼 영역은 [←]와 떨어져 있다", () => {
     const { container } = renderD3("info-processing-engineer");
     expect(screen.getByRole("link", { name: "다른 자격증 보기" })).toHaveAttribute("href", "/recommendations");

@@ -52,7 +52,7 @@ export const FALLBACK_LINK_TEXT = "Q-Net에서 직접 찾아보기";
  * TODO(확인 필요): Day 10 D1L에 없는 문구. 화면 설계에 반영할지 기획 확인
  */
 export const CANCEL_TEXT = "추천을 멈췄어요. 입력한 내용은 입력칸에 그대로 돌려놓았어요.";
-export const OUT_OF_SCOPE_TEXT = "지금은 국가기술자격과 SQLD·ADsP만 다뤄요";
+export const OUT_OF_SCOPE_TEXT = "지금은 국가기술자격과 국가공인 민간자격을 다뤄요";
 // TODO(확인 필요): P-07 초과 안내 문구 미정 (Day 10에 화면 없음). 정해지기 전 임시 문구
 export const LIMIT_TEXT = "오늘은 추천을 10번 모두 받았어요. 내일 다시 이용해 주세요.";
 

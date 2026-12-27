@@ -37,6 +37,15 @@ describe("lookupCert (cert-direct-ask: 자격증 이름으로 D3 이동)", () =>
     expect(lookupCert("사회조사분석사2급")).toEqual({ kind: "found", certId: "social-survey-analyst-level-2" });
   });
 
+  it("국가공인 민간자격을 서로 헷갈리지 않고 찾는다", () => {
+    expect(lookupCert("GTQ 따려고요")).toEqual({ kind: "found", certId: "gtq" });
+    expect(lookupCert("gtqi")).toEqual({ kind: "found", certId: "gtqi" });
+    expect(lookupCert("sqlp")).toEqual({ kind: "found", certId: "sqlp" });
+    expect(lookupCert("데이터분석 전문가")).toEqual({ kind: "found", certId: "adp" });
+    expect(lookupCert("데이터분석 준전문가")).toEqual({ kind: "found", certId: "adsp" });
+    expect(lookupCert("DAsP")).toEqual({ kind: "out_of_scope" });
+  });
+
   it("범위 밖 이름은 out_of_scope", () => {
     expect(lookupCert("토익 점수 올리고 싶어요")).toEqual({ kind: "out_of_scope" });
   });

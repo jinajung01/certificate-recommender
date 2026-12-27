@@ -44,12 +44,26 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         </p>
       </section>
 
-      <Link
-        href={`/certs/${cert.id}/schedule`}
-        className={cn(buttonVariants(), appButtonClass.primary, "mt-4")}
-      >
-        일정·비용·공부법 보기
-      </Link>
+      {cert.officialUrl ? (
+        // 간단 정보만 있는 자격증 (2026-12-27): 빈 D4로 보내지 않고 시행처로 안내한다
+        <div className="mt-4 rounded-2xl border border-border bg-card p-4" data-slot="d3-official-site">
+          <p className="text-[15px] leading-relaxed text-foreground">
+            일정·비용·공부법은 아직 준비하고 있어요. 접수 전에 시행처에서 확인해 주세요.
+          </p>
+          <div className="mt-1 -ml-2">
+            <ExternalLinkDialog href={cert.officialUrl} aria-label={`${cert.name} 공식 사이트 열기`}>
+              공식 사이트 ↗
+            </ExternalLinkDialog>
+          </div>
+        </div>
+      ) : (
+        <Link
+          href={`/certs/${cert.id}/schedule`}
+          className={cn(buttonVariants(), appButtonClass.primary, "mt-4")}
+        >
+          일정·비용·공부법 보기
+        </Link>
+      )}
 
       <section aria-labelledby="postings-title" className="mt-6 rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-2">

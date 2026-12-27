@@ -55,7 +55,7 @@ describe("pickMockResponse", () => {
       const parsed = parseAiResponse(pickMockResponse({ ...base, education_level }));
       return parsed.ok ? parsed.response.recommendations.length : -1;
     };
-    expect(count("대학교 졸업(예정)")).toBe(2);
+    expect(count("대학교 졸업(예정)")).toBe(3);
     expect(count("대학교 재학")).toBe(0);
   });
 
@@ -84,7 +84,8 @@ describe("PM·기획 직무 Mock 추천 (소프트 런칭 AI PM 수강생)", () 
 
   it("전공에 따라 추천이 달라진다", () => {
     expect(ids(recommend("경영", "대학교 졸업(예정)"))).toEqual(["sqld", "adsp", "business-info-visualization"]);
-    expect(ids(recommend("컴퓨터공학", "대학교 졸업(예정)"))).toEqual(["info-processing-engineer", "sqld", "bigdata-analysis-engineer"]);
+    expect(ids(recommend("컴퓨터공학", "대학교 졸업(예정)"))).toEqual(["info-processing-engineer", "sqld", "aice-associate"]);
+    expect(ids(recommend("컴퓨터공학", "대학교 졸업(예정)", "서비스 기획자"))).toEqual(["info-processing-engineer", "sqld", "bigdata-analysis-engineer"]);
     expect(ids(recommend("통계학", "대학교 졸업(예정)", "데이터 PM"))).toEqual(["bigdata-analysis-engineer", "sqld", "social-survey-analyst-level-2"]);
     expect(ids(recommend("심리학", "대학교 졸업(예정)", "서비스 기획자"))).toEqual(["social-survey-analyst-level-2", "adsp", "business-info-visualization"]);
   });
@@ -219,11 +220,11 @@ describe("AI PM 수강생의 전공·경력 (2026-12-27)", () => {
 
   it("개발 경력은 추천과 이유에 반영된다", () => {
     const result = run("비전공", "대학교 졸업(예정)", "개발 3년");
-    expect(result.ids).toEqual(["info-processing-engineer", "adsp", "business-info-visualization"]);
+    expect(result.ids).toEqual(["info-processing-engineer", "aice-associate", "business-info-visualization"]);
     expect(result.reason("info-processing-engineer")).toBe(
       "AI PM 직무에 개발 경력 3년을 자격으로 함께 보여 줄 수 있어요. 비전공이어도 대학 졸업(예정)으로 응시할 수 있어요.",
     );
-    expect(result.reason("adsp")).toContain("개발 경력 3년에 더할");
+    expect(result.reason("aice-associate")).toContain("개발 경력 3년에 더할");
   });
 
   it("대졸이 아니어도 개발 경력이 충분하면 정보처리기사를 추천하고 경력 인정 확인을 안내한다", () => {
@@ -236,8 +237,57 @@ describe("AI PM 수강생의 전공·경력 (2026-12-27)", () => {
   it("개발 경력이 짧거나 기간을 모르면 응시할 수 있다고 하지 않는다", () => {
     for (const career of ["개발 3년", "개발"]) {
       const result = run("비전공", "고등학교 졸업", career);
-      expect(result.ids).toEqual(["sqld", "adsp", "business-info-visualization"]);
+      expect(result.ids).toEqual(["sqld", "aice-associate", "business-info-visualization"]);
       expect(result.excludedIds).toEqual(["info-processing-engineer"]);
     }
+  });
+});
+
+describe("국가공인 민간자격 추천 (2026-12-27)", () => {
+  const run = (major: string, target_job: string, education_level: (typeof EDUCATION_LEVELS)[number], career = "없음") => {
+    const parsed = parseAiResponse(pickMockResponse({ user_message: "", major, target_job, education_level, career }));
+    if (!parsed.ok) throw new Error("malformed");
+    expect(parsed.removedCertIds).toEqual([]);
+    const { recommendations, excluded } = parsed.response;
+    return {
+      ids: recommendations.map((r) => r.cert_id),
+      excludedIds: excluded.map((r) => r.cert_id),
+      reason: (id: string) => [...recommendations, ...excluded].find((r) => r.cert_id === id)!.reason,
+    };
+  };
+  const GRAD = "대학교 졸업(예정)" as const;
+
+  it("디자인·영상 직무에는 GTQ와 GTQi를 추천한다", () => {
+    expect(run("디자인", "디자이너", GRAD).ids).toEqual(["gtq", "gtqi", "service-experience-design-engineer"]);
+    expect(run("방송", "영상 편집자", "대학교 재학").ids).toEqual(["gtq", "gtqi"]);
+    expect(run("방송", "AI PM", GRAD).ids).toEqual(["social-survey-analyst-level-2", "adsp", "gtq"]);
+  });
+
+  it("서버·네트워크 직무에는 리눅스마스터와 네트워크관리사를 추천한다", () => {
+    expect(run("비전공", "클라우드 엔지니어", "고등학교 졸업").ids).toEqual(["linux-master-level-2", "network-administrator-level-2"]);
+    expect(run("비전공", "네트워크 엔지니어", GRAD).ids[0]).toBe("network-administrator-level-2");
+  });
+
+  it("SQLP는 개발 경력 3년부터, 학위나 경력 조건과 함께 추천한다", () => {
+    const grad = run("비전공", "백엔드 개발자", GRAD, "개발 3년");
+    expect(grad.ids).toEqual(["info-processing-engineer", "sqlp", "linux-master-level-2"]);
+    expect(grad.reason("sqlp")).toContain("아직 졸업 예정이라면 시행처에서 확인");
+    expect(run("비전공", "백엔드 개발자", GRAD, "개발 2년").ids).not.toContain("sqlp");
+    expect(run("비전공", "백엔드 개발자", "고등학교 졸업", "개발 3년").ids).not.toContain("sqlp");
+    expect(run("비전공", "백엔드 개발자", "고등학교 졸업", "개발 4년").reason("sqlp")).toContain("실무 경력 4년 이상");
+  });
+
+  it("ADP는 대졸이고 경력 3년 이상일 때만 추천하고, 아니면 제외 이유를 알린다", () => {
+    expect(run("비전공", "데이터 분석가", GRAD, "개발 3년").ids).toContain("adp");
+    expect(run("비전공", "데이터 분석가", "고등학교 졸업", "개발 5년").ids).not.toContain("adp");
+    const junior = run("경영학", "데이터 분석가", GRAD);
+    expect(junior.ids).not.toContain("adp");
+    expect(junior.reason("adp")).toContain("ADsP를 먼저 취득");
+  });
+
+  it("랜딩 예시와 같은 조건의 결과는 그대로다", () => {
+    const result = run("경영학", "AI PM", GRAD);
+    expect(result.ids).toEqual(["sqld", "adsp", "business-info-visualization"]);
+    expect(result.excludedIds).toEqual(["info-management-pe"]);
   });
 });

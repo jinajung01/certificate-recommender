@@ -3,7 +3,7 @@
  * 일정·응시료·공고 값은 예시다. 화면에는 기준일·출처와 함께만 보여 준다 (P-05, CLAUDE.md 4).
  */
 
-/** 자격증 목록 (소프트 런칭 8개 + 제외 예시 2개). 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
+/** 자격증 목록 (상세 정보가 있는 8개 + 간단 정보만 있는 국가공인 민간자격 7개 + 제외 예시 2개). 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
 export const CERT_IDS = [
   "info-processing-engineer",
   "bigdata-analysis-engineer",
@@ -15,6 +15,13 @@ export const CERT_IDS = [
   "business-info-visualization",
   "social-survey-analyst-level-2",
   "service-experience-design-engineer",
+  "gtq",
+  "gtqi",
+  "linux-master-level-2",
+  "network-administrator-level-2",
+  "sqlp",
+  "adp",
+  "aice-associate",
 ] as const;
 // TODO(확인 필요): Day 10 AI 명세에 cert_id 표기 규칙이 없음. 실제 cert_catalog ID 형식과 맞춘다
 
@@ -43,6 +50,8 @@ export type Cert = {
   /** 요약 정보의 기준일 YYYY-MM-DD */
   baseDate: string;
   source: string;
+  /** 시행처 공식 사이트. 일정·비용·공부법(D4)이 아직 없는 자격증에만 둔다. D3에서 D4 버튼 대신 이 링크를 보여 준다 */
+  officialUrl?: string;
 };
 
 /** D3 우대 공고 예시 (P-06) */

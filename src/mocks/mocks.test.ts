@@ -15,13 +15,24 @@ const LAUNCH_NAMES = [
   "컴퓨터활용능력 1급",
   "서비스·경험디자인기사",
 ];
-const ALLOWED_NAMES = [...LAUNCH_NAMES, "정보관리기술사", "정보보안기사"];
+/** 간단 정보와 공식 사이트만 있는 국가공인 민간자격 (2026-12-27) */
+const SIMPLE_NAMES = ["GTQ(포토샵)", "GTQi(일러스트)", "리눅스마스터 2급", "네트워크관리사 2급", "SQLP", "ADP", "AICE Associate"];
+const ALLOWED_NAMES = [...LAUNCH_NAMES, ...SIMPLE_NAMES, "정보관리기술사", "정보보안기사"];
 
 describe("자격증 Mock (cert-catalog: 자격증 목록 범위)", () => {
-  it("자격증은 소프트 런칭 8개와 제외 예시 2개뿐이고, SQLD·ADsP 밖에는 모두 국가기술자격이다", () => {
+  it("자격증은 정해진 17개뿐이고, 국가기술자격이 아니면 모두 국가공인 민간자격이다", () => {
     expect(certs.map((c) => c.name).sort()).toEqual([...ALLOWED_NAMES].sort());
     expect(certs.map((c) => c.id).sort()).toEqual([...CERT_IDS].sort());
-    expect(certs.filter((c) => c.certType !== "국가기술자격").map((c) => c.name).sort()).toEqual(["ADsP", "SQLD"]);
+    const others = certs.filter((c) => c.certType !== "국가기술자격");
+    expect(others.map((c) => c.name).sort()).toEqual(["ADsP", "SQLD", ...SIMPLE_NAMES].sort());
+    expect(others.every((c) => c.certType === "국가공인 민간자격")).toBe(true);
+  });
+
+  it("간단 정보만 있는 자격증은 일정이 없는 대신 공식 사이트가 있다", () => {
+    for (const c of certs) {
+      if (SIMPLE_NAMES.includes(c.name)) expect(c.officialUrl).toMatch(/^https:\/\//);
+      expect(Boolean(c.officialUrl) && schedules.some((s) => s.certId === c.id)).toBe(false);
+    }
   });
 
   it("요약 카드 항목과 기준일·출처가 모두 채워져 있다", () => {

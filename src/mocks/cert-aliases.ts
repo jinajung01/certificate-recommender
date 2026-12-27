@@ -16,10 +16,17 @@ export const certAliases: { certId: CertId; names: string[] }[] = [
   { certId: "business-info-visualization", names: ["경영정보시각화능력", "경영정보시각화"] },
   { certId: "social-survey-analyst-level-2", names: ["사회조사분석사 2급", "사조사 2급"] },
   { certId: "service-experience-design-engineer", names: ["서비스·경험디자인기사", "서비스경험디자인기사", "서경디"] },
+  { certId: "gtq", names: ["GTQ", "그래픽기술자격", "포토샵 자격증"] },
+  { certId: "gtqi", names: ["GTQi", "일러스트 자격증"] },
+  { certId: "linux-master-level-2", names: ["리눅스마스터 2급", "리눅스마스터"] },
+  { certId: "network-administrator-level-2", names: ["네트워크관리사 2급", "네트워크관리사", "네관사"] },
+  { certId: "sqlp", names: ["SQLP", "SQL 전문가"] },
+  { certId: "adp", names: ["ADP", "데이터분석 전문가"] },
+  { certId: "aice-associate", names: ["AICE Associate", "AICE", "에이스 어소시에이트"] },
 ];
 
 /**
- * 국가기술자격과 SQLD·ADsP가 아닌 자격(어학·국가전문·민간 등) 예시. 이 이름을 찾으면 범위 밖 안내만 한다 (P-02).
+ * 국가기술자격도 국가공인 민간자격도 아닌 자격(어학·국가전문·등록민간 등) 예시. 이 이름을 찾으면 범위 밖 안내만 한다 (P-02).
  * 화면에는 이 이름이나 정보를 다시 보여 주지 않는다 (AI 명세 ②).
  * TODO(확인 필요): KAN-24 범위 밖으로 알아볼 이름 목록 미정. 아래는 예시
  */
@@ -33,4 +40,5 @@ export const outOfScopeNames: string[] = [
   "공인회계사",
   "세무사",
   "사회복지사",
+  "DAsP",
 ];
