@@ -3,10 +3,14 @@ import type { AiResponse, CertId, CertReason, RecommendationInput } from "./type
 /**
  * 추천 Mock 규칙: 전공·희망 직무·학력으로 자격증과 이유를 고른다 (AI가 아니라 정해 둔 규칙).
  * 이유에는 사용자가 입력한 전공·직무만 쓴다. 입력하지 않은 전공·직무 이름을 문구에 직접 적지 않는다.
+ * 개발 경력이 있으면 경력을 먼저 보고, 없으면 전공으로 고른다.
  * 직무별 자격증은 certs.ts의 jobs를 따르고, PM·기획 순서는 "AI PM 수강생용 자격증 7개" 문서의 가설을 따른다.
  * TODO(확인 필요): 실제 AI 연동(KAN-16) 때 없앤다. 추천 순서와 이유 문구는 검수 전
  */
-type JobFamily = "planning" | "office" | "dev" | "security" | "data" | "research" | "undecided" | "other";
+/** 전공이 없거나 비전공이라고 답했을 때의 전공 값 (extract.ts가 넣는다) */
+export const NO_MAJOR = "비전공";
+
+type JobFamily = "planning" | "office" | "dev" | "security" | "data" | "research" | "design" | "undecided" | "other";
 
 /** 희망 직무가 PM·기획 계열인지. 소프트 런칭 테스트 대상(AI PM 수강생)용 */
 export function isPlanningJob(targetJob: string): boolean {
@@ -24,6 +28,7 @@ export function jobFamily(targetJob: string): JobFamily {
   if (/개발/.test(targetJob) && !/(사업|제품|상품|교육|신약|인재|부동산)\s*개발/.test(targetJob)) return "dev";
   if (/데이터|통계|^분석/.test(targetJob)) return "data";
   if (/조사|리서치|리서처|마케팅|마케터/.test(targetJob)) return "research";
+  if (/디자이너|디자인|(^|[^a-z])(ux|ui)([^a-z]|$)/i.test(targetJob)) return "design";
   return "other";
 }
 
@@ -32,7 +37,52 @@ const MAJOR = {
   statistics: /통계|수학|데이터/,
   society: /심리|사회/,
   business: /경영|경제|회계|무역/,
+  /** 디자인·예술·방송 계열. 이 안에서도 서비스·경험디자인기사 관련 학과인지는 따로 본다 */
+  creative: /디자인|조형|미술|예술|공예|회화|서양화|방송|영상|미디어/,
 };
+
+/**
+ * 서비스·경험디자인기사 관련 학과로 원문에서 확인한 이름 ("학과·전공·학" 등은 떼고 비교).
+ * 출처: 「국가기술자격의 종목별 관련학과」 고시 디자인 분야. 한국디자인진흥원 응시자격 안내가 인용하는 목록이다.
+ * 이름이 비슷해도 여기에 없으면 응시할 수 있다고 말하지 않는다 (예: 방송, 신문방송, 방송연예)
+ */
+const SERVICE_DESIGN_MAJORS: readonly string[] = [
+  "디자인",
+  "시각디자인",
+  "산업디자인",
+  "제품디자인",
+  "공업디자인",
+  "커뮤니케이션디자인",
+  "패션디자인",
+  "실내디자인",
+  "환경디자인",
+  "조형",
+  "조형예술",
+  "미술",
+  "회화",
+  "서양화",
+  "공예",
+  "방송영상",
+  "디지털미디어",
+];
+
+function isServiceDesignMajor(major: string): boolean {
+  return SERVICE_DESIGN_MAJORS.includes(majorName(major).replace(/\s/g, "").replace(/학$/, ""));
+}
+
+/** 개발 경력. extract.ts가 "개발 3년" 또는 기간을 모르면 "개발"로 넘긴다 */
+type DevCareer = { years?: number };
+
+function devCareer(career: string | undefined): DevCareer | undefined {
+  const match = career?.match(/^개발(?:\s*(\d+)년)?$/);
+  if (!match) return undefined;
+  return { years: match[1] ? Number(match[1]) : undefined };
+}
+
+/** 기사 시험을 볼 수 있는 실무 경력 기간. 전문대 졸업은 2년(3년제는 1년), 그 밖은 4년 */
+function requiredYears(level: RecommendationInput["education_level"]): number {
+  return level === "전문대 졸업(예정)" ? 2 : 4;
+}
 
 /** 전공과 이어진다고 말해도 되는 자격증. 여기에 없으면 이어진다고 쓰지 않는다 */
 const RELATED_MAJORS: Partial<Record<CertId, RegExp[]>> = {
@@ -46,7 +96,7 @@ const RELATED_MAJORS: Partial<Record<CertId, RegExp[]>> = {
 };
 
 /** 대학 졸업(예정)이나 경력이 있어야 응시할 수 있는 자격증. 나머지 추천 자격증은 응시 제한이 없다 */
-const NEEDS_DEGREE: readonly CertId[] = ["info-processing-engineer", "bigdata-analysis-engineer", "info-security-engineer"];
+const NEEDS_DEGREE: readonly CertId[] = ["info-processing-engineer", "bigdata-analysis-engineer", "info-security-engineer", "service-experience-design-engineer"];
 
 /** "{희망 직무} 직무에" 뒤에 붙는 말 */
 const JOB_BENEFITS: Partial<Record<JobFamily, Partial<Record<CertId, string>>>> = {
@@ -57,6 +107,7 @@ const JOB_BENEFITS: Partial<Record<JobFamily, Partial<Record<CertId, string>>>> 
     "social-survey-analyst-level-2": "필요한 사용자 조사를 설문 설계와 통계로 익힐 수 있어요.",
     "bigdata-analysis-engineer": "필요한 AI·데이터 제품 이해도를 보여 줄 수 있어요.",
     "info-processing-engineer": "필요한 개발자와의 협업에 쓸 기본 지식을 보여 줄 수 있어요.",
+    "service-experience-design-engineer": "필요한 사용자 조사와 서비스 기획 과정을 다뤄요.",
   },
   data: {
     "bigdata-analysis-engineer": "필요한 데이터 분석 과정 전체를 다뤄요.",
@@ -77,9 +128,22 @@ const JOB_BENEFITS: Partial<Record<JobFamily, Partial<Record<CertId, string>>>> 
   office: {
     "computer-specialist-level-1": "필요한 문서·데이터 관리 능력을 보여 줄 수 있어요.",
   },
+  design: {
+    "service-experience-design-engineer": "필요한 사용자 조사와 경험 설계를 직접 다뤄요.",
+    "social-survey-analyst-level-2": "필요한 사용자 조사를 설문 설계와 통계로 익힐 수 있어요.",
+  },
   research: {
     "social-survey-analyst-level-2": "필요한 설문 설계와 조사 결과 분석을 익힐 수 있어요.",
   },
+};
+
+/** 개발 경력이 있을 때 "{희망 직무} 직무에" 뒤에 붙는 말. career는 "개발 경력 5년" 또는 "개발 경력" */
+const DEV_BENEFITS: Partial<Record<CertId, (career: string) => string>> = {
+  "info-processing-engineer": (career) => `${career}을 자격으로 함께 보여 줄 수 있어요.`,
+  sqld: (career) => `필요한 SQL 능력을 ${career}에 더해 자격으로 보여 줄 수 있어요.`,
+  adsp: (career) => `필요한 데이터 분석 기본 개념을 ${career}에 더할 수 있어요.`,
+  "bigdata-analysis-engineer": (career) => `필요한 데이터 분석 과정을 ${career}에 더할 수 있어요.`,
+  "business-info-visualization": (career) => `필요한 지표 대시보드 능력을 ${career}에 더할 수 있어요.`,
 };
 
 /** 희망 직무를 정하지 않았거나, 이어지는 자격증이 목록에 없을 때 쓰는 말 */
@@ -89,6 +153,7 @@ const GENERAL_BENEFITS: Partial<Record<CertId, string>> = {
   adsp: "데이터 분석 기본 개념을 필기시험 한 번으로 보여 줄 수 있어요.",
   "social-survey-analyst-level-2": "설문 설계와 통계 분석을 익힐 수 있어요.",
   "computer-specialist-level-1": "문서와 데이터를 다루는 기본기를 보여 줄 수 있어요.",
+  "service-experience-design-engineer": "사용자 조사와 서비스 기획 과정을 익힐 수 있어요.",
 };
 
 /** 화면 글자가 깨지지 않게 문장에 넣을 전공 이름. "경영학과" → "경영학", "경영학 전공" → "경영학" */
@@ -96,7 +161,31 @@ function majorName(major: string): string {
   return major.trim().replace(/\s*전공$/, "").replace(/학과$/, "학");
 }
 
+/** "비전공"은 전공 이름이 아니므로 "비전공 전공"이 되지 않게 한다 */
+function majorPhrase(major: string, related: boolean): string {
+  if (major === NO_MAJOR) return "비전공이어도";
+  return `${majorName(major)} 전공${related ? "과 이어지고," : "이어도"}`;
+}
+
+/** 개발 경력이 있을 때의 추천. 순서는 가설이다. 해당하지 않는 직무는 undefined */
+function pickForDeveloper(family: JobFamily, engineerExam: boolean, serviceDesign: boolean): CertId[] | undefined {
+  switch (family) {
+    case "planning":
+      if (serviceDesign) return ["info-processing-engineer", "service-experience-design-engineer", "adsp"];
+      return [engineerExam ? "info-processing-engineer" : "sqld", "adsp", "business-info-visualization"];
+    case "data":
+      return engineerExam ? ["bigdata-analysis-engineer", "sqld", "adsp"] : ["sqld", "adsp", "business-info-visualization"];
+    case "dev":
+    case "undecided":
+      return engineerExam ? ["info-processing-engineer", "sqld"] : ["sqld", "adsp"];
+    default:
+      return undefined;
+  }
+}
+
 function pickCerts(family: JobFamily, major: string, graduate: boolean): CertId[] {
+  const creative = MAJOR.creative.test(major);
+  const serviceDesign = graduate && isServiceDesignMajor(major);
   const computing = MAJOR.computing.test(major);
   const statistics = MAJOR.statistics.test(major);
   const society = MAJOR.society.test(major);
@@ -105,6 +194,8 @@ function pickCerts(family: JobFamily, major: string, graduate: boolean): CertId[
       if (graduate && computing) return ["info-processing-engineer", "sqld", "bigdata-analysis-engineer"];
       if (graduate && statistics) return ["bigdata-analysis-engineer", "sqld", "social-survey-analyst-level-2"];
       if (society) return ["social-survey-analyst-level-2", "adsp", "business-info-visualization"];
+      if (serviceDesign) return ["service-experience-design-engineer", "social-survey-analyst-level-2", "adsp"];
+      if (creative) return ["social-survey-analyst-level-2", "adsp", "business-info-visualization"];
       return ["sqld", "adsp", "business-info-visualization"];
     case "data":
       if (!graduate) return ["sqld", "adsp", "business-info-visualization"];
@@ -120,7 +211,12 @@ function pickCerts(family: JobFamily, major: string, graduate: boolean): CertId[
       return ["computer-specialist-level-1"];
     case "research":
       return ["social-survey-analyst-level-2"];
+    case "design":
+      return serviceDesign
+        ? ["service-experience-design-engineer", "social-survey-analyst-level-2"]
+        : ["social-survey-analyst-level-2"];
     case "undecided":
+      if (serviceDesign) return ["service-experience-design-engineer", "computer-specialist-level-1"];
       if (computing) return graduate ? ["info-processing-engineer", "sqld"] : ["sqld", "adsp"];
       if (statistics) return ["adsp", "sqld"];
       if (society) return ["social-survey-analyst-level-2", "computer-specialist-level-1"];
@@ -130,23 +226,49 @@ function pickCerts(family: JobFamily, major: string, graduate: boolean): CertId[
   }
 }
 
-function recommendReason(certId: CertId, family: JobFamily, major: string, job: string): string {
+function recommendReason(certId: CertId, family: JobFamily, input: RecommendationInput): string {
+  const major = input.major ?? "";
+  const job = input.target_job ?? "";
+  const dev = devCareer(input.career);
+  const careerName = dev?.years ? `개발 경력 ${dev.years}년` : "개발 경력";
   const general = GENERAL_BENEFITS[certId] ?? "";
   const benefit =
     family === "undecided"
       ? `직무를 정하기 전이라면 ${general}`
       : family === "other"
         ? `${job} 직무와 바로 이어지는 자격증은 아직 목록에 없어요. 대신 ${general}`
-        : `${job} 직무에 ${JOB_BENEFITS[family]?.[certId] ?? general}`;
+        : `${job} 직무에 ${(dev && DEV_BENEFITS[certId]?.(careerName)) ?? JOB_BENEFITS[family]?.[certId] ?? general}`;
+
+  if (certId === "service-experience-design-engineer") {
+    return `${benefit} ${majorName(major)} 전공은 관련 학과 목록에 있어 대학 졸업(예정)으로 응시할 수 있어요. 심사는 졸업증명서의 학과명으로 하니 시행처에서 한 번 확인해 주세요.`;
+  }
+  // 대학 졸업(예정)이 아닌데 기사를 추천했다면 개발 경력으로 응시하는 경우다
+  if (NEEDS_DEGREE.includes(certId) && input.education_level !== "대학교 졸업(예정)") {
+    return `${benefit} 실무 경력 ${requiredYears(input.education_level)}년 이상이면 전공과 관계없이 응시할 수 있어요. 경력 인정 여부는 시행처에서 확인해 주세요.`;
+  }
   const eligible = NEEDS_DEGREE.includes(certId) ? "대학 졸업(예정)으로 응시할 수 있어요." : "응시 제한이 없어요.";
-  const related = RELATED_MAJORS[certId]?.some((pattern) => pattern.test(major));
-  return `${benefit} ${majorName(major)} 전공${related ? "과 이어지고," : "이어도"} ${eligible}`;
+  const related = RELATED_MAJORS[certId]?.some((pattern) => pattern.test(major)) ?? false;
+  return `${benefit} ${majorPhrase(major, related)} ${eligible}`;
+}
+
+function relatedMajorNeeded(major: string): string {
+  const check = major === NO_MAJOR ? "" : ` ${majorName(major)} 전공이 관련 학과인지는 시행처에서 확인해 주세요.`;
+  return `관련 학과를 졸업하거나 실무 경력이 있어야 해요.${check}`;
+}
+
+/** 대학 졸업(예정)이 아니어도 개발 경력으로 기사 시험을 볼 수 있는지. 학력이 "기타"면 4년으로 본다 */
+function hasEnoughCareer(input: RecommendationInput): boolean {
+  const years = devCareer(input.career)?.years ?? 0;
+  return years >= requiredYears(input.education_level);
 }
 
 function excludedCerts(family: JobFamily, input: RecommendationInput, picks: CertId[]): CertReason[] {
   const level = input.education_level;
   const graduate = level === "대학교 졸업(예정)";
   const noCareer = !input.career || input.career === "없음";
+  const major = input.major ?? "";
+  const dev = devCareer(input.career);
+  const wantsServiceDesign = family === "design" || (family === "planning" && MAJOR.creative.test(major));
   if (family === "research" || family === "undecided" || family === "other") return [];
 
   if (graduate) {
@@ -154,10 +276,13 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
     if (family === "security" && !picks.includes("info-security-engineer")) {
       excluded.push({
         cert_id: "info-security-engineer",
-        reason: `관련 학과를 졸업하거나 실무 경력이 있어야 해요. ${majorName(input.major ?? "")} 전공이 관련 학과인지는 시행처에서 확인해 주세요.`,
+        reason: relatedMajorNeeded(major),
       });
     }
-    if (family !== "office" && noCareer) {
+    if (wantsServiceDesign && !picks.includes("service-experience-design-engineer")) {
+      excluded.push({ cert_id: "service-experience-design-engineer", reason: relatedMajorNeeded(major) });
+    }
+    if (family !== "office" && family !== "design" && noCareer) {
       excluded.push({
         cert_id: "info-management-pe",
         reason: "기사를 먼저 취득하고 같은 분야 실무 경력을 쌓아야 해서 지금은 응시할 수 없어요.",
@@ -173,7 +298,21 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
         ? ["info-processing-engineer", "info-security-engineer"]
         : family === "dev"
           ? ["info-processing-engineer"]
-          : ["bigdata-analysis-engineer", "info-processing-engineer"];
+          : wantsServiceDesign
+            ? ["service-experience-design-engineer"]
+            : ["bigdata-analysis-engineer", "info-processing-engineer"];
+
+  // 개발 경력 기간을 모르거나 짧으면, 추천에서 빠진 정보처리기사의 이유를 알린다
+  if (dev && !picks.includes("info-processing-engineer") && !hasEnoughCareer(input) && family !== "design") {
+    return [
+      {
+        cert_id: "info-processing-engineer",
+        reason: dev.years
+          ? `개발 경력 ${dev.years}년으로는 기간이 부족할 수 있어요. 시행처에서 응시 자격을 확인해 주세요.`
+          : "개발 경력 기간에 따라 응시할 수도 있어요. 시행처에서 응시 자격을 확인해 주세요.",
+      },
+    ];
+  }
 
   // 경력이 있거나 학력이 기타면 응시 자격이 생길 수 있어 제외로 단정하지 않는다.
   // 추천이 하나도 없을 때만 빈 화면이 되지 않게 확인이 필요하다고 알린다
@@ -194,12 +333,15 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
 /** 전공·희망 직무·학력이 모두 있을 때의 추천 결과 */
 export function recommendByRules(input: RecommendationInput): AiResponse {
   const major = input.major ?? "";
-  const job = input.target_job ?? "";
-  const family = jobFamily(job);
-  const picks = pickCerts(family, major, input.education_level === "대학교 졸업(예정)");
+  const family = jobFamily(input.target_job ?? "");
+  const graduate = input.education_level === "대학교 졸업(예정)";
+  const picks =
+    (devCareer(input.career) &&
+      pickForDeveloper(family, graduate || hasEnoughCareer(input), graduate && isServiceDesignMajor(major))) ||
+    pickCerts(family, major, graduate);
   return {
     status: "recommended",
-    recommendations: picks.map((cert_id) => ({ cert_id, reason: recommendReason(cert_id, family, major, job) })),
+    recommendations: picks.map((cert_id) => ({ cert_id, reason: recommendReason(cert_id, family, input) })),
     excluded: excludedCerts(family, input, picks),
   };
 }

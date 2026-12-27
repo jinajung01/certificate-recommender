@@ -96,7 +96,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
       <div className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-bold text-foreground">추천 결과</h1>
-          <StatusBadge available={n > 0} />
+          <StatusBadge recommendations={recommendations} />
         </div>
         <p className="mt-1 text-sm text-muted-foreground">응시 가능한 자격증 {n}개</p>
 
@@ -178,18 +178,26 @@ function AvailableWhenLine({ certId, conditions }: { certId: string; conditions:
 
 /** 상태 배지. AI 응답에 확신도 값이 없어 점수를 지어내지 않고, 응시 가능 여부만 보여 준다 */
 export const BADGE_AVAILABLE = "응시 자격 확인됨";
+export const BADGE_CHECK = "일부 확인 필요";
 export const BADGE_NONE = "응시 가능 없음";
 
-function StatusBadge({ available }: { available: boolean }) {
+/** 추천 이유가 시행처 확인을 안내하면(관련 학과·경력 인정) "확인됨"이라고 하지 않는다 */
+function badgeText(recommendations: Row[]): string {
+  if (recommendations.length === 0) return BADGE_NONE;
+  return recommendations.some((r) => r.reason.includes("시행처에서")) ? BADGE_CHECK : BADGE_AVAILABLE;
+}
+
+function StatusBadge({ recommendations }: { recommendations: Row[] }) {
+  const text = badgeText(recommendations);
   return (
     <span
       data-testid="status-badge"
       className={cn(
         "shrink-0 rounded-full border bg-card px-2.5 py-0.5 text-xs font-semibold",
-        available ? "border-success text-success-text" : "border-warning text-warning-text",
+        text === BADGE_AVAILABLE ? "border-success text-success-text" : "border-warning text-warning-text",
       )}
     >
-      {available ? BADGE_AVAILABLE : BADGE_NONE}
+      {text}
     </span>
   );
 }

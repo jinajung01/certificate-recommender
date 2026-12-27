@@ -64,3 +64,30 @@ describe("추천 이유에 그대로 쓰는 말", () => {
     expect(extractConditions("AI PM이 되고 싶어요", "target_job")).toEqual({ target_job: "AI PM" });
   });
 });
+
+describe("개발 경력과 비전공", () => {
+  it.each([
+    ["비전공이고 개발자로 3년 일했는데 AI PM이 되고 싶어요", { major: "비전공", career: "개발 3년", target_job: "AI PM" }],
+    ["개발자 출신이고 AI PM 직무 희망", { career: "개발", target_job: "AI PM" }],
+    ["개발자 출신 AI PM 희망, 경력 5년", { career: "개발 5년", target_job: "AI PM" }],
+    ["개발자에서 PM으로 이직하고 싶어요", { career: "개발", target_job: "PM" }],
+    ["백엔드 개발자 5년차예요", { career: "개발 5년" }],
+    ["개발자였지만 PM이 되고 싶어요", { career: "개발", target_job: "PM" }],
+    ["나는 조형예술학과이고 AI PM이 되고 싶어", { major: "조형예술", target_job: "AI PM" }],
+    ["방송쪽 전공, AI PM 희망", { major: "방송", target_job: "AI PM" }],
+  ])("%s", (text, expected) => {
+    expect(extractConditions(text)).toEqual(expected);
+  });
+
+  it("개발자를 희망하는 것과 다른 개발은 개발 경력이 아니다", () => {
+    expect(extractConditions("백엔드 개발자 직무 희망").career).toBeUndefined();
+    expect(extractConditions("개발자가 되고 싶어요, 경력 3년").career).toBe("3년");
+    expect(extractConditions("백엔드 개발자 직무 희망, 개발 경력은 없어요").career).toBe("없음");
+    expect(extractConditions("사업개발 경력 3년").career).toBe("3년");
+  });
+
+  it("전공 질문에 없다고 답하면 비전공으로 본다", () => {
+    expect(extractConditions("전공은 없어요", "major").major).toBe("비전공");
+    expect(extractConditions("잘 모르겠어요", "major").major).toBe("비전공");
+  });
+});

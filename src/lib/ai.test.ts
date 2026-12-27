@@ -110,8 +110,8 @@ describe("PM·기획 직무 Mock 추천 (소프트 런칭 AI PM 수강생)", () 
 });
 
 describe("추천 이유는 입력한 전공·직무를 따른다 (2026-12-23 동료 피드백)", () => {
-  const majors = ["경영학", "컴퓨터공학", "통계학", "심리학", "간호학", "정보보호학"];
-  const jobs = ["데이터 분석가", "백엔드 개발자", "AI PM", "사무 행정", "정보보호 담당자", "마케팅", "디자이너"];
+  const majors = ["경영학", "컴퓨터공학", "통계학", "심리학", "간호학", "정보보호학", "조형예술", "방송"];
+  const jobs = ["데이터 분석가", "백엔드 개발자", "AI PM", "사무 행정", "정보보호 담당자", "마케팅", "디자이너", "영업"];
   const run = (major: string, target_job: string, education_level: (typeof EDUCATION_LEVELS)[number], career = "없음") => {
     const parsed = parseAiResponse(pickMockResponse({ user_message: "", major, target_job, education_level, career }));
     if (!parsed.ok) throw new Error("malformed");
@@ -163,8 +163,8 @@ describe("추천 이유는 입력한 전공·직무를 따른다 (2026-12-23 동
   });
 
   it("목록에 맞는 자격증이 없는 직무는 솔직하게 알린다", () => {
-    expect(run("경영학", "디자이너", "대학교 졸업(예정)").recommendations[0].reason).toContain(
-      "디자이너 직무와 바로 이어지는 자격증은 아직 목록에 없어요",
+    expect(run("경영학", "영업", "대학교 졸업(예정)").recommendations[0].reason).toContain(
+      "영업 직무와 바로 이어지는 자격증은 아직 목록에 없어요",
     );
   });
 
@@ -179,5 +179,65 @@ describe("추천 이유는 입력한 전공·직무를 따른다 (2026-12-23 동
     const { recommendations, excluded } = run("정보보호학", "정보보호 담당자", "고등학교 졸업", "5년");
     expect(recommendations).toEqual([]);
     expect(excluded[0].reason).toContain("시행처에서 응시 자격을 확인");
+  });
+});
+
+describe("AI PM 수강생의 전공·경력 (2026-12-27)", () => {
+  const UX = "service-experience-design-engineer";
+  const run = (major: string, education_level: (typeof EDUCATION_LEVELS)[number], career = "없음", target_job = "AI PM") => {
+    const parsed = parseAiResponse(pickMockResponse({ user_message: "", major, target_job, education_level, career }));
+    if (!parsed.ok) throw new Error("malformed");
+    const { recommendations, excluded } = parsed.response;
+    return {
+      ids: recommendations.map((r) => r.cert_id),
+      excludedIds: excluded.map((r) => r.cert_id),
+      reason: (id: string) => [...recommendations, ...excluded].find((r) => r.cert_id === id)!.reason,
+    };
+  };
+
+  it.each(["디자인", "시각디자인학과", "조형예술", "조형예술학과", "방송영상학과"])(
+    "%s: 관련 학과 목록에 있어 서비스·경험디자인기사를 추천하고 학과명 확인을 안내한다",
+    (major) => {
+      const result = run(major, "대학교 졸업(예정)");
+      expect(result.ids[0]).toBe(UX);
+      expect(result.reason(UX)).toContain("시행처에서 한 번 확인");
+    },
+  );
+
+  it.each(["방송", "신문방송학과", "방송연예"])("%s: 관련 학과인지 모르면 추천하지 않고 확인하라고 한다", (major) => {
+    const result = run(major, "대학교 졸업(예정)");
+    expect(result.ids).not.toContain(UX);
+    expect(result.excludedIds).toContain(UX);
+    expect(result.reason(UX)).toContain("관련 학과인지는 시행처에서 확인");
+  });
+
+  it("디자인 전공이어도 재학 중이면 기사를 추천하지 않는다", () => {
+    const result = run("디자인", "대학교 재학");
+    expect(result.ids).not.toContain(UX);
+    expect(result.excludedIds).toEqual([UX]);
+  });
+
+  it("개발 경력은 추천과 이유에 반영된다", () => {
+    const result = run("비전공", "대학교 졸업(예정)", "개발 3년");
+    expect(result.ids).toEqual(["info-processing-engineer", "adsp", "business-info-visualization"]);
+    expect(result.reason("info-processing-engineer")).toBe(
+      "AI PM 직무에 개발 경력 3년을 자격으로 함께 보여 줄 수 있어요. 비전공이어도 대학 졸업(예정)으로 응시할 수 있어요.",
+    );
+    expect(result.reason("adsp")).toContain("개발 경력 3년에 더할");
+  });
+
+  it("대졸이 아니어도 개발 경력이 충분하면 정보처리기사를 추천하고 경력 인정 확인을 안내한다", () => {
+    const enough = run("비전공", "고등학교 졸업", "개발 4년");
+    expect(enough.ids[0]).toBe("info-processing-engineer");
+    expect(enough.reason("info-processing-engineer")).toContain("경력 인정 여부는 시행처에서 확인");
+    expect(run("비전공", "전문대 졸업(예정)", "개발 2년").ids[0]).toBe("info-processing-engineer");
+  });
+
+  it("개발 경력이 짧거나 기간을 모르면 응시할 수 있다고 하지 않는다", () => {
+    for (const career of ["개발 3년", "개발"]) {
+      const result = run("비전공", "고등학교 졸업", career);
+      expect(result.ids).toEqual(["sqld", "adsp", "business-info-visualization"]);
+      expect(result.excludedIds).toEqual(["info-processing-engineer"]);
+    }
   });
 });

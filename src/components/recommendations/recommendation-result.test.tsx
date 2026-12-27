@@ -2,12 +2,14 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RecommendationsLayout from "@/app/recommendations/layout";
 import { recommendedNone, recommendedOne, recommendedThree, withUnknownCert } from "@/mocks/aiResponses";
+import { recommendByRules } from "@/mocks/recommend-rules";
 import type { AiResponse } from "@/mocks/types";
 import { saveResult } from "@/lib/session-store";
 import type { Conditions } from "@/lib/extract";
 import { demoScenarios } from "@/mocks/demo";
 import {
   BADGE_AVAILABLE,
+  BADGE_CHECK,
   BADGE_NONE,
   COPY_DONE,
   COPY_FAILED,
@@ -54,6 +56,12 @@ describe("D2 내 추천", () => {
     renderD2();
     expect(screen.getByText("지금 응시할 수 있는 자격증 1개를 골랐어요.")).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("제외된");
+  });
+
+  it("시행처 확인이 필요한 추천이 있으면 '응시 자격 확인됨'이라고 하지 않는다", () => {
+    store(recommendByRules({ user_message: "", major: "조형예술", target_job: "AI PM", education_level: "대학교 졸업(예정)" }));
+    renderD2();
+    expect(screen.getByTestId("status-badge")).toHaveTextContent(BADGE_CHECK);
   });
 
   it("추천도 제외도 없으면 제외 이유를 보라고 하지 않는다", () => {

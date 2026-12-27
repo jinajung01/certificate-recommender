@@ -13,11 +13,12 @@ const LAUNCH_NAMES = [
   "빅데이터분석기사",
   "정보처리기사",
   "컴퓨터활용능력 1급",
+  "서비스·경험디자인기사",
 ];
 const ALLOWED_NAMES = [...LAUNCH_NAMES, "정보관리기술사", "정보보안기사"];
 
 describe("자격증 Mock (cert-catalog: 자격증 목록 범위)", () => {
-  it("자격증은 소프트 런칭 7개와 제외 예시 2개뿐이고, SQLD·ADsP 밖에는 모두 국가기술자격이다", () => {
+  it("자격증은 소프트 런칭 8개와 제외 예시 2개뿐이고, SQLD·ADsP 밖에는 모두 국가기술자격이다", () => {
     expect(certs.map((c) => c.name).sort()).toEqual([...ALLOWED_NAMES].sort());
     expect(certs.map((c) => c.id).sort()).toEqual([...CERT_IDS].sort());
     expect(certs.filter((c) => c.certType !== "국가기술자격").map((c) => c.name).sort()).toEqual(["ADsP", "SQLD"]);
@@ -60,7 +61,7 @@ describe("공고·일정 Mock", () => {
     expect(approvedRatio("info-management-pe")).toBe(0);
   });
 
-  it("소프트 런칭 7개는 모두 일정 데이터가 있고, 원문과 대조하지 못한 값은 승인 전이다 (P-05)", () => {
+  it("소프트 런칭 8개는 모두 일정 데이터가 있고, 원문과 대조하지 못한 값은 승인 전이다 (P-05)", () => {
     for (const name of LAUNCH_NAMES) {
       const cert = certs.find((c) => c.name === name)!;
       expect(schedules.some((s) => s.certId === cert.id)).toBe(true);

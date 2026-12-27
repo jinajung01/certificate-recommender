@@ -15,6 +15,7 @@ export const certAliases: { certId: CertId; names: string[] }[] = [
   { certId: "adsp", names: ["ADsP", "데이터분석 준전문가"] },
   { certId: "business-info-visualization", names: ["경영정보시각화능력", "경영정보시각화"] },
   { certId: "social-survey-analyst-level-2", names: ["사회조사분석사 2급", "사조사 2급"] },
+  { certId: "service-experience-design-engineer", names: ["서비스·경험디자인기사", "서비스경험디자인기사", "서경디"] },
 ];
 
 /**

@@ -1,7 +1,7 @@
 import type { CertId, Schedule, Sourced } from "./types";
 
 /**
- * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 7개 + 제외 예시 정보관리기술사.
+ * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 제외 예시 정보관리기술사.
  * - ok: 시행처 원문에서 확인한 값, 또는 이전부터 쓰던 공부법 예시
  * - pending: 시행처 원문과 대조하지 못한 값, 또는 운영자 검수 전 공부법 초안 → 화면에는 "확인 중"
  * 대조가 끝나면 pending을 ok로 바꾸면 화면에 나온다.
@@ -13,6 +13,7 @@ const CHECKED_DATE = "2026-12-22";
 const HRDK_NOTICE = "한국산업인력공단 공고 제2026-195호";
 const QNET = "Q-Net 종목 안내";
 const KORCHAM = "대한상공회의소 자격평가사업단";
+const KIDP = "한국디자인진흥원 2027년 시험 안내";
 const DATAQ = "데이터자격검정";
 const SECONDARY = "민간 사이트 정리 (시행처 원문 대조 전)";
 const EXAMPLE = "예시 데이터";
@@ -155,6 +156,25 @@ export const schedules: Schedule[] = [
     practicalStudy: pending(
       { title: "설문지 작성과 통계 프로그램", desc: "설문지를 직접 써 보고, 통계 프로그램으로 분석하는 연습을 해요." },
       DRAFT,
+    ),
+  },
+  {
+    certId: "service-experience-design-engineer",
+    baseDate: "2026-12-27",
+    applyUrl: ok("https://designq.kidp.or.kr/", KIDP, "2026-12-27"),
+    writtenApply: ok({ start: "2027-02-22", end: "2027-02-26" }, KIDP, "2026-12-27"),
+    practicalApply: ok({ start: "2027-04-26", end: "2027-04-30" }, KIDP, "2026-12-27"),
+    writtenExamDate: ok("2027-03-20", KIDP, "2026-12-27"),
+    writtenFee: ok(22000, KIDP, "2026-12-27"),
+    writtenStudy: pending(
+      { title: "조사 방법과 디자인 과정부터", desc: "사용자 조사 방법과 서비스 디자인 과정의 용어를 먼저 정리하고, 과목별로 고르게 공부해요." },
+      DRAFT,
+      "2026-12-27",
+    ),
+    practicalStudy: pending(
+      { title: "답을 직접 써 보기", desc: "여정 지도, 페르소나 같은 도구를 언제 쓰는지 짧게 서술하는 연습을 해요." },
+      DRAFT,
+      "2026-12-27",
     ),
   },
   {

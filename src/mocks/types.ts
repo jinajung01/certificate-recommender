@@ -3,7 +3,7 @@
  * 일정·응시료·공고 값은 예시다. 화면에는 기준일·출처와 함께만 보여 준다 (P-05, CLAUDE.md 4).
  */
 
-/** 자격증 목록 (소프트 런칭 7개 + 제외 예시 2개). 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
+/** 자격증 목록 (소프트 런칭 8개 + 제외 예시 2개). 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
 export const CERT_IDS = [
   "info-processing-engineer",
   "bigdata-analysis-engineer",
@@ -14,6 +14,7 @@ export const CERT_IDS = [
   "adsp",
   "business-info-visualization",
   "social-survey-analyst-level-2",
+  "service-experience-design-engineer",
 ] as const;
 // TODO(확인 필요): Day 10 AI 명세에 cert_id 표기 규칙이 없음. 실제 cert_catalog ID 형식과 맞춘다
 
