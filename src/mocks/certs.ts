@@ -191,11 +191,11 @@ export const certs: Cert[] = [
     grade: "2급",
     organizer: "한국정보통신자격협회",
     eligibility: "제한 없음",
-    examType: "필기(객관식) · 실기",
+    examType: "필기(객관식 50문항) · 실기. 실기는 필기 합격 후 2년 안에 응시",
     passRule: "필기 60점 이상, 실기 60점 이상",
     jobs: ["네트워크 엔지니어", "서버 운영"],
     baseDate: "2026-12-27",
-    source: "민간자격정보서비스(공인 여부), 그 밖은 민간 자료 (시행처 원문 대조 전)",
+    source: "한국정보통신자격협회 검정요강, 민간자격정보서비스",
     officialUrl: "https://www.icqa.or.kr/cn/page/network",
   },
   {
