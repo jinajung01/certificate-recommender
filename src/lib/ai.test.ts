@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getCert } from "@/mocks/certs";
 import { EDUCATION_LEVELS } from "@/mocks/types";
-import { isPlanningJob, malformedResponse, needEducation, needMajor, needTargetJob, outOfScope, recommendedNone, recommendedOne, recommendedThree } from "@/mocks/aiResponses";
+import { isPlanningJob } from "@/mocks/recommend-rules";
+import { malformedResponse, needEducation, needMajor, needTargetJob, outOfScope, recommendedThree } from "@/mocks/aiResponses";
 import { parseAiResponse } from "./catalog";
 import { RequestAbortedError, pickMockResponse, requestRecommendation } from "./ai";
 
@@ -20,7 +21,7 @@ describe("requestRecommendation (AI 호출 함수: 정상·지연·형식 오류
     const promise = requestRecommendation(input, { latencyMs: 1000 });
     await vi.advanceTimersByTimeAsync(1000);
     const raw = await promise;
-    expect(raw).toBe(recommendedThree);
+    expect(raw).toEqual(recommendedThree);
     expect(parseAiResponse(raw).ok).toBe(true);
   });
 
@@ -48,11 +49,14 @@ describe("requestRecommendation (AI 호출 함수: 정상·지연·형식 오류
 });
 
 describe("pickMockResponse", () => {
-  it("학력으로 시나리오를 고른다: 3개 / 1개 / 0개", () => {
-    const base = { user_message: "", major: "컴퓨터공학", target_job: "데이터 분석가" };
-    expect(pickMockResponse({ ...base, education_level: "대학교 졸업(예정)" })).toBe(recommendedThree);
-    expect(pickMockResponse({ ...base, education_level: "고등학교 졸업" })).toBe(recommendedOne);
-    expect(pickMockResponse({ ...base, education_level: "대학교 재학" })).toBe(recommendedNone);
+  it("같은 전공·직무라도 학력에 따라 응시할 수 있는 자격증만 고른다", () => {
+    const base = { user_message: "", major: "정보보호학", target_job: "정보보호 담당자" };
+    const count = (education_level: (typeof EDUCATION_LEVELS)[number]) => {
+      const parsed = parseAiResponse(pickMockResponse({ ...base, education_level }));
+      return parsed.ok ? parsed.response.recommendations.length : -1;
+    };
+    expect(count("대학교 졸업(예정)")).toBe(2);
+    expect(count("대학교 재학")).toBe(0);
   });
 
   it("전공이 없으면 전공 질문을 먼저 한다", () => {
@@ -99,8 +103,81 @@ describe("PM·기획 직무 Mock 추천 (소프트 런칭 AI PM 수강생)", () 
     expect(recommend("경영", "기타").excluded).toEqual([]);
   });
 
-  it("PM·기획이 아닌 직무는 기존 시나리오를 쓴다", () => {
+  it("PM·기획이 아닌 직무는 PM으로 보지 않는다", () => {
     expect(isPlanningJob("데이터 분석가")).toBe(false);
     expect(isPlanningJob("npm 개발")).toBe(false);
+  });
+});
+
+describe("추천 이유는 입력한 전공·직무를 따른다 (2026-12-23 동료 피드백)", () => {
+  const majors = ["경영학", "컴퓨터공학", "통계학", "심리학", "간호학", "정보보호학"];
+  const jobs = ["데이터 분석가", "백엔드 개발자", "AI PM", "사무 행정", "정보보호 담당자", "마케팅", "디자이너"];
+  const run = (major: string, target_job: string, education_level: (typeof EDUCATION_LEVELS)[number], career = "없음") => {
+    const parsed = parseAiResponse(pickMockResponse({ user_message: "", major, target_job, education_level, career }));
+    if (!parsed.ok) throw new Error("malformed");
+    return parsed.response;
+  };
+
+  it("모든 조합에서 입력한 전공·직무가 이유에 있고, 입력하지 않은 전공은 나오지 않는다", () => {
+    for (const major of majors) {
+      for (const job of jobs) {
+        for (const level of EDUCATION_LEVELS) {
+          const { recommendations, excluded } = run(major, job, level);
+          for (const { reason } of recommendations) {
+            expect(reason).toContain(`${major} 전공`);
+            expect(reason).toContain(`${job} 직무`);
+          }
+          for (const { reason } of [...recommendations, ...excluded]) {
+            for (const other of majors.filter((m) => m !== major)) expect(reason).not.toContain(other);
+          }
+        }
+      }
+    }
+  });
+
+  it("경영학 + 데이터 분석가: 컴퓨터공학 이야기 없이 경영학 기준으로 설명한다", () => {
+    const { recommendations } = run("경영학", "데이터 분석가", "대학교 졸업(예정)");
+    expect(recommendations.map((r) => r.cert_id)).toEqual(["bigdata-analysis-engineer", "sqld", "adsp"]);
+    expect(recommendations[0].reason).toBe(
+      "데이터 분석가 직무에 필요한 데이터 분석 과정 전체를 다뤄요. 경영학 전공이어도 대학 졸업(예정)으로 응시할 수 있어요.",
+    );
+  });
+
+  it("관련 없는 전공에는 전공과 이어진다고 말하지 않는다", () => {
+    expect(run("간호학", "백엔드 개발자", "대학교 졸업(예정)").recommendations[0].reason).toContain("간호학 전공이어도");
+    expect(run("컴퓨터공학", "백엔드 개발자", "대학교 졸업(예정)").recommendations[0].reason).toContain("컴퓨터공학 전공과 이어지고");
+  });
+
+  it("대학 졸업(예정)이 아니면 모든 직무에서 응시 제한 없는 자격증만 추천한다", () => {
+    for (const level of EDUCATION_LEVELS.filter((l) => l !== "대학교 졸업(예정)")) {
+      for (const major of majors) for (const job of jobs) {
+        for (const r of run(major, job, level).recommendations) expect(getCert(r.cert_id)!.eligibility).toBe("제한 없음");
+      }
+    }
+  });
+
+  it("정보보안기사는 관련 학과일 때만 추천한다", () => {
+    const ids = (major: string) => run(major, "정보보호 담당자", "대학교 졸업(예정)").recommendations.map((r) => r.cert_id);
+    expect(ids("정보보호학")).toContain("info-security-engineer");
+    expect(ids("경영학")).not.toContain("info-security-engineer");
+  });
+
+  it("목록에 맞는 자격증이 없는 직무는 솔직하게 알린다", () => {
+    expect(run("경영학", "디자이너", "대학교 졸업(예정)").recommendations[0].reason).toContain(
+      "디자이너 직무와 바로 이어지는 자격증은 아직 목록에 없어요",
+    );
+  });
+
+  it("[아직 모르겠어요]는 직무 이름으로 쓰지 않고 전공만 말한다", () => {
+    for (const r of run("경영학", "아직 모르겠어요", "대학교 졸업(예정)").recommendations) {
+      expect(r.reason).not.toContain("모르겠어요 직무");
+      expect(r.reason).toContain("경영학 전공");
+    }
+  });
+
+  it("경력이 있어 단정할 수 없으면 빈 결과 대신 확인이 필요하다고 알린다", () => {
+    const { recommendations, excluded } = run("정보보호학", "정보보호 담당자", "고등학교 졸업", "5년");
+    expect(recommendations).toEqual([]);
+    expect(excluded[0].reason).toContain("시행처에서 응시 자격을 확인");
   });
 });

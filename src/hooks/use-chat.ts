@@ -124,7 +124,7 @@ export function useChat({ getBehavior }: UseChatOptions = {}) {
     (option: string): SendResult => {
       const field = state.question?.field;
       if (!field) return { accepted: false, done: Promise.resolve() };
-      // TODO(확인 필요): [아직 모르겠어요]의 추천 기준 미정 (P-03 예외). 지금은 그대로 희망 직무로 넘겨 Mock 기본 응답을 받는다
+      // TODO(확인 필요): [아직 모르겠어요]의 추천 기준 미정 (P-03 예외). 지금은 그대로 희망 직무로 넘기고, Mock은 전공만 보고 고른다
       return submit(option, { [field]: option } as Conditions);
     },
     [state.question, submit],

@@ -120,7 +120,7 @@ describe("D1 AI 챗봇", () => {
     await flush();
     await advance(LATENCY);
     expect(push).toHaveBeenCalledWith("/recommendations");
-    expect(JSON.parse(sessionStorage.getItem(RESULT_STORAGE_KEY)!).response.recommendations).toHaveLength(1);
+    expect(JSON.parse(sessionStorage.getItem(RESULT_STORAGE_KEY)!).response.recommendations).toHaveLength(3);
   });
 
   it("D1-1에서 버튼 대신 직무를 직접 입력해도 이어진다", async () => {

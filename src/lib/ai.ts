@@ -1,13 +1,11 @@
 import {
-  isPlanningJob,
   malformedResponse,
   needEducation,
   needMajor,
   needTargetJob,
   outOfScope,
-  planningResponse,
-  scenarios,
 } from "@/mocks/aiResponses";
+import { recommendByRules } from "@/mocks/recommend-rules";
 import type { RecommendationInput } from "@/mocks/types";
 
 /**
@@ -41,7 +39,7 @@ const OUT_OF_SCOPE_KEYWORDS = ["토익", "토플", "공무원", "변호사", "�
 
 /**
  * 입력으로 Mock 응답을 고른다.
- * TODO(확인 필요): 실제 AI 연동 전까지는 시연 시나리오와 몇 가지 키워드로만 고른다 (chatbot-recommendation design)
+ * TODO(확인 필요): 실제 AI 연동 전까지는 정해 둔 규칙과 몇 가지 키워드로만 고른다 (chatbot-recommendation design)
  */
 export function pickMockResponse(input: RecommendationInput): unknown {
   const text = [input.user_message, input.major, input.target_job].filter(Boolean).join(" ");
@@ -51,10 +49,7 @@ export function pickMockResponse(input: RecommendationInput): unknown {
   if (!input.target_job?.trim()) return needTargetJob;
   if (!input.education_level) return needEducation;
 
-  if (isPlanningJob(input.target_job)) return planningResponse(input);
-
-  const matched = scenarios.find((s) => s.input.education_level === input.education_level);
-  return (matched ?? scenarios[0]).response;
+  return recommendByRules(input);
 }
 
 export function requestRecommendation(

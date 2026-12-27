@@ -18,6 +18,8 @@ function clean(value: string) {
   return value
     // "분석가"·"전문가"처럼 끝 글자가 조사와 같은 직무가 있어 이·가는 떼지 않는다
     .replace(/(을|를|은|는)$/u, "")
+    // 추천 이유에 그대로 쓰이므로 "저는 경영학 전공"의 "저는"은 뺀다
+    .replace(/^(?:저는|전|제)\s+/u, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -30,7 +32,12 @@ export function extractConditions(text: string, askingField?: NextQuestion["fiel
     const major = seg.match(/^(.+?)\s*(?:전공|학과)/u);
     if (major && !found.major) found.major = clean(major[1]);
 
-    const job = seg.match(/^(.+?)\s*(?:직무|직군|희망|하고\s*싶)/u);
+    const job =
+      // "AI PM이 되고 싶어요"
+      seg.match(/^(.+?)(?:이|가|\s)\s*되고\s*싶/u) ??
+      // "마케팅 쪽으로 취업하고 싶어요" — 위에서 "하고 "로 문장이 나뉜 뒤다
+      seg.match(/^(.+?)(?:\s*(?:쪽|분야))?(?:으로|에)\s*취업/u) ??
+      seg.match(/^(.+?)\s*(?:직무|직군|희망|하고\s*싶)/u);
     if (job && !found.target_job && !/전공/.test(job[1])) found.target_job = clean(job[1]);
 
     const career = seg.match(/경력\s*(\d+\s*년|없음)/u);

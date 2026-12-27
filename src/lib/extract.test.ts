@@ -50,3 +50,17 @@ describe("직무 이름 끝 글자", () => {
     expect(extractConditions("보안 전문가", "target_job").target_job).toBe("보안 전문가");
   });
 });
+
+describe("추천 이유에 그대로 쓰는 말", () => {
+  it.each([
+    ["저는 경영학 전공이고 AI PM이 되고 싶어요", { major: "경영학", target_job: "AI PM" }],
+    ["데이터 분석가가 되고 싶어요", { target_job: "데이터 분석가" }],
+    ["마케팅 쪽으로 취업하고 싶어요", { target_job: "마케팅" }],
+  ])("%s", (text, expected) => {
+    expect(extractConditions(text)).toEqual(expected);
+  });
+
+  it("직무 질문에 문장으로 답해도 직무 이름만 남긴다", () => {
+    expect(extractConditions("AI PM이 되고 싶어요", "target_job")).toEqual({ target_job: "AI PM" });
+  });
+});
