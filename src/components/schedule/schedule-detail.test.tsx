@@ -26,8 +26,8 @@ describe("D4 일정·비용·공부법 (US-04)", () => {
     expect(within(section("시험 일정")).getByText("필기 시험 2027.02.12~2027.03.02")).toBeInTheDocument();
     expect(within(section("비용")).getByText("필기 응시료 19,400원")).toBeInTheDocument();
     expect(within(section("비용")).getByText("출처: Q-Net 종목 안내")).toBeInTheDocument();
-    expect(within(section("공부법")).getByRole("button", { name: /필기: 기출 위주로 과목별로 고르게/ })).toBeInTheDocument();
-    expect(within(section("공부법")).getByRole("button", { name: /실기: 코드 읽기와 서술형 대비/ })).toBeInTheDocument();
+    expect(within(section("공부 시작하기")).getByRole("button", { name: /필기: 기출 위주로 과목별로 고르게/ })).toBeInTheDocument();
+    expect(within(section("공부 시작하기")).getByRole("button", { name: /실기: 코드 읽기와 서술형 대비/ })).toBeInTheDocument();
     expect(screen.queryByText("확인 중")).toBeNull();
   });
 
@@ -109,7 +109,26 @@ describe("시험 형식별 칸 (soft-launch-certs)", () => {
     expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D4P");
     expect(screen.queryByText(/실기/)).toBeNull();
     expect(screen.queryByText(/50,000원|2027\.03\.13/)).toBeNull();
-    expect(screen.getByRole("button", { name: "필기: 확인 중" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "필기: SQL 기본 및 활용부터" })).toBeInTheDocument();
+  });
+
+  it.each<CertId>([
+    "sqld",
+    "adsp",
+    "business-info-visualization",
+    "social-survey-analyst-level-2",
+    "service-experience-design-engineer",
+    "linux-master-level-2",
+  ])("승인된 공부법은 합격 보장이 아니라는 안내와 함께 보인다: %s", (id) => {
+    renderD4(id);
+    const study = within(section("공부 시작하기"));
+    expect(study.getByText("시험 과목을 바탕으로 정리했어요. 합격을 보장하지 않아요.")).toBeInTheDocument();
+    expect(study.queryByText(/확인 중/)).toBeNull();
+  });
+
+  it("보여 줄 공부법이 없으면 정리했다는 안내도 없다", () => {
+    renderD4("info-management-pe");
+    expect(screen.queryByText(/합격을 보장하지 않아요/)).toBeNull();
   });
 
   it("상시시험인 컴퓨터활용능력 1급은 날짜 대신 상시 접수를 안내한다", () => {
@@ -122,7 +141,7 @@ describe("시험 형식별 칸 (soft-launch-certs)", () => {
 
   it("1차·2차 시험인 리눅스마스터 2급은 두 차수의 시험일과 응시료를 보여 준다", () => {
     const { container } = renderD4("linux-master-level-2");
-    expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D4P");
+    expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D4");
     expect(within(section("원서접수")).getByText("1차 접수 2026.12.28~2027.01.08")).toBeInTheDocument();
     expect(within(section("시험 일정")).getByText("2차 시험 2027.03.13")).toBeInTheDocument();
     expect(within(section("비용")).getByText("1차 응시료 33,000원")).toBeInTheDocument();

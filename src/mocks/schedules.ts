@@ -4,6 +4,7 @@ import type { CertId, Schedule, Sourced } from "./types";
  * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 제외 예시 정보관리기술사.
  * - ok: 시행처 원문에서 확인한 값, 또는 이전부터 쓰던 공부법 예시
  * - pending: 시행처 원문과 대조하지 못한 값, 또는 운영자 검수 전 공부법 초안 → 화면에는 "확인 중"
+ * 공부법 6개(SQLD, ADsP, 경영정보시각화능력, 사회조사분석사 2급, 서비스·경험디자인기사, 리눅스마스터 2급)는 2026-12-27 사용자가 승인했다.
  * 대조가 끝나면 pending을 ok로 바꾸면 화면에 나온다.
  * 정기시험은 2027년 첫 회차만 넣는다. TODO(확인 필요): 접수가 지난 뒤 다음 회차 표시 방식 미정 (Day 10 D4)
  * 응시료는 2026-12-22에 안내된 금액이다. TODO(확인 필요): 2027년 변경 여부
@@ -19,6 +20,7 @@ const DATAQ = "데이터자격검정";
 const SECONDARY = "민간 사이트 정리 (시행처 원문 대조 전)";
 const EXAMPLE = "예시 데이터";
 const DRAFT = "자격핏 초안 (검수 전)";
+const GUIDE = "자격핏 정리 (시험 과목 바탕)";
 
 function ok<T>(value: T, source: string, baseDate = CHECKED_DATE): Sourced<T> {
   return { value, baseDate, source, approved: true };
@@ -100,12 +102,13 @@ export const schedules: Schedule[] = [
     writtenApply: pending({ start: "2027-02-01", end: "2027-02-05" }),
     writtenExamDate: pending("2027-03-13"),
     writtenFee: pending(50000),
-    writtenStudy: pending(
+    writtenStudy: ok(
       {
         title: "SQL 기본 및 활용부터",
         desc: "문항이 많은 SQL 기본 및 활용을 먼저 공부하고, 쿼리를 직접 실행해 결과를 맞혀 봐요. 데이터 모델링은 용어를 정리해 과락을 막아요.",
       },
-      DRAFT,
+      GUIDE,
+      "2026-12-27",
     ),
   },
   {
@@ -116,12 +119,13 @@ export const schedules: Schedule[] = [
     writtenApply: pending({ start: "2027-01-25", end: "2027-01-29" }),
     writtenExamDate: pending("2027-02-27"),
     writtenFee: pending(50000),
-    writtenStudy: pending(
+    writtenStudy: ok(
       {
         title: "데이터분석 과목에 시간 집중",
-        desc: "50문항 중 30문항이 나오는 데이터분석 과목에 시간을 가장 많이 쓰고, 나머지 두 과목은 기출로 개념을 익혀요.",
+        desc: "50문항 중 30문항이 나오는 데이터분석 과목에 시간을 가장 많이 쓰고, 나머지 두 과목은 핵심 개념을 정리해요.",
       },
-      DRAFT,
+      GUIDE,
+      "2026-12-27",
     ),
   },
   {
@@ -133,13 +137,15 @@ export const schedules: Schedule[] = [
     practicalApply: undefined,
     writtenExamDate: pending("2027-01-23"),
     writtenFee: ok(22000, KORCHAM),
-    writtenStudy: pending(
+    writtenStudy: ok(
       { title: "경영 지표와 차트 고르는 기준", desc: "경영 지표 용어를 먼저 익히고, 상황에 맞는 차트를 고르는 기준을 정리해요." },
-      DRAFT,
+      GUIDE,
+      "2026-12-27",
     ),
-    practicalStudy: pending(
+    practicalStudy: ok(
       { title: "도구 하나로 대시보드 연습", desc: "파워BI와 태블로 중 하나만 정해, 70분을 재며 대시보드를 만들어요." },
-      DRAFT,
+      GUIDE,
+      "2026-12-27",
     ),
   },
   {
@@ -150,13 +156,15 @@ export const schedules: Schedule[] = [
     practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, HRDK_NOTICE),
     writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, HRDK_NOTICE),
     writtenFee: ok(19400, QNET),
-    writtenStudy: pending(
-      { title: "통계부터 먼저", desc: "통계분석과 활용을 먼저 시작하고, 조사방법과 자료처리는 기출로 익혀요." },
-      DRAFT,
+    writtenStudy: ok(
+      { title: "통계부터 먼저", desc: "통계분석과 활용을 먼저 시작하고, 조사방법과 자료처리는 핵심 개념을 정리해요." },
+      GUIDE,
+      "2026-12-27",
     ),
-    practicalStudy: pending(
+    practicalStudy: ok(
       { title: "설문지 작성과 통계 프로그램", desc: "설문지를 직접 써 보고, 통계 프로그램으로 분석하는 연습을 해요." },
-      DRAFT,
+      GUIDE,
+      "2026-12-27",
     ),
   },
   {
@@ -167,14 +175,14 @@ export const schedules: Schedule[] = [
     practicalApply: ok({ start: "2027-04-26", end: "2027-04-30" }, KIDP, "2026-12-27"),
     writtenExamDate: ok("2027-03-20", KIDP, "2026-12-27"),
     writtenFee: ok(22000, KIDP, "2026-12-27"),
-    writtenStudy: pending(
+    writtenStudy: ok(
       { title: "조사 방법과 디자인 과정부터", desc: "사용자 조사 방법과 서비스 디자인 과정의 용어를 먼저 정리하고, 과목별로 고르게 공부해요." },
-      DRAFT,
+      GUIDE,
       "2026-12-27",
     ),
-    practicalStudy: pending(
+    practicalStudy: ok(
       { title: "답을 직접 써 보기", desc: "여정 지도, 페르소나 같은 도구를 언제 쓰는지 짧게 서술하는 연습을 해요." },
-      DRAFT,
+      GUIDE,
       "2026-12-27",
     ),
   },
@@ -190,14 +198,14 @@ export const schedules: Schedule[] = [
     practicalExamDate: ok("2027-03-13", KAIT, "2026-12-27"),
     writtenFee: ok(33000, KAIT, "2026-12-27"),
     practicalFee: ok(55000, KAIT, "2026-12-27"),
-    writtenStudy: pending(
+    writtenStudy: ok(
       { title: "기본 명령어부터", desc: "파일과 권한, 사용자 관리 명령어를 직접 입력해 보며 익혀요." },
-      DRAFT,
+      GUIDE,
       "2026-12-27",
     ),
-    practicalStudy: pending(
+    practicalStudy: ok(
       { title: "운영 및 관리에 시간 집중", desc: "셸, 프로세스, 소프트웨어 설치를 실습하고 과목별 과락이 나지 않게 고르게 공부해요." },
-      DRAFT,
+      GUIDE,
       "2026-12-27",
     ),
   },

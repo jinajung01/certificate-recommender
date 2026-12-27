@@ -73,6 +73,9 @@ const dateOrPeriod = (d: string | Period) => (typeof d === "string" ? formatDate
  */
 export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Schedule }) {
   const applyUrl = toDisplayable(schedule.applyUrl);
+  const writtenStudy = toDisplayable(schedule.writtenStudy);
+  const practicalStudy = toDisplayable(schedule.practicalStudy);
+  const hasStudyGuide = writtenStudy.status === "shown" || (!schedule.writtenOnly && practicalStudy.status === "shown");
   const stage = schedule.stageLabels ?? { written: "필기", practical: "실기" };
 
   return (
@@ -130,13 +133,18 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
         ) : null}
       </Section>
 
-      <Section title="공부법">
+      <Section title="공부 시작하기">
+        {hasStudyGuide ? (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            시험 과목을 바탕으로 정리했어요. 합격을 보장하지 않아요.
+          </p>
+        ) : null}
         <StudyAccordion
           items={[
-            { key: "written", label: stage.written, field: toDisplayable(schedule.writtenStudy) },
+            { key: "written", label: stage.written, field: writtenStudy },
             ...(schedule.writtenOnly
               ? []
-              : [{ key: "practical", label: stage.practical, field: toDisplayable(schedule.practicalStudy) }]),
+              : [{ key: "practical", label: stage.practical, field: practicalStudy }]),
           ]}
         />
       </Section>
