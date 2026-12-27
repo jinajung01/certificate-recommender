@@ -74,17 +74,20 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
   const screen = resultScreen(response);
   const recommendations = response.recommendations.slice(0, MAX_RECOMMENDATIONS);
   const n = recommendations.length;
+  const hasExcluded = response.excluded.length > 0;
 
   return (
     <section className="flex flex-col gap-4" data-screen={screen}>
       {n > 0 ? (
         <p className="rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
-          지금 응시할 수 있는 자격증 {n}개를 골랐어요. 제외된 자격증은 아래에서 이유와 함께 볼 수 있어요.
+          지금 응시할 수 있는 자격증 {n}개를 골랐어요.
+          {hasExcluded ? " 제외된 자격증은 아래에서 이유와 함께 볼 수 있어요." : null}
         </p>
       ) : (
         // TODO(확인 필요): Day 10에 D2N 문구 없음. 정해지기 전 임시 문구
         <p className="rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
-          지금 조건으로는 응시할 수 있는 자격증이 없어요. 아래에서 제외된 이유를 확인하고, 조건을 바꿔 다시 추천받아 보세요.
+          지금 조건으로는 응시할 수 있는 자격증이 없어요.{" "}
+          {hasExcluded ? "아래에서 제외된 이유를 확인하고, " : null}조건을 바꿔 다시 추천받아 보세요.
         </p>
       )}
 
@@ -120,7 +123,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
           </ul>
         ) : null}
 
-        {response.excluded.length > 0 ? (
+        {hasExcluded ? (
           <>
             <hr className="my-3 border-border" />
             {/* TODO(확인 필요): 제외 행을 눌렀을 때 동작 미정 (Day 10 D2). 정해지기 전에는 이동하지 않는다 */}

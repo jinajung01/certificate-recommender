@@ -49,6 +49,21 @@ describe("D2 내 추천", () => {
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
   });
 
+  it("제외된 자격증이 없으면 제외 목록을 안내하지 않는다", () => {
+    store({ ...recommendedOne, excluded: [] });
+    renderD2();
+    expect(screen.getByText("지금 응시할 수 있는 자격증 1개를 골랐어요.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("제외된");
+  });
+
+  it("추천도 제외도 없으면 제외 이유를 보라고 하지 않는다", () => {
+    store({ ...recommendedNone, excluded: [] });
+    renderD2();
+    expect(
+      screen.getByText("지금 조건으로는 응시할 수 있는 자격증이 없어요. 조건을 바꿔 다시 추천받아 보세요."),
+    ).toBeInTheDocument();
+  });
+
   it("자격증 행은 D3로 이어지고, 제외 행은 이동하지 않는다", () => {
     store(recommendedThree);
     renderD2();
