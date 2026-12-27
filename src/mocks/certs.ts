@@ -153,7 +153,7 @@ export const certs: Cert[] = [
     passRule: "1급 70점 이상, 2급 60점 이상",
     jobs: ["디자이너", "콘텐츠 제작", "마케팅"],
     baseDate: "2026-12-27",
-    source: "민간자격정보서비스(공인 여부), 그 밖은 민간 자료 (시행처 원문 대조 전)",
+    source: "한국생산성본부 자격소개, 민간자격정보서비스",
     officialUrl: "https://license.kpc.or.kr/",
   },
   {
@@ -167,7 +167,7 @@ export const certs: Cert[] = [
     passRule: "1급 70점 이상, 2급 60점 이상",
     jobs: ["디자이너", "콘텐츠 제작"],
     baseDate: "2026-12-27",
-    source: "민간자격정보서비스(공인 여부), 그 밖은 민간 자료 (시행처 원문 대조 전)",
+    source: "한국생산성본부 자격소개, 민간자격정보서비스",
     officialUrl: "https://license.kpc.or.kr/",
   },
   {
