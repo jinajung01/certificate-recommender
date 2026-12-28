@@ -9,7 +9,7 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("시연 시나리오 (DEMO-01)", () => {
-  it("3개(D2) / 1개(D2P) / 0개(D2N) 시나리오가 있다", () => {
+  it("3개(D2) / 2개(D2P) / 0개(D2N) 시나리오가 있다", () => {
     expect(demoScenarios.map((s) => s.screen)).toEqual(["D2", "D2P", "D2N"]);
   });
 

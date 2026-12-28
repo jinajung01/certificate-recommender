@@ -54,7 +54,7 @@ describe("D2 내 추천", () => {
   it("제외된 자격증이 없으면 제외 목록을 안내하지 않는다", () => {
     store({ ...recommendedOne, excluded: [] });
     renderD2();
-    expect(screen.getByText("지금 응시할 수 있는 자격증 1개를 골랐어요.")).toBeInTheDocument();
+    expect(screen.getByText("지금 응시할 수 있는 자격증 2개를 골랐어요.")).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("제외된");
   });
 
@@ -80,12 +80,12 @@ describe("D2 내 추천", () => {
     expect(within(excluded).queryByRole("link")).toBeNull();
   });
 
-  it("D2P: 1개면 1개만 보인다", () => {
+  it("D2P: 2개면 2개만 보인다", () => {
     store(recommendedOne);
     const { container } = renderD2();
     expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D2P");
-    expect(screen.getByText("응시 가능한 자격증 1개")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /컴퓨터활용능력 1급/ })).toHaveLength(1);
+    expect(screen.getByText("응시 가능한 자격증 2개")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /웹디자인개발기능사|SQLD/ })).toHaveLength(2);
   });
 
   it("D2N: 0개면 제외 목록·고지·조건 바꿔 다시 추천(→ D1)", () => {
@@ -99,7 +99,7 @@ describe("D2 내 추천", () => {
 
   it.each([
     ["3개", recommendedThree],
-    ["1개", recommendedOne],
+    ["2개", recommendedOne],
     ["0개", recommendedNone],
   ])("고지 문구는 %s일 때도 항상 보인다 (P-09)", (_label, response) => {
     store(response);
@@ -149,7 +149,8 @@ describe("D2 내 추천", () => {
     });
 
     it("승인 전 규칙은 확인 중 (고등학교 졸업 · 정보보안기사)", () => {
-      store(recommendedOne, { major: "경영", target_job: "사무", education_level: "고등학교 졸업" });
+      const excluded = ["info-security-engineer", "info-processing-engineer"].map((cert_id) => ({ cert_id, reason: "x" }));
+      store({ ...recommendedOne, excluded }, { major: "경영", target_job: "사무", education_level: "고등학교 졸업" });
       renderD2();
       expect(screen.getByText("제외: 정보보안기사").closest("li")).toHaveTextContent("응시 가능 시점: 확인 중");
       expect(screen.getByText("제외: 정보처리기사").closest("li")).toHaveTextContent(

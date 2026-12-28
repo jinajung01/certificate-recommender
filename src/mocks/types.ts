@@ -3,7 +3,7 @@
  * 일정·응시료·공고 값은 예시다. 화면에는 기준일·출처와 함께만 보여 준다 (P-05, CLAUDE.md 4).
  */
 
-/** 자격증 목록 (상세 정보가 있는 9개 + 간단 정보만 있는 국가공인 민간자격 6개 + 제외 예시 2개). 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
+/** 자격증 목록 (상세 정보가 있는 21개 + 간단 정보만 있는 국가공인 민간자격 9개 + 제외 예시 2개). 이 목록 밖 자격증은 화면에 만들지 않는다 (AI 명세 ②, P-02) */
 export const CERT_IDS = [
   "info-processing-engineer",
   "bigdata-analysis-engineer",
@@ -22,6 +22,21 @@ export const CERT_IDS = [
   "sqlp",
   "adp",
   "aice-associate",
+  "web-design-craftsman",
+  "computer-graphics-craftsman",
+  "programming-craftsman",
+  "info-processing-industrial-engineer",
+  "visual-design-engineer",
+  "visual-design-industrial-engineer",
+  "colorist-engineer",
+  "multimedia-content-expert",
+  "game-planning-expert",
+  "elearning-manager",
+  "computer-specialist-level-2",
+  "ecommerce-manager-level-2",
+  "itq",
+  "kbs-korean",
+  "tesat",
 ] as const;
 // TODO(확인 필요): Day 10 AI 명세에 cert_id 표기 규칙이 없음. 실제 cert_catalog ID 형식과 맞춘다
 
@@ -52,6 +67,10 @@ export type Cert = {
   source: string;
   /** 시행처 공식 사이트. 일정·비용·공부법(D4)이 아직 없는 자격증에만 둔다. D3에서 D4 버튼 대신 이 링크를 보여 준다 */
   officialUrl?: string;
+  /** 응시료. 일정 데이터(D4)가 없는 자격증에만 적는다. 기준일·출처는 요약 카드의 것을 함께 보여 준다 (P-05) */
+  fee?: string;
+  /** 다음 정기시험 한 회차. fee와 같은 조건으로만 쓴다 */
+  nextExam?: { round: string; apply: Period; examDate: string };
 };
 
 /** D3 우대 공고 예시 (P-06) */
@@ -80,6 +99,8 @@ export type Schedule = {
   applyUrl: Sourced<string>;
   /** 상시시험 안내. 있으면 정해진 접수일·시험일이 없어 아래 날짜 칸 대신 보여 준다 */
   alwaysOpen?: Sourced<string>;
+  /** 상시 접수지만 시험 날짜는 시행처가 정하는 시험(경영정보시각화능력)의 안내. 없으면 "정해진 시험일이 없어요" */
+  alwaysOpenExam?: Sourced<string>;
   /** 실기가 없는 시험 (SQLD, ADsP). 실기 칸을 만들지 않는다 */
   writtenOnly?: boolean;
   /** 필기·실기가 아니라 1차·2차로 나뉘는 시험(리눅스마스터)의 칸 이름. 없으면 필기·실기 */

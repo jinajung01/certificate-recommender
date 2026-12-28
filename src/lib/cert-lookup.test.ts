@@ -46,6 +46,14 @@ describe("lookupCert (cert-direct-ask: 자격증 이름으로 D3 이동)", () =>
     expect(lookupCert("DAsP")).toEqual({ kind: "out_of_scope" });
   });
 
+  it("이름이 비슷한 새 자격증을 헷갈리지 않고 찾는다 (2026-12-28)", () => {
+    expect(lookupCert("정처산기")).toEqual({ kind: "found", certId: "info-processing-industrial-engineer" });
+    expect(lookupCert("정보처리산업기사")).toEqual({ kind: "found", certId: "info-processing-industrial-engineer" });
+    expect(lookupCert("시각디자인산업기사")).toEqual({ kind: "found", certId: "visual-design-industrial-engineer" });
+    expect(lookupCert("컴활 2급")).toEqual({ kind: "found", certId: "computer-specialist-level-2" });
+    expect(lookupCert("컬러리스트산업기사")).toEqual({ kind: "not_found" });
+  });
+
   it("범위 밖 이름은 out_of_scope", () => {
     expect(lookupCert("토익 점수 올리고 싶어요")).toEqual({ kind: "out_of_scope" });
   });

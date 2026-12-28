@@ -153,6 +153,11 @@ describe("추천 이유는 입력한 전공·직무를 따른다 (2026-12-23 동
     for (const level of EDUCATION_LEVELS.filter((l) => l !== "대학교 졸업(예정)")) {
       for (const major of majors) for (const job of jobs) {
         for (const r of run(major, job, level).recommendations) {
+          // 정보처리산업기사는 전문대 졸업(예정)이면 모든 학과가 응시할 수 있다
+          if (r.cert_id === "info-processing-industrial-engineer") {
+            expect(level).toBe("전문대 졸업(예정)");
+            continue;
+          }
           expect(getCert(r.cert_id)!.eligibility).toMatch(r.cert_id === "aice-associate" ? /^확인 중/ : /^제한 없음$/);
         }
       }
@@ -261,7 +266,7 @@ describe("국가공인 민간자격 추천 (2026-12-27)", () => {
 
   it("디자인·영상 직무에는 GTQ와 GTQi를 추천한다", () => {
     expect(run("디자인", "디자이너", GRAD).ids).toEqual(["gtq", "gtqi", "service-experience-design-engineer"]);
-    expect(run("방송", "영상 편집자", "대학교 재학").ids).toEqual(["gtq", "gtqi"]);
+    expect(run("방송", "영상 편집자", "대학교 재학").ids).toEqual(["multimedia-content-expert", "gtq", "gtqi"]);
     expect(run("방송", "AI PM", GRAD).ids).toEqual(["social-survey-analyst-level-2", "adsp", "gtq"]);
   });
 
@@ -292,6 +297,39 @@ describe("국가공인 민간자격 추천 (2026-12-27)", () => {
       expect(reason).toContain("응시 자격은 시행처에서 확인");
       expect(reason).not.toContain("제한이 없어요");
     }
+  });
+
+  it("직무 이름과 바로 이어지는 자격증을 맨 앞에 추천한다 (2026-12-28)", () => {
+    expect(run("방송", "게임 기획자", "대학교 재학").ids[0]).toBe("game-planning-expert");
+    expect(run("경영학", "이커머스 MD", GRAD).ids).toEqual(["ecommerce-manager-level-2"]);
+    expect(run("디자인", "웹 디자이너", "고등학교 졸업").ids[0]).toBe("web-design-craftsman");
+    expect(run("방송", "방송 작가", GRAD).ids[0]).toBe("kbs-korean");
+    const edu = run("교육학", "교육 기획자", GRAD);
+    expect(edu.ids).toEqual(["elearning-manager", "sqld", "adsp"]);
+    expect(edu.reason("elearning-manager")).toBe(
+      "교육 기획자 직무에 필요한 온라인 교육 기획과 운영 과정을 다뤄요. 교육학 전공이어도 응시 제한이 없어요.",
+    );
+  });
+
+  it("시각디자인·컬러리스트는 관련 학과이고 학력이 맞을 때만 추천한다 (2026-12-28)", () => {
+    const grad = run("시각디자인", "그래픽 디자이너", GRAD);
+    expect(grad.ids[0]).toBe("visual-design-engineer");
+    expect(grad.reason("visual-design-engineer")).toContain("시행처에서 한 번 확인");
+    // 관련 학과라면 추천 3개에 들지 않은 서비스·경험디자인기사를 응시할 수 없다고 하지 않는다
+    expect(grad.excludedIds).not.toContain("service-experience-design-engineer");
+    const junior = run("시각디자인", "그래픽 디자이너", "전문대 졸업(예정)");
+    expect(junior.ids[0]).toBe("visual-design-industrial-engineer");
+    expect(junior.reason("visual-design-industrial-engineer")).toContain("전문대 졸업(예정)으로 응시");
+    expect(run("패션디자인", "패션 디자이너", GRAD).ids[0]).toBe("colorist-engineer");
+    for (const r of [run("방송", "그래픽 디자이너", GRAD), run("시각디자인", "그래픽 디자이너", "대학교 재학"), run("경영학", "패션 디자이너", GRAD)]) {
+      for (const id of ["visual-design-engineer", "visual-design-industrial-engineer", "colorist-engineer"]) expect(r.ids).not.toContain(id);
+    }
+  });
+
+  it("개발 직무는 학력에 맞춰 기사, 산업기사, 기능사를 고른다 (2026-12-28)", () => {
+    expect(run("경영학", "백엔드 개발자", GRAD).ids[0]).toBe("info-processing-engineer");
+    expect(run("경영학", "백엔드 개발자", "전문대 졸업(예정)").ids[0]).toBe("info-processing-industrial-engineer");
+    expect(run("경영학", "백엔드 개발자", "고등학교 졸업").ids[0]).toBe("programming-craftsman");
   });
 
   it("랜딩 예시와 같은 조건의 결과는 그대로다", () => {

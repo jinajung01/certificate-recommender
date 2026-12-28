@@ -114,7 +114,9 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
       </Section>
 
       <Section title="시험 일정">
-        {schedule.alwaysOpen ? (
+        {schedule.alwaysOpenExam ? (
+          <Field field={toDisplayable(schedule.alwaysOpenExam)} label="시험일" render={(v) => v} />
+        ) : schedule.alwaysOpen ? (
           <p className="text-[15px] text-foreground">정해진 시험일이 없어요. 접수할 때 날짜를 골라요.</p>
         ) : (
           <>

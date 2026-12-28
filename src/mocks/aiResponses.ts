@@ -97,7 +97,7 @@ const scenarioInputs: Omit<MockScenario, "response">[] = [
       major: "경영",
       education_level: "고등학교 졸업",
       career: "없음",
-      target_job: "사무 행정",
+      target_job: "프론트엔드 개발자",
     },
   },
   {
@@ -117,5 +117,5 @@ export const scenarios: MockScenario[] = scenarioInputs.map((s) => ({
   response: recommendByRules({ user_message: "", ...s.input }),
 }));
 
-/** 시나리오별 응답: 응시 가능 3개(D2) / 1개(D2P) / 0개(D2N) */
+/** 시나리오별 응답: 응시 가능 3개(D2) / 2개(D2P) / 0개(D2N) */
 export const [recommendedThree, recommendedOne, recommendedNone] = scenarios.map((s) => s.response);

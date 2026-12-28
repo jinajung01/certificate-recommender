@@ -90,7 +90,9 @@ describe("D3 자격증 상세", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderD3("gtq");
     expect(screen.queryByRole("link", { name: "일정·비용·공부법 보기" })).not.toBeInTheDocument();
-    expect(screen.getByText(/일정·비용·공부법은 아직 준비하고 있어요/)).toBeInTheDocument();
+    expect(screen.getByText(/자세한 일정과 공부법은 아직 준비하고 있어요/)).toBeInTheDocument();
+    expect(screen.getByText("1급 42,000원, 2급 32,000원 (결제대행수수료 1,000원 별도)")).toBeInTheDocument();
+    expect(screen.getByText("2027년 2회 접수 2027.01.27~2027.02.03, 시험 2027.02.27")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "GTQ(포토샵) 공식 사이트 열기" }));
     fireEvent.click(await screen.findByRole("button", { name: "이동하기" }));
     expect(open).toHaveBeenCalledWith("https://license.kpc.or.kr/", "_blank", "noopener,noreferrer");

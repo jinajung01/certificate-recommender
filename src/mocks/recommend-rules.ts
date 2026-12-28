@@ -101,6 +101,13 @@ const RELATED_MAJORS: Partial<Record<CertId, RegExp[]>> = {
   "business-info-visualization": [MAJOR.business, MAJOR.statistics],
   "social-survey-analyst-level-2": [MAJOR.society, MAJOR.statistics],
   gtq: [MAJOR.creative],
+  "web-design-craftsman": [MAJOR.creative, MAJOR.computing],
+  "computer-graphics-craftsman": [MAJOR.creative],
+  "multimedia-content-expert": [MAJOR.creative],
+  "programming-craftsman": [MAJOR.computing],
+  "info-processing-industrial-engineer": [MAJOR.computing],
+  "ecommerce-manager-level-2": [MAJOR.business],
+  tesat: [MAJOR.business],
   gtqi: [MAJOR.creative],
   "linux-master-level-2": [MAJOR.computing],
   "network-administrator-level-2": [MAJOR.computing],
@@ -108,6 +115,14 @@ const RELATED_MAJORS: Partial<Record<CertId, RegExp[]>> = {
   adp: [MAJOR.computing, MAJOR.statistics],
   "aice-associate": [MAJOR.computing, MAJOR.statistics],
 };
+
+/** 관련 학과여야 학력으로 응시할 수 있는 디자인 분야 자격증. 추천은 isServiceDesignMajor를 통과한 전공에만 한다 */
+const DESIGN_MAJOR_CERTS: readonly CertId[] = [
+  "service-experience-design-engineer",
+  "visual-design-engineer",
+  "visual-design-industrial-engineer",
+  "colorist-engineer",
+];
 
 /** 대학 졸업(예정)이나 경력이 있어야 응시할 수 있는 자격증. 나머지 추천 자격증은 응시 제한이 없다 */
 const NEEDS_DEGREE: readonly CertId[] = ["info-processing-engineer", "bigdata-analysis-engineer", "info-security-engineer", "service-experience-design-engineer", "sqlp"];
@@ -138,6 +153,9 @@ const JOB_BENEFITS: Partial<Record<JobFamily, Partial<Record<CertId, string>>>> 
     sqld: "필요한 데이터베이스와 SQL 기본기를 보여 줄 수 있어요.",
     "linux-master-level-2": "필요한 리눅스 서버를 다루는 기본기를 보여 줄 수 있어요.",
     "aice-associate": "필요한 데이터 처리와 AI 모델링을 파이썬 실기로 보여 줄 수 있어요.",
+    "web-design-craftsman": "필요한 웹페이지 구현 기본기를 실기로 보여 줄 수 있어요.",
+    "programming-craftsman": "필요한 프로그래밍 기초를 필기와 실기로 익힐 수 있어요.",
+    "info-processing-industrial-engineer": "필요한 프로그래밍과 데이터베이스 기본기를 보여 줄 수 있어요.",
   },
   infra: {
     "linux-master-level-2": "필요한 리눅스 서버 운영 기본기를 보여 줄 수 있어요.",
@@ -151,16 +169,23 @@ const JOB_BENEFITS: Partial<Record<JobFamily, Partial<Record<CertId, string>>>> 
   },
   office: {
     "computer-specialist-level-1": "필요한 문서·데이터 관리 능력을 보여 줄 수 있어요.",
+    "computer-specialist-level-2": "필요한 엑셀 기본기를 1급보다 적은 과목으로 보여 줄 수 있어요.",
+    itq: "필요한 엑셀, 파워포인트, 한글 활용 능력을 과목별로 골라 보여 줄 수 있어요.",
   },
   design: {
     "service-experience-design-engineer": "필요한 사용자 조사와 경험 설계를 직접 다뤄요.",
     "social-survey-analyst-level-2": "필요한 사용자 조사를 설문 설계와 통계로 익힐 수 있어요.",
     gtq: "필요한 포토샵 활용 능력을 실기로 보여 줄 수 있어요.",
     gtqi: "필요한 일러스트레이터 활용 능력을 실기로 보여 줄 수 있어요.",
+    "visual-design-engineer": "필요한 시각디자인 기획부터 제작까지의 과정을 다뤄요.",
+    "visual-design-industrial-engineer": "필요한 시각디자인 조사부터 제작까지의 과정을 다뤄요.",
+    "colorist-engineer": "필요한 색채 기획과 색 관리를 직접 다뤄요.",
+    "computer-graphics-craftsman": "필요한 그래픽 제작 기본기를 필기와 실기로 보여 줄 수 있어요.",
   },
   media: {
     gtq: "필요한 썸네일과 홍보 이미지를 포토샵으로 만드는 능력을 보여 줄 수 있어요.",
     gtqi: "필요한 로고와 그래픽을 일러스트레이터로 만드는 능력을 보여 줄 수 있어요.",
+    "multimedia-content-expert": "필요한 콘텐츠 기획과 제작 과정을 필기와 실기로 다뤄요.",
   },
   research: {
     gtq: "필요한 홍보 이미지를 포토샵으로 만드는 능력을 보여 줄 수 있어요.",
@@ -191,6 +216,23 @@ const GENERAL_BENEFITS: Partial<Record<CertId, string>> = {
   "service-experience-design-engineer": "사용자 조사와 서비스 기획 과정을 익힐 수 있어요.",
   gtq: "포토샵 활용 능력을 실기로 보여 줄 수 있어요.",
 };
+
+/**
+ * 희망 직무에 이 말이 있으면 먼저 추천하는 자격증과 이유 (2026-12-28). "{희망 직무} 직무에" 뒤에 붙는다.
+ * 모두 응시 제한이 없는 자격증이다. 앞에서부터 처음 맞는 하나만 쓴다
+ */
+const TOPICS: { pattern: RegExp; certId: CertId; benefit: string }[] = [
+  { pattern: /게임\s*(시나리오|기획|디렉터)/, certId: "game-planning-expert", benefit: "필요한 게임 기획 지식을 직접 다뤄요." },
+  { pattern: /이러닝|에듀테크|교육\s*(기획|운영|콘텐츠|서비스|pm|담당)/i, certId: "elearning-manager", benefit: "필요한 온라인 교육 기획과 운영 과정을 다뤄요." },
+  { pattern: /이커머스|커머스|쇼핑몰|전자상거래|(^|[^a-z])md([^a-z]|$)/i, certId: "ecommerce-manager-level-2", benefit: "필요한 온라인 판매 기획과 운영을 다뤄요." },
+  { pattern: /기자|아나운서|작가|에디터|카피라이터/, certId: "kbs-korean", benefit: "필요한 우리말 이해와 표현 능력을 점수와 등급으로 보여 줄 수 있어요." },
+  { pattern: /금융|은행|증권|경제/, certId: "tesat", benefit: "필요한 경제 이해도를 점수와 등급으로 보여 줄 수 있어요." },
+  { pattern: /퍼블리셔|웹\s*디자/, certId: "web-design-craftsman", benefit: "필요한 웹페이지 구현과 제작 능력을 보여 줄 수 있어요." },
+];
+
+function findTopic(targetJob: string) {
+  return TOPICS.find(({ pattern }) => pattern.test(targetJob));
+}
 
 /** 화면 글자가 깨지지 않게 문장에 넣을 전공 이름. "경영학과" → "경영학", "경영학 전공" → "경영학" */
 function majorName(major: string): string {
@@ -223,7 +265,9 @@ function pickForDeveloper(family: JobFamily, engineerExam: boolean, serviceDesig
   }
 }
 
-function pickCerts(family: JobFamily, major: string, graduate: boolean, targetJob: string): CertId[] {
+function pickCerts(family: JobFamily, major: string, level: RecommendationInput["education_level"], targetJob: string): CertId[] {
+  const graduate = level === "대학교 졸업(예정)";
+  const juniorCollege = level === "전문대 졸업(예정)";
   const aiJob = isAiJob(targetJob);
   const creative = MAJOR.creative.test(major);
   const serviceDesign = graduate && isServiceDesignMajor(major);
@@ -244,9 +288,10 @@ function pickCerts(family: JobFamily, major: string, graduate: boolean, targetJo
       if (computing) return ["bigdata-analysis-engineer", "info-processing-engineer", "computer-specialist-level-1"];
       return ["bigdata-analysis-engineer", "sqld", "adsp"];
     case "dev":
-      if (/프론트엔드/.test(targetJob)) return graduate ? ["info-processing-engineer", "sqld"] : ["sqld"];
+      if (/프론트엔드/.test(targetJob)) return graduate ? ["info-processing-engineer", "sqld", "web-design-craftsman"] : ["web-design-craftsman", "sqld"];
       if (aiJob) return graduate ? ["info-processing-engineer", "aice-associate", "sqld"] : ["aice-associate", "sqld"];
-      return graduate ? ["info-processing-engineer", "sqld", "linux-master-level-2"] : ["sqld", "linux-master-level-2"];
+      if (graduate) return ["info-processing-engineer", "sqld", "linux-master-level-2"];
+      return [juniorCollege ? "info-processing-industrial-engineer" : "programming-craftsman", "sqld", "linux-master-level-2"];
     case "infra": {
       const picks: CertId[] = ["linux-master-level-2", "network-administrator-level-2"];
       if (/네트워크/.test(targetJob)) picks.reverse();
@@ -259,7 +304,7 @@ function pickCerts(family: JobFamily, major: string, graduate: boolean, targetJo
         ? ["info-security-engineer", "info-processing-engineer", "network-administrator-level-2"]
         : ["info-processing-engineer", "network-administrator-level-2"];
     case "office":
-      return ["computer-specialist-level-1"];
+      return ["computer-specialist-level-1", "computer-specialist-level-2", "itq"];
     case "research":
       return /마케팅|마케터/.test(targetJob) ? ["social-survey-analyst-level-2", "gtq"] : ["social-survey-analyst-level-2"];
     case "design":
@@ -268,9 +313,14 @@ function pickCerts(family: JobFamily, major: string, graduate: boolean, targetJo
           ? ["service-experience-design-engineer", "social-survey-analyst-level-2", "gtq"]
           : ["social-survey-analyst-level-2", "gtq", "gtqi"];
       }
-      return serviceDesign ? ["gtq", "gtqi", "service-experience-design-engineer"] : ["gtq", "gtqi"];
+      if (/색채|컬러|패션|제품/.test(targetJob)) return serviceDesign ? ["colorist-engineer", "gtqi", "gtq"] : ["gtqi", "gtq"];
+      if (/그래픽|시각|편집|브랜드/.test(targetJob)) {
+        if (serviceDesign) return ["visual-design-engineer", "gtq", "gtqi"];
+        if (juniorCollege && isServiceDesignMajor(major)) return ["visual-design-industrial-engineer", "gtq", "gtqi"];
+      }
+      return serviceDesign ? ["gtq", "gtqi", "service-experience-design-engineer"] : ["gtq", "gtqi", "computer-graphics-craftsman"];
     case "media":
-      return ["gtq", "gtqi"];
+      return ["multimedia-content-expert", "gtq", "gtqi"];
     case "undecided":
       if (serviceDesign) return ["service-experience-design-engineer", "gtq"];
       if (creative) return ["gtq", "computer-specialist-level-1"];
@@ -289,15 +339,18 @@ function recommendReason(certId: CertId, family: JobFamily, input: Recommendatio
   const dev = devCareer(input.career);
   const careerName = dev?.years ? `개발 경력 ${dev.years}년` : "개발 경력";
   const general = GENERAL_BENEFITS[certId] ?? "";
-  const benefit =
-    family === "undecided"
+  const topic = findTopic(job);
+  const benefit = topic?.certId === certId
+    ? `${job} 직무에 ${topic.benefit}`
+    : family === "undecided"
       ? `직무를 정하기 전이라면 ${general}`
       : family === "other"
         ? `${job} 직무와 바로 이어지는 자격증은 아직 목록에 없어요. 대신 ${general}`
         : `${job} 직무에 ${(dev && DEV_BENEFITS[certId]?.(careerName)) ?? JOB_BENEFITS[family]?.[certId] ?? general}`;
 
-  if (certId === "service-experience-design-engineer") {
-    return `${benefit} ${majorName(major)} 전공은 관련 학과 목록에 있어 대학 졸업(예정)으로 응시할 수 있어요. 심사는 졸업증명서의 학과명으로 하니 시행처에서 한 번 확인해 주세요.`;
+  if (DESIGN_MAJOR_CERTS.includes(certId)) {
+    const school = certId === "visual-design-industrial-engineer" ? "전문대" : "대학";
+    return `${benefit} ${majorName(major)} 전공은 관련 학과 목록에 있어 ${school} 졸업(예정)으로 응시할 수 있어요. 심사는 졸업증명서의 학과명으로 하니 시행처에서 한 번 확인해 주세요.`;
   }
   // 응시 자격을 원문으로 확인하지 못했다. 응시 제한이 없다고 말하지 않는다
   if (certId === "aice-associate") {
@@ -317,6 +370,8 @@ function recommendReason(certId: CertId, family: JobFamily, input: Recommendatio
   }
   const eligible = NEEDS_DEGREE.includes(certId) ? "대학 졸업(예정)으로 응시할 수 있어요." : "응시 제한이 없어요.";
   const related = RELATED_MAJORS[certId]?.some((pattern) => pattern.test(major)) ?? false;
+  // 정보처리산업기사는 전공과 관계없이 전문대 졸업(예정)이면 응시할 수 있다 (Q-Net). 전문대 졸업(예정)에게만 추천한다
+  if (certId === "info-processing-industrial-engineer") return `${benefit} ${majorPhrase(major, related)} 전문대 졸업(예정)으로 응시할 수 있어요.`;
   return `${benefit} ${majorPhrase(major, related)} ${eligible}`;
 }
 
@@ -358,7 +413,8 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
         reason: relatedMajorNeeded(major),
       });
     }
-    if (wantsServiceDesign && !picks.includes("service-experience-design-engineer")) {
+    // 관련 학과인데 다른 자격증이 앞서 빠진 경우는 응시할 수 없는 것이 아니므로 제외로 보이지 않는다
+    if (wantsServiceDesign && !picks.includes("service-experience-design-engineer") && !isServiceDesignMajor(major)) {
       excluded.push({ cert_id: "service-experience-design-engineer", reason: relatedMajorNeeded(major) });
     }
     if (family === "data" && !picks.includes("adp")) {
@@ -417,10 +473,13 @@ export function recommendByRules(input: RecommendationInput): AiResponse {
   const major = input.major ?? "";
   const family = jobFamily(input.target_job ?? "");
   const graduate = input.education_level === "대학교 졸업(예정)";
-  const picks =
+  const base =
     (devCareer(input.career) &&
       pickForDeveloper(family, graduate || hasEnoughCareer(input), graduate && isServiceDesignMajor(major), isAiJob(input.target_job ?? ""), input)) ||
-    pickCerts(family, major, graduate, input.target_job ?? "");
+    pickCerts(family, major, input.education_level, input.target_job ?? "");
+  // 직무 이름과 바로 이어지는 자격증이 있으면 맨 앞에 둔다. 어느 계열도 아닌 직무라면 그것만 추천한다
+  const topic = findTopic(input.target_job ?? "");
+  const picks = !topic ? base : family === "other" ? [topic.certId] : [...new Set([topic.certId, ...base])].slice(0, 3);
   return {
     status: "recommended",
     recommendations: picks.map((cert_id) => ({ cert_id, reason: recommendReason(cert_id, family, input) })),

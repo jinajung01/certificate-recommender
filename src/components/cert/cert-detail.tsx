@@ -4,6 +4,7 @@ import { appButtonClass } from "@/components/button-styles";
 import { ExternalLinkDialog } from "@/components/external-link-dialog";
 import { ReportNotHelpful } from "./report-not-helpful";
 import { buttonVariants } from "@/components/ui/button";
+import { formatDate } from "@/lib/format";
 import { selectPostings } from "@/lib/postings";
 import { cn } from "@/lib/utils";
 import type { Cert, Posting } from "@/mocks/types";
@@ -37,6 +38,13 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
           <Row label="시험" value={cert.examType} />
           <Row label="합격" value={cert.passRule} />
           <Row label="직무" value={cert.jobs.join(", ")} />
+          {cert.fee ? <Row label="응시료" value={cert.fee} /> : null}
+          {cert.nextExam ? (
+            <Row
+              label="일정"
+              value={`${cert.nextExam.round} 접수 ${formatDate(cert.nextExam.apply.start)}~${formatDate(cert.nextExam.apply.end)}, 시험 ${formatDate(cert.nextExam.examDate)}`}
+            />
+          ) : null}
         </dl>
         {/* Mock 값은 예시라 기준일·출처를 함께 둔다 (CLAUDE.md 4) */}
         <p className="mt-3 text-xs text-muted-foreground">
@@ -48,7 +56,7 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         // 간단 정보만 있는 자격증 (2026-12-27): 빈 D4로 보내지 않고 시행처로 안내한다
         <div className="mt-4 rounded-2xl border border-border bg-card p-4" data-slot="d3-official-site">
           <p className="text-[15px] leading-relaxed text-foreground">
-            일정·비용·공부법은 아직 준비하고 있어요. 접수 전에 시행처에서 확인해 주세요.
+            {cert.fee || cert.nextExam ? "자세한 일정과 공부법은" : "일정·비용·공부법은"} 아직 준비하고 있어요. 접수 전에 시행처에서 확인해 주세요.
           </p>
           <div className="mt-1 -ml-2">
             <ExternalLinkDialog href={cert.officialUrl} aria-label={`${cert.name} 공식 사이트 열기`}>

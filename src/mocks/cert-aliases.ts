@@ -23,6 +23,21 @@ export const certAliases: { certId: CertId; names: string[] }[] = [
   { certId: "sqlp", names: ["SQLP", "SQL 전문가"] },
   { certId: "adp", names: ["ADP", "데이터분석 전문가"] },
   { certId: "aice-associate", names: ["AICE Associate", "AICE", "에이스 어소시에이트"] },
+  { certId: "web-design-craftsman", names: ["웹디자인개발기능사", "웹디자인기능사", "웹디기능사"] },
+  { certId: "computer-graphics-craftsman", names: ["컴퓨터그래픽기능사", "컴퓨터그래픽스운용기능사", "컴그기능사"] },
+  { certId: "programming-craftsman", names: ["프로그래밍기능사", "정보처리기능사"] },
+  { certId: "info-processing-industrial-engineer", names: ["정보처리산업기사", "정처산기"] },
+  { certId: "visual-design-engineer", names: ["시각디자인기사", "시디기사"] },
+  { certId: "visual-design-industrial-engineer", names: ["시각디자인산업기사", "시디산기"] },
+  { certId: "colorist-engineer", names: ["컬러리스트기사"] },
+  { certId: "multimedia-content-expert", names: ["멀티미디어콘텐츠제작전문가", "멀티미디어콘텐츠"] },
+  { certId: "game-planning-expert", names: ["게임기획전문가"] },
+  { certId: "elearning-manager", names: ["이러닝운영관리사", "이러닝 자격증"] },
+  { certId: "computer-specialist-level-2", names: ["컴퓨터활용능력 2급", "컴활 2급"] },
+  { certId: "ecommerce-manager-level-2", names: ["전자상거래관리사 2급", "전자상거래관리사"] },
+  { certId: "itq", names: ["ITQ", "정보기술자격"] },
+  { certId: "kbs-korean", names: ["KBS한국어능력시험", "KBS 한국어"] },
+  { certId: "tesat", names: ["TESAT", "테샛"] },
 ];
 
 /**

@@ -1,25 +1,31 @@
 import type { CertId, Schedule, Sourced } from "./types";
 
 /**
- * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 제외 예시 정보관리기술사.
+ * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 2026-12-28에 더한 국가기술자격 12개 + 제외 예시 정보관리기술사.
  * - ok: 시행처 원문에서 확인한 값, 또는 이전부터 쓰던 공부법 예시
  * - pending: 시행처 원문과 대조하지 못한 값, 또는 운영자 검수 전 공부법 초안 → 화면에는 "확인 중"
  * 공부법 7개(SQLD, ADsP, 빅데이터분석기사 실기, 경영정보시각화능력, 사회조사분석사 2급, 서비스·경험디자인기사, 리눅스마스터 2급)는 2026-12-27 사용자가 승인했다.
+ * 2026-12-28에 더한 12개의 공부법 초안은 검수 전이라 pending이다.
  * 대조가 끝나면 pending을 ok로 바꾸면 화면에 나온다.
  * 정기시험은 2027년 첫 회차만 넣는다. TODO(확인 필요): 접수가 지난 뒤 다음 회차 표시 방식 미정 (Day 10 D4)
  * 응시료는 2026-12-22에 안내된 금액이다. TODO(확인 필요): 2027년 변경 여부
  */
 const EXAMPLE_DATE = "2026-12-10";
 const CHECKED_DATE = "2026-12-22";
+const NOTICE_DATE = "2026-12-28";
 const HRDK_NOTICE = "한국산업인력공단 공고 제2026-195호";
+const NOTICE = "2027년 국가기술자격 검정시행계획 (고용노동부 공고 제2026-518호)";
 const QNET = "Q-Net 종목 안내";
 const KORCHAM = "대한상공회의소 자격평가사업단";
 const KIDP = "한국디자인진흥원 2027년 시험 안내";
 const KAIT = "한국정보통신진흥협회 2027년 시험 안내";
 const DATAQ = "데이터자격검정";
+const DATAQ_FEE = "데이터자격검정 검정수수료 안내";
 const SECONDARY = "민간 사이트 정리 (시행처 원문 대조 전)";
+const KGQ = "한국콘텐츠진흥원 게임국가기술자격검정";
 const EXAMPLE = "예시 데이터";
 const GUIDE = "자격핏 정리 (시험 과목 바탕)";
+const GUIDE_DRAFT = "자격핏 정리 (검수 전)";
 
 function ok<T>(value: T, source: string, baseDate = CHECKED_DATE): Sourced<T> {
   return { value, baseDate, source, approved: true };
@@ -37,7 +43,9 @@ export const schedules: Schedule[] = [
     writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, HRDK_NOTICE),
     practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, HRDK_NOTICE),
     writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, HRDK_NOTICE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, NOTICE_DATE),
     writtenFee: ok(19400, QNET),
+    practicalFee: ok(22600, QNET, NOTICE_DATE),
     writtenStudy: ok(
       {
         title: "기출 위주로 과목별로 고르게",
@@ -59,10 +67,12 @@ export const schedules: Schedule[] = [
     certId: "bigdata-analysis-engineer",
     baseDate: CHECKED_DATE,
     applyUrl: ok("https://www.dataq.or.kr/", DATAQ),
-    writtenApply: pending({ start: "2027-03-08", end: "2027-03-12" }),
-    practicalApply: pending({ start: "2027-05-24", end: "2027-05-28" }),
-    writtenExamDate: pending("2027-04-10"),
-    writtenFee: pending(17800),
+    writtenApply: ok({ start: "2027-03-08", end: "2027-03-12" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-05-24", end: "2027-05-28" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok("2027-04-10", NOTICE, NOTICE_DATE),
+    practicalExamDate: ok("2027-06-26", NOTICE, NOTICE_DATE),
+    writtenFee: ok(17800, DATAQ_FEE, NOTICE_DATE),
+    practicalFee: ok(40800, DATAQ_FEE, NOTICE_DATE),
     writtenStudy: ok(
       {
         title: "통계 기초부터 차근차근",
@@ -86,6 +96,7 @@ export const schedules: Schedule[] = [
     applyUrl: ok("https://license.korcham.net/", KORCHAM),
     alwaysOpen: ok("시험장마다 열린 날짜를 골라 접수해요.", KORCHAM),
     writtenFee: ok(20500, KORCHAM),
+    practicalFee: ok(25000, KORCHAM, NOTICE_DATE),
     writtenStudy: ok(
       { title: "기출 문제 반복", desc: "컴퓨터 일반·스프레드시트·데이터베이스 기출을 3회 이상 반복해요." },
       EXAMPLE,
@@ -104,7 +115,7 @@ export const schedules: Schedule[] = [
     applyUrl: ok("https://www.dataq.or.kr/", DATAQ),
     writtenApply: pending({ start: "2027-02-01", end: "2027-02-05" }),
     writtenExamDate: pending("2027-03-13"),
-    writtenFee: pending(50000),
+    writtenFee: ok(50000, DATAQ_FEE, NOTICE_DATE),
     writtenStudy: ok(
       {
         title: "SQL 기본 및 활용부터",
@@ -121,7 +132,7 @@ export const schedules: Schedule[] = [
     applyUrl: ok("https://www.dataq.or.kr/", DATAQ),
     writtenApply: pending({ start: "2027-01-25", end: "2027-01-29" }),
     writtenExamDate: pending("2027-02-27"),
-    writtenFee: pending(50000),
+    writtenFee: ok(50000, DATAQ_FEE, NOTICE_DATE),
     writtenStudy: ok(
       {
         title: "데이터분석 과목에 시간 집중",
@@ -135,11 +146,11 @@ export const schedules: Schedule[] = [
     certId: "business-info-visualization",
     baseDate: CHECKED_DATE,
     applyUrl: ok("https://license.korcham.net/", KORCHAM),
-    // 접수 시작일은 자료를 찾지 못했다. 접수는 시험일 4일 전까지 (대한상공회의소)
-    writtenApply: undefined,
-    practicalApply: undefined,
-    writtenExamDate: pending("2027-01-23"),
+    // 상시검정이지만 시험일은 시행처가 따로 정한다. TODO(확인 필요): 2027년 첫 필기일(1월 23일로 알려짐)은 원문 대조 전이라 넣지 않았다
+    alwaysOpen: ok("시험일 4일 전까지 접수해요.", NOTICE, NOTICE_DATE),
+    alwaysOpenExam: ok("상공회의소가 정한 날짜에 봐요. 접수할 때 날짜를 확인해 주세요.", NOTICE, NOTICE_DATE),
     writtenFee: ok(22000, KORCHAM),
+    practicalFee: ok(45000, KORCHAM, NOTICE_DATE),
     writtenStudy: ok(
       { title: "경영 지표와 차트 고르는 기준", desc: "경영 지표 용어를 먼저 익히고, 상황에 맞는 차트를 고르는 기준을 정리해요." },
       GUIDE,
@@ -158,7 +169,9 @@ export const schedules: Schedule[] = [
     writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, HRDK_NOTICE),
     practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, HRDK_NOTICE),
     writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, HRDK_NOTICE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, NOTICE_DATE),
     writtenFee: ok(19400, QNET),
+    practicalFee: ok(33900, QNET, NOTICE_DATE),
     writtenStudy: ok(
       { title: "통계부터 먼저", desc: "통계분석과 활용을 먼저 시작하고, 조사방법과 자료처리는 핵심 개념을 정리해요." },
       GUIDE,
@@ -177,7 +190,9 @@ export const schedules: Schedule[] = [
     writtenApply: ok({ start: "2027-02-22", end: "2027-02-26" }, KIDP, "2026-12-27"),
     practicalApply: ok({ start: "2027-04-26", end: "2027-04-30" }, KIDP, "2026-12-27"),
     writtenExamDate: ok("2027-03-20", KIDP, "2026-12-27"),
+    practicalExamDate: ok("2027-06-05", NOTICE, NOTICE_DATE),
     writtenFee: ok(22000, KIDP, "2026-12-27"),
+    practicalFee: ok(35200, NOTICE, NOTICE_DATE),
     writtenStudy: ok(
       { title: "조사 방법과 디자인 과정부터", desc: "사용자 조사 방법과 서비스 디자인 과정의 용어를 먼저 정리하고, 과목별로 고르게 공부해요." },
       GUIDE,
@@ -213,6 +228,161 @@ export const schedules: Schedule[] = [
     ),
   },
   {
+    certId: "web-design-craftsman",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-01-05", end: "2027-01-08" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-02-02", end: "2027-02-05" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok({ start: "2027-01-19", end: "2027-01-23" }, NOTICE, NOTICE_DATE),
+    practicalExamDate: ok({ start: "2027-03-13", end: "2027-03-31" }, NOTICE, NOTICE_DATE),
+    writtenFee: ok(14500, QNET, NOTICE_DATE),
+    practicalFee: ok(20100, QNET, NOTICE_DATE),
+    writtenStudy: pending({ title: "웹 기본 용어부터", desc: "웹페이지 구현과 제작 두 과목의 HTML, CSS 기본 용어를 먼저 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "공개문제를 시간 재며 만들기", desc: "Q-Net 공개문제로 웹페이지 하나를 처음부터 끝까지 만들어 봐요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "computer-graphics-craftsman",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-01-05", end: "2027-01-08" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-02-02", end: "2027-02-05" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok({ start: "2027-01-19", end: "2027-01-23" }, NOTICE, NOTICE_DATE),
+    practicalExamDate: ok({ start: "2027-03-13", end: "2027-03-31" }, NOTICE, NOTICE_DATE),
+    writtenFee: ok(14500, QNET, NOTICE_DATE),
+    practicalFee: ok(23700, QNET, NOTICE_DATE),
+    writtenStudy: pending({ title: "디자인 이론과 색 정리", desc: "시각디자인 기본 이론과 색, 컴퓨터그래픽 용어를 묶어서 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "공개문제 따라 만들기", desc: "Q-Net 공개문제를 보고 같은 결과물을 시간 안에 만드는 연습을 해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "programming-craftsman",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-01-05", end: "2027-01-08" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-02-02", end: "2027-02-05" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok({ start: "2027-01-19", end: "2027-01-23" }, NOTICE, NOTICE_DATE),
+    practicalExamDate: ok({ start: "2027-03-13", end: "2027-03-31" }, NOTICE, NOTICE_DATE),
+    writtenFee: ok(14500, QNET, NOTICE_DATE),
+    practicalFee: ok(17200, QNET, NOTICE_DATE),
+    writtenStudy: pending({ title: "프로그래밍 언어 기본부터", desc: "변수, 조건문, 반복문의 실행 결과를 손으로 따라가며 읽어요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "짧은 코드 직접 써 보기", desc: "기초 문법으로 짧은 프로그램을 짜고 결과를 확인하는 연습을 해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "info-processing-industrial-engineer",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, NOTICE_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, NOTICE_DATE),
+    writtenFee: ok(19400, QNET, NOTICE_DATE),
+    practicalFee: ok(20800, QNET, NOTICE_DATE),
+    writtenStudy: pending({ title: "세 과목 고르게", desc: "정보시스템, 프로그래밍 언어, 데이터베이스 중 약한 과목을 먼저 보완해 과락을 막아요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "답을 직접 써 보기", desc: "코드 결과와 SQL, 용어를 보지 않고 직접 써 보는 연습을 해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "visual-design-engineer",
+    baseDate: NOTICE_DATE,
+    // 2027년에는 정기 기사 제2회에만 시행한다
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-04-12", end: "2027-04-15" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-06-15", end: "2027-06-18" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok({ start: "2027-05-07", end: "2027-05-26" }, NOTICE, NOTICE_DATE),
+    practicalExamDate: ok({ start: "2027-07-10", end: "2027-07-28" }, NOTICE, NOTICE_DATE),
+    writtenFee: ok(19400, QNET, NOTICE_DATE),
+    practicalFee: ok(29900, QNET, NOTICE_DATE),
+    writtenStudy: pending({ title: "기획부터 관리까지 흐름으로", desc: "시각디자인 기획, 전략, 제작, 관리 네 과목을 실제 작업 순서로 이어서 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "긴 작업 시간에 익숙해지기", desc: "실기가 6시간 정도라, 아이디어 정리부터 완성까지 시간을 나누는 연습을 해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "visual-design-industrial-engineer",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, NOTICE_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, NOTICE_DATE),
+    writtenFee: ok(19400, QNET, NOTICE_DATE),
+    practicalFee: ok(30400, QNET, NOTICE_DATE),
+    writtenStudy: pending({ title: "조사, 기획, 제작 순서로", desc: "시각디자인 조사·분석, 기획 구상, 제작 세 과목을 작업 순서로 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "시간 나눠 완성하기", desc: "실기가 5시간 30분 정도라, 단계마다 쓸 시간을 정해 두고 연습해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "colorist-engineer",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, NOTICE_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, NOTICE_DATE),
+    writtenFee: ok(19400, QNET, NOTICE_DATE),
+    practicalFee: ok(34000, QNET, NOTICE_DATE),
+    writtenStudy: pending({ title: "색채 용어부터", desc: "색채디자인 계획과 전략에 나오는 용어를 먼저 익히고, 조색과 색채관리를 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "조색 연습을 꾸준히", desc: "색을 보고 섞는 연습을 매일 조금씩 해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "multimedia-content-expert",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, NOTICE_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, NOTICE_DATE),
+    writtenFee: ok(19400, QNET, NOTICE_DATE),
+    practicalFee: ok(26300, QNET, NOTICE_DATE),
+    writtenStudy: pending({ title: "네 과목 핵심 용어 정리", desc: "멀티미디어 개론, 기획·디자인, 저작, 제작 기술의 용어를 과목별로 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "결과물 하나를 끝까지 만들기", desc: "4시간 안에 콘텐츠 하나를 완성하는 연습을 해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "elearning-manager",
+    baseDate: NOTICE_DATE,
+    // 2027년에는 정기 기사 제2회에만 시행한다
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-04-12", end: "2027-04-15" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-06-15", end: "2027-06-18" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok({ start: "2027-05-07", end: "2027-05-26" }, NOTICE, NOTICE_DATE),
+    practicalExamDate: ok({ start: "2027-07-10", end: "2027-07-28" }, NOTICE, NOTICE_DATE),
+    writtenFee: ok(19400, QNET, NOTICE_DATE),
+    practicalFee: ok(20800, QNET, NOTICE_DATE),
+    writtenStudy: pending({ title: "운영 순서대로 이해하기", desc: "이러닝 운영 계획, 활동 지원, 운영 관리를 강의 하나를 여는 순서로 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "상황별로 답 써 보기", desc: "운영 중에 생기는 상황을 정하고 대응 방법을 짧게 써 봐요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "game-planning-expert",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://www.kgq.or.kr/", KGQ, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-03-31", end: "2027-04-09" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-07-28", end: "2027-08-06" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok("2027-05-29", NOTICE, NOTICE_DATE),
+    practicalExamDate: ok("2027-09-11", NOTICE, NOTICE_DATE),
+    writtenFee: ok(18800, KGQ, NOTICE_DATE),
+    practicalFee: ok(24600, KGQ, NOTICE_DATE),
+    writtenStudy: pending({ title: "시행처 기출로 범위 잡기", desc: "시행처가 공개한 기출문제를 먼저 보고 자주 나오는 개념을 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "기획서 직접 써 보기", desc: "좋아하는 게임 하나를 골라 규칙과 화면을 기획서로 정리해 봐요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "ecommerce-manager-level-2",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://license.korcham.net/", KORCHAM, NOTICE_DATE),
+    writtenApply: ok({ start: "2027-05-20", end: "2027-05-26" }, NOTICE, NOTICE_DATE),
+    practicalApply: ok({ start: "2027-09-30", end: "2027-10-06" }, NOTICE, NOTICE_DATE),
+    writtenExamDate: ok("2027-06-12", NOTICE, NOTICE_DATE),
+    practicalExamDate: ok("2027-10-23", NOTICE, NOTICE_DATE),
+    writtenFee: ok(22000, KORCHAM, NOTICE_DATE),
+    practicalFee: ok(38000, KORCHAM, NOTICE_DATE),
+    writtenStudy: pending({ title: "기획과 운영부터", desc: "전자상거래 기획과 운영을 먼저 보고, 시스템과 법규는 용어 위주로 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "손으로 답 써 보기", desc: "2027년부터 실기가 필답형이라, 핵심 개념을 짧게 쓰는 연습을 해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "computer-specialist-level-2",
+    baseDate: NOTICE_DATE,
+    applyUrl: ok("https://license.korcham.net/", KORCHAM, NOTICE_DATE),
+    alwaysOpen: ok("시험장마다 열린 날짜를 골라 접수해요.", KORCHAM, NOTICE_DATE),
+    writtenFee: ok(20500, KORCHAM, NOTICE_DATE),
+    practicalFee: ok(25000, KORCHAM, NOTICE_DATE),
+    writtenStudy: pending({ title: "두 과목만 집중", desc: "컴퓨터 일반과 스프레드시트 두 과목의 기출을 반복해요." }, GUIDE_DRAFT, NOTICE_DATE),
+    practicalStudy: pending({ title: "엑셀 함수 손에 익히기", desc: "자주 나오는 함수와 차트 작업을 40분에 맞춰 연습해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
     certId: "info-management-pe",
     baseDate: EXAMPLE_DATE,
     applyUrl: pending("https://www.q-net.or.kr/", EXAMPLE, EXAMPLE_DATE),
@@ -240,7 +410,7 @@ export function getSchedule(certId: CertId): Schedule | undefined {
 /** 이 시험에 있어야 하는 칸만 모은다. 실기 없는 시험의 실기 칸, 상시시험의 날짜 칸은 뺀다 */
 export function scheduleFields(s: Schedule): (Sourced<unknown> | undefined)[] {
   const dates = s.alwaysOpen
-    ? [s.alwaysOpen]
+    ? [s.alwaysOpen, ...(s.alwaysOpenExam ? [s.alwaysOpenExam] : [])]
     : [s.writtenApply, s.writtenExamDate, ...(s.writtenOnly ? [] : [s.practicalApply])];
   const practicalExtras = [s.practicalExamDate, s.practicalFee].filter((f) => f !== undefined);
   return [s.applyUrl, ...dates, ...practicalExtras, s.writtenFee, s.writtenStudy, ...(s.writtenOnly ? [] : [s.practicalStudy])];

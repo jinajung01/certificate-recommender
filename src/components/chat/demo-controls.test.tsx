@@ -85,7 +85,7 @@ describe("[예시 데이터 채우기] (DEMO-01)", () => {
 
   it.each([
     [0, 3],
-    [1, 1],
+    [1, 2],
     [2, 0],
   ])("시나리오 %i을 채워 보내면 추천 %i개 결과로 이동한다", async (index, count) => {
     render(<ChatScreen demo />);
