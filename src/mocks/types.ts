@@ -73,7 +73,7 @@ export type Cert = {
   nextExam?: { round: string; apply: Period; examDate: string };
 };
 
-/** D3 우대 공고 예시 (P-06) */
+/** D3 우대 공고 (P-06). 2026-12-28부터 실제 공고만 넣는다 */
 export type Posting = {
   id: string;
   certId: CertId;
@@ -82,6 +82,10 @@ export type Posting = {
   career: string;
   /** 마감일 YYYY-MM-DD */
   deadline: string;
+  /** 마감 시각 HH:MM (한국 시간). 없으면 그날 끝까지 */
+  deadlineTime?: string;
+  /** 이 공고에서 자격증이 어떻게 쓰이는지. 공고문에 적힌 내용만 쓴다 */
+  benefit?: string;
   url: string;
   /** 출처가 없는 공고는 화면에서 숨긴다 (P-06) */
   source: string;

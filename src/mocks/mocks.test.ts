@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as aiMocks from "./aiResponses";
 import { certs } from "./certs";
-import { postings } from "./postings";
+import { POSTINGS_CHECKED_ON, postings } from "./postings";
 import { scheduleFields, schedules } from "./schedules";
 import { CERT_IDS } from "./types";
 
@@ -66,12 +66,21 @@ describe("공고·일정 Mock", () => {
     expect(schedules.every((s) => ids.has(s.certId))).toBe(true);
   });
 
-  it("공고 개수로 D3 상태를 재현한다: 4개 / 1개(D3P) / 0개(D3N) / 출처 없는 공고", () => {
-    const count = (id: string) => postings.filter((p) => p.certId === id && p.source).length;
-    expect(count("info-processing-engineer")).toBe(4);
-    expect(count("computer-specialist-level-1")).toBe(1);
+  it("공고는 개별 공고 원문으로 이어지고, 출처·마감·자격증 활용 내용이 모두 있다 (P-06)", () => {
+    for (const p of postings) {
+      expect(p.url).toMatch(/^https:\/\/job\.alio\.go\.kr\/recruitview\.do\?idx=\d+$/);
+      expect(p.source).not.toBe("");
+      expect(p.benefit).toBeTruthy();
+      expect(p.deadline > POSTINGS_CHECKED_ON).toBe(true);
+    }
+    expect(new Set(postings.map((p) => p.id)).size).toBe(postings.length);
+  });
+
+  it("공고 개수로 D3 상태를 재현한다: 2개 이상(D3) / 1개(D3P) / 0개(D3N)", () => {
+    const count = (id: string) => postings.filter((p) => p.certId === id).length;
+    expect(count("info-processing-engineer")).toBeGreaterThanOrEqual(2);
+    expect(count("adsp")).toBe(1);
     expect(count("info-management-pe")).toBe(0);
-    expect(postings.some((p) => !p.source)).toBe(true);
   });
 
   it("일정 승인 여부로 D4 / D4P / D4N을 재현한다", () => {

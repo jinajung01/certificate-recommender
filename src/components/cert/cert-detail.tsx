@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { appButtonClass } from "@/components/button-styles";
 import { ExternalLinkDialog } from "@/components/external-link-dialog";
 import { ReportNotHelpful } from "./report-not-helpful";
@@ -7,7 +9,15 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { selectPostings } from "@/lib/postings";
 import { cn } from "@/lib/utils";
+import { POSTINGS_CHECKED_ON } from "@/mocks/postings";
 import type { Cert, Posting } from "@/mocks/types";
+
+const MINUTE = 60_000;
+const subscribeMinute = (onChange: () => void) => {
+  const timer = setInterval(onChange, MINUTE);
+  return () => clearInterval(timer);
+};
+const currentMinute = () => Math.floor(Date.now() / MINUTE);
 
 /**
  * D3 · 자격증 상세 (D3 / D3P / D3N). Day 10 D3 노출 문구를 따른다.
@@ -15,7 +25,9 @@ import type { Cert, Posting } from "@/mocks/types";
  * 정책: P-06 우대 공고 노출 (출처 있는 공고만, 외부 이동 안내, 적으면 "근거 부족")
  */
 export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Posting[]; back: ReactNode }) {
-  const { visible, state } = selectPostings(postings);
+  // 페이지는 배포할 때 미리 그려지므로, 마감 여부는 브라우저 시각으로 계산한다
+  const minute = useSyncExternalStore(subscribeMinute, currentMinute, () => undefined);
+  const { visible, state } = selectPostings(postings, minute === undefined ? undefined : new Date(minute * MINUTE));
 
   return (
     <div className="flex flex-1 flex-col" data-screen={state}>
@@ -23,7 +35,7 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
 
       <h1 className="sr-only">{cert.name}</h1>
       <p className="mt-2 rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
-        {cert.name} 요약과 이 자격증을 우대하는 공고 예시예요.
+        {cert.name} 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.
       </p>
 
       {/* PC: 왼쪽 요약·일정, 오른쪽 공고·하단 버튼. 휴대폰에서는 contents라 묶음이 없는 것과 같다 (desktop-web) */}
@@ -97,9 +109,13 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
           <ul className="mt-2 flex flex-col">
             {visible.map((p) => (
               <li key={p.id} className="flex items-center gap-2 border-t border-border py-2 first:border-t-0">
-                <p className="flex-1 text-[15px] leading-relaxed text-foreground">
-                  {p.job} · {p.company} · {p.career} · 마감 {p.deadline}
-                </p>
+                <div className="flex-1 text-[15px] leading-relaxed">
+                  <p className="text-foreground">
+                    {p.job} · {p.company} · {p.career} · 마감 {formatDate(p.deadline)}
+                    {p.deadlineTime ? ` ${p.deadlineTime}` : ""}
+                  </p>
+                  {p.benefit ? <p className="text-sm text-muted-foreground">{p.benefit}</p> : null}
+                </div>
                 <ExternalLinkDialog href={p.url} aria-label={`${p.company} ${p.job} 공고 원문 보기`}>
                   공고 ↗
                 </ExternalLinkDialog>
@@ -109,11 +125,13 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         ) : (
           // TODO(확인 필요): D3N 안내 문구 미정 (Day 10에 D3N 화면 없음). 정해지기 전 임시 문구
           <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-            아직 이 자격증을 우대하는 공고 예시를 찾지 못했어요.
+            지금 접수 중인 공고 가운데 이 자격증을 우대하는 곳을 아직 찾지 못했어요.
           </p>
         )}
         {visible.length > 0 ? (
-          <p className="mt-2 text-xs text-muted-foreground">출처 {visible[0].source}</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            확인일 {formatDate(POSTINGS_CHECKED_ON)} · 출처 {visible[0].source}. 지원하기 전에 공고 원문을 확인해 주세요.
+          </p>
         ) : null}
       </section>
 

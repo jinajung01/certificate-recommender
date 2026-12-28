@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getCert } from "@/mocks/certs";
 import { getPostings } from "@/mocks/postings";
 import type { CertId } from "@/mocks/types";
@@ -16,6 +16,10 @@ function renderD3(id: CertId) {
   return render(<CertDetail cert={cert} postings={getPostings(id)} back={<BackLinkView href="/recommendations" />} />);
 }
 
+// 공고는 마감되면 사라지므로 확인일로 시각을 고정한다
+beforeEach(() => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-28T12:00:00+09:00"));
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("D3 자격증 상세", () => {
@@ -23,7 +27,7 @@ describe("D3 자격증 상세", () => {
     const start = performance.now();
     renderD3("info-processing-engineer");
     expect(performance.now() - start).toBeLessThan(3000);
-    expect(screen.getByText("정보처리기사 요약과 이 자격증을 우대하는 공고 예시예요.")).toBeInTheDocument();
+    expect(screen.getByText("정보처리기사 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.")).toBeInTheDocument();
     const card = screen.getByRole("region", { name: "정보처리기사 요약" });
     expect(within(card).getByText("국가기술자격 · 기사")).toBeInTheDocument();
     for (const label of ["시행:", "응시자격:", "시험:", "합격:", "직무:"]) {
@@ -37,13 +41,26 @@ describe("D3 자격증 상세", () => {
     );
   });
 
-  it("공고는 최대 3개, 직무·회사·경력·마감과 함께 보이고 근거 부족은 없다", () => {
-    renderD3("info-processing-engineer");
+  it("공고는 최대 3개, 직무·회사·경력·마감·자격증 활용·확인일과 함께 보이고 근거 부족은 없다", () => {
+    renderD3("computer-specialist-level-1");
     const list = screen.getByRole("region", { name: "이 자격증을 우대하는 공고" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(list).getByText("백엔드 개발자 · 가람소프트 · 신입 · 마감 2027-02-28")).toBeInTheDocument();
-    expect(within(list).queryByText("SI 개발자", { exact: false })).not.toBeInTheDocument();
+    expect(
+      within(list).getByText("사무행정 (육아휴직 대체 계약직) · 울산항만공사 · 신입 · 마감 2027.01.06 12:00"),
+    ).toBeInTheDocument();
+    expect(within(list).getByText(/30점 중 8점/)).toBeInTheDocument();
+    expect(within(list).getByText(/확인일 2026\.12\.28 · 출처 잡알리오/)).toBeInTheDocument();
     expect(screen.queryByTestId("evidence-low")).not.toBeInTheDocument();
+  });
+
+  it("마감이 지난 공고는 사라지고, 모두 지나면 빈 안내가 보인다", () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-06T10:01:00+09:00"));
+    renderD3("info-processing-engineer");
+    expect(screen.getByText(/부산대학교병원/)).toBeInTheDocument();
+    expect(screen.queryByText(/한국남동발전/)).not.toBeInTheDocument();
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-08T00:00:00+09:00"));
+    renderD3("adsp");
+    expect(screen.getByText(/아직 찾지 못했어요/)).toBeInTheDocument();
   });
 
   it("[공고 ↗] → 외부 이동 안내 → 이동하기면 새 창, 닫기면 D3에 남는다", async () => {
@@ -57,24 +74,18 @@ describe("D3 자격증 상세", () => {
     expect(open).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(open).not.toHaveBeenCalled();
-    expect(screen.getByText("정보처리기사 요약과 이 자격증을 우대하는 공고 예시예요.")).toBeInTheDocument();
+    expect(screen.getByText("정보처리기사 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.")).toBeInTheDocument();
 
     fireEvent.click(first);
     fireEvent.click(await screen.findByRole("button", { name: "이동하기" }));
-    expect(open).toHaveBeenCalledWith("https://www.work24.go.kr/", "_blank", "noopener,noreferrer");
+    expect(open).toHaveBeenCalledWith("https://job.alio.go.kr/recruitview.do?idx=308334", "_blank", "noopener,noreferrer");
   });
 
   it("D3P: 공고 1개면 1개와 근거 부족 (P-06)", () => {
-    const { container } = renderD3("computer-specialist-level-1");
+    const { container } = renderD3("adsp");
     expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D3P");
     expect(screen.getAllByRole("button", { name: /공고 원문 보기/ })).toHaveLength(1);
     expect(screen.getByTestId("evidence-low")).toHaveTextContent("근거 부족");
-  });
-
-  it("출처 없는 공고는 숨긴다", () => {
-    renderD3("info-security-engineer");
-    expect(screen.queryByText(/자람정보/)).not.toBeInTheDocument();
-    expect(screen.getByTestId("evidence-low")).toBeInTheDocument();
   });
 
   it("D3N: 공고 0개면 요약 카드·버튼·근거 부족이 보이고 빈 목록이 없다", () => {

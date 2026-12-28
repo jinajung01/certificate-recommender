@@ -1,25 +1,117 @@
 import type { CertId, Posting } from "./types";
 
 /**
- * 자격증별 우대 공고 예시 (P-06). 회사 이름은 지어낸 예시이고, 링크는 공공 채용 사이트 첫 화면이다.
- * 개수로 D3 상태를 재현한다: 정보처리기사 4개(최대 개수 확인) / 빅데이터분석기사 2개 /
- * 컴퓨터활용능력 1급 1개(D3P) / 정보관리기술사 0개(D3N) / 정보보안기사 1개 + 출처 없는 공고 1개(숨김 확인).
- * TODO(확인 필요): Figma 프로토타입 값과 대조. 마감 지난 공고 처리는 미정이라 넣지 않았다 (P-06)
+ * 자격증별 채용 공고 (P-06). 2026-12-28부터 지어낸 예시 대신 실제 공고만 넣는다.
+ * - 출처: 공공기관 채용정보시스템 잡알리오(job.alio.go.kr)의 공고 페이지와 첨부 공고문
+ * - 자격증 이름이 공고나 공고문에 적힌 것만 넣고, 어떻게 쓰이는지를 benefit에 적는다
+ * - 민간 채용 사이트(사람인·원티드)는 약관이 정보를 제3자에게 제공하는 것을 막아 쓰지 않는다
+ * - 마감이 지난 공고는 화면에서 자동으로 사라진다 (src/lib/postings.ts)
+ * 공고를 못 찾은 자격증은 비워 둔다. 비슷한 공고로 채우지 않는다
  */
-const WORK24 = "https://www.work24.go.kr/";
-const SOURCE = "고용24 채용정보 (예시 데이터)";
+export const POSTINGS_CHECKED_ON = "2026-12-28";
+const SOURCE = "잡알리오(공공기관 채용정보시스템)";
 
-export const postings: Posting[] = [
-  { id: "p-ip-1", certId: "info-processing-engineer", job: "백엔드 개발자", company: "가람소프트", career: "신입", deadline: "2027-02-28", url: WORK24, source: SOURCE },
-  { id: "p-ip-2", certId: "info-processing-engineer", job: "웹 개발자", company: "누리시스템", career: "신입·경력 1년", deadline: "2027-03-15", url: WORK24, source: SOURCE },
-  { id: "p-ip-3", certId: "info-processing-engineer", job: "데이터 엔지니어", company: "다온데이터", career: "경력 2년 이상", deadline: "2027-03-31", url: WORK24, source: SOURCE },
-  { id: "p-ip-4", certId: "info-processing-engineer", job: "SI 개발자", company: "라온아이티", career: "신입", deadline: "2027-04-10", url: WORK24, source: SOURCE },
-  { id: "p-bd-1", certId: "bigdata-analysis-engineer", job: "데이터 분석가", company: "마루애널리틱스", career: "신입", deadline: "2027-02-20", url: WORK24, source: SOURCE },
-  { id: "p-bd-2", certId: "bigdata-analysis-engineer", job: "데이터 사이언티스트", company: "바다랩", career: "경력 1년 이상", deadline: "2027-03-20", url: WORK24, source: SOURCE },
-  { id: "p-cs-1", certId: "computer-specialist-level-1", job: "사무 행정", company: "새봄물류", career: "신입", deadline: "2027-02-14", url: WORK24, source: SOURCE },
-  { id: "p-is-1", certId: "info-security-engineer", job: "보안 관제", company: "아라시큐리티", career: "신입", deadline: "2027-03-05", url: WORK24, source: SOURCE },
-  { id: "p-is-2", certId: "info-security-engineer", job: "정보보호 담당자", company: "자람정보", career: "경력 3년 이상", deadline: "2027-03-25", url: WORK24, source: "" },
+type Notice = Omit<Posting, "id" | "certId" | "benefit"> & { key: string; certs: [CertId, string][] };
+
+const alio = (idx: number) => `https://job.alio.go.kr/recruitview.do?idx=${idx}`;
+
+/** 공고 하나가 여러 자격증에 걸리므로 공고별로 적고 아래에서 자격증별로 편다. 위에 있는 공고가 먼저 보인다 */
+const notices: Notice[] = [
+  {
+    key: "pnuh-it-intern",
+    job: "전산지원 체험형 청년인턴",
+    company: "부산대학교병원",
+    career: "신입",
+    deadline: "2027-01-07",
+    deadlineTime: "10:00",
+    url: alio(308334),
+    source: SOURCE,
+    certs: [["info-processing-engineer", "지원하려면 꼭 있어야 해요"]],
+  },
+  {
+    // 서류 자격증 표: 같은 표의 일반 기준. 사회조사분석사 2급의 점수 칸은 원문 표에서 확정하지 못해 점수를 적지 않는다
+    key: "grac-monitoring",
+    job: "게임물 모니터링·확률형 아이템 조사 기간제",
+    company: "게임물관리위원회",
+    career: "신입·경력",
+    deadline: "2027-01-04",
+    deadlineTime: "15:00",
+    url: alio(308233),
+    source: SOURCE,
+    certs: [
+      ["social-survey-analyst-level-2", "서류 전형에서 자격증 점수로 인정해요"],
+      ["computer-specialist-level-1", "서류 전형에서 자격증 점수로 인정해요"],
+      ["computer-specialist-level-2", "서류 전형에서 자격증 점수로 인정해요"],
+    ],
+  },
+  {
+    key: "upa-office",
+    job: "사무행정 (육아휴직 대체 계약직)",
+    company: "울산항만공사",
+    career: "신입",
+    deadline: "2027-01-06",
+    deadlineTime: "12:00",
+    url: alio(308341),
+    source: SOURCE,
+    certs: [
+      ["computer-specialist-level-1", "서류 자격증 점수 30점 중 8점, 12월 30일 접수 시작"],
+      ["computer-specialist-level-2", "서류 자격증 점수 30점 중 5점, 12월 30일 접수 시작"],
+    ],
+  },
+  {
+    key: "komount-staff",
+    job: "2027년 기간제 직원",
+    company: "한국등산·트레킹지원센터",
+    career: "신입·경력",
+    deadline: "2027-01-07",
+    deadlineTime: "16:00",
+    url: alio(308312),
+    source: SOURCE,
+    certs: [
+      ["itq", "한글·엑셀·파워포인트 자격을 우대해요"],
+      ["computer-specialist-level-2", "자격증을 가진 사람을 우대해요"],
+      ["computer-specialist-level-1", "자격증을 가진 사람을 우대해요"],
+    ],
+  },
+  {
+    // 공고문 붙임4. 공통(IT·국어)은 5점, ICT 직무 자격증은 10점 또는 8점. ICT 지원자는 공통 IT 가점에서 빠진다
+    key: "koen-ict",
+    job: "2027년 신입사원 (ICT)",
+    company: "한국남동발전",
+    career: "신입",
+    deadline: "2027-01-06",
+    deadlineTime: "10:00",
+    url: alio(308291),
+    source: SOURCE,
+    certs: [
+      ["bigdata-analysis-engineer", "서류 가점 10점, 12월 29일 접수 시작"],
+      ["adp", "서류 가점 10점, 12월 29일 접수 시작"],
+      ["info-security-engineer", "서류 가점 10점, 12월 29일 접수 시작"],
+      ["adsp", "서류 가점 8점, 12월 29일 접수 시작"],
+      ["aice-associate", "서류 가점 8점, 12월 29일 접수 시작"],
+      ["info-processing-engineer", "서류 가점 8점, 12월 29일 접수 시작"],
+    ],
+  },
+  {
+    key: "koen-general",
+    job: "2027년 신입사원 (사무·기술)",
+    company: "한국남동발전",
+    career: "신입",
+    deadline: "2027-01-06",
+    deadlineTime: "10:00",
+    url: alio(308291),
+    source: SOURCE,
+    certs: [
+      ["info-processing-industrial-engineer", "서류 가점 5점 (ICT 직군 제외), 12월 29일 접수 시작"],
+      ["computer-specialist-level-1", "서류 가점 5점 (ICT 직군 제외), 12월 29일 접수 시작"],
+      ["kbs-korean", "3+급 이상이면 서류 가점 5점, 12월 29일 접수 시작"],
+    ],
+  },
 ];
+
+export const postings: Posting[] = notices.flatMap(({ key, certs, ...notice }) =>
+  certs.map(([certId, benefit]) => ({ ...notice, id: `${key}-${certId}`, certId, benefit })),
+);
 
 export function getPostings(certId: CertId): Posting[] {
   return postings.filter((p) => p.certId === certId);
