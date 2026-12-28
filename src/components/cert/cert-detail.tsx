@@ -35,7 +35,7 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
 
       <h1 className="sr-only">{cert.name}</h1>
       <p className="mt-2 rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
-        {cert.name} 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.
+        {state === "D3N" ? `${cert.name} 요약이에요.` : `${cert.name} 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.`}
       </p>
 
       {/* PC: 왼쪽 요약·일정, 오른쪽 공고·하단 버튼. 휴대폰에서는 contents라 묶음이 없는 것과 같다 (desktop-web) */}
