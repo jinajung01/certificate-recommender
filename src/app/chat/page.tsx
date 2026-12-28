@@ -1,6 +1,6 @@
 import { ChatScreen } from "@/components/chat/chat-screen";
 
-/** D1 · AI 챗봇 (chatbot-recommendation). 시연 버튼·토글은 이 화면에만 둔다 (demo-controls, CLAUDE.md 4) */
+/** D1 · AI 챗봇 (chatbot-recommendation). 사용자 테스트를 위해 시연 버튼·토글은 숨긴다. 다시 보이려면 demo를 켠다 (CLAUDE.md 4) */
 export default function ChatPage() {
-  return <ChatScreen demo />;
+  return <ChatScreen />;
 }

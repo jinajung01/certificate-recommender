@@ -7,6 +7,7 @@ import { demoScenarios, scenarioToText } from "@/mocks/demo";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
+import ChatPage from "@/app/chat/page";
 import { ChatScreen } from "./chat-screen";
 
 const input = () => screen.getByLabelText("전공과 목표 직무 입력") as HTMLInputElement;
@@ -43,6 +44,12 @@ describe("시연 기능 위치", () => {
 
   it("demo 없이 그리면 보이지 않는다", () => {
     render(<ChatScreen />);
+    expect(screen.queryByTestId("demo-controls")).toBeNull();
+  });
+
+  it("배포되는 D1 화면에는 보이지 않는다 (2026-12-28 소프트 런칭 변경)", () => {
+    render(<ChatPage />);
+    expect(input()).toBeInTheDocument();
     expect(screen.queryByTestId("demo-controls")).toBeNull();
   });
 });
