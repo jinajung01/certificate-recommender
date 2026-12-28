@@ -64,7 +64,7 @@ function NoResult() {
       <p className="rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
         아직 추천 결과가 없어요. AI 챗봇에 전공과 목표 직무를 알려 주시면 골라 드려요.
       </p>
-      <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary)}>
+      <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary, "lg:w-auto lg:self-start lg:px-8")}>
         전공·직무로 자격증 추천받기
       </Link>
     </section>
@@ -78,15 +78,19 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
   const hasExcluded = response.excluded.length > 0;
 
   return (
-    <section className="flex flex-col gap-4" data-screen={screen}>
+    // PC: 왼쪽에 추천 결과, 오른쪽에 내 조건과 버튼. 읽는 순서(DOM)는 휴대폰과 같다 (desktop-web)
+    <section
+      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6"
+      data-screen={screen}
+    >
       {n > 0 ? (
-        <p className="rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
+        <p className="rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground lg:col-span-2">
           지금 응시할 수 있는 자격증 {n}개를 골랐어요.
           {hasExcluded ? " 제외된 자격증은 아래에서 이유와 함께 볼 수 있어요." : null}
         </p>
       ) : (
         // TODO(확인 필요): Day 10에 D2N 문구 없음. 정해지기 전 임시 문구
-        <p className="rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
+        <p className="rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground lg:col-span-2">
           지금 조건으로는 응시할 수 있는 자격증이 없어요.{" "}
           {hasExcluded ? "아래에서 제외된 이유를 확인하고, " : null}조건을 바꿔 다시 추천받아 보세요.
         </p>
@@ -94,7 +98,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
 
       <ConditionSummary conditions={conditions} />
 
-      <div className="rounded-2xl border border-border bg-card p-4">
+      <div className="rounded-2xl border border-border bg-card p-4 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:p-6">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-bold text-foreground">추천 결과</h1>
           <StatusBadge recommendations={recommendations} />
@@ -145,6 +149,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
         ) : null}
       </div>
 
+      <div className="flex flex-col gap-4 lg:col-start-2">
       <CopyResultButton text={resultToText(recommendations, response.excluded)} />
 
       {n === 0 ? (
@@ -153,6 +158,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
           조건 바꿔 다시 추천받기
         </Link>
       ) : null}
+      </div>
     </section>
   );
 }

@@ -93,8 +93,10 @@ export function MaterialsDetail({ cert, selection }: { cert: Cert; selection: Ma
       {state === "D5N" ? (
         <p className="text-[15px] leading-relaxed text-muted-foreground">{EMPTY_TEXT}</p>
       ) : null}
+      <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
       {books.length > 0 ? <MaterialList title="교재" items={books} /> : null}
       {courses.length > 0 ? <MaterialList title="강의" items={courses} /> : null}
+      </div>
     </div>
   );
 }

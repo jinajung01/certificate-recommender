@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { TopTabs } from "@/components/top-tabs";
+import { AppHeader } from "@/components/app-header";
 import { SERVICE_NAME, SERVICE_NAME_EN, SERVICE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
 
@@ -40,10 +40,12 @@ gtag('js', new Date());`,
         />
       </head>
       <body className="min-h-full bg-background text-foreground">
-        {/* 모바일 퍼스트: 최대 너비 440px, 가운데 정렬 (app-shell) */}
-        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-background">
-          <TopTabs />
-          <main className="flex flex-1 flex-col px-5 pt-6 pb-8">{children}</main>
+        {/* 모바일 퍼스트: 휴대폰 440px, 태블릿 640px, PC(1024px부터) 1040px. 가운데 정렬 (desktop-web) */}
+        <div className="flex min-h-dvh w-full flex-col">
+          <AppHeader />
+          <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col px-5 pt-6 pb-8 md:max-w-[640px] lg:max-w-[1040px] lg:px-8 lg:pt-10 lg:pb-12">
+            {children}
+          </main>
         </div>
       </body>
     </html>

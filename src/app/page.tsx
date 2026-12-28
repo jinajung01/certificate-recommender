@@ -16,9 +16,9 @@ const DECIDED_CERT_ID = "info-processing-engineer";
 
 export default function HomePage() {
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16 lg:pt-16">
       {/* 서비스명 (2026-12-14 사용자 결정). Day 10 D0에 없던 요소. 로고는 아직 없음 */}
-      <div className="mb-1 flex items-center justify-between gap-3">
+      <div className="mb-1 flex items-center justify-between gap-3 lg:hidden">
         <p className="text-sm font-bold text-foreground" data-testid="service-name">
           {SERVICE_NAME} <span className="ml-1 text-xs font-medium tracking-wide text-muted-foreground">{SERVICE_NAME_EN}</span>
         </p>
@@ -30,11 +30,12 @@ export default function HomePage() {
           서비스 소개 보기
         </a>
       </div>
-      <h1 className="text-2xl leading-snug font-bold text-foreground">
+      <div className="flex flex-col">
+      <h1 className="text-2xl leading-snug font-bold text-foreground lg:max-w-[11.5em] lg:text-4xl lg:break-keep lg:leading-snug">
         내 조건으로 딸 수 있는 자격증 찾기
       </h1>
 
-      <p className="mt-5 rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
+      <p className="mt-5 rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground lg:p-5 lg:text-base lg:leading-relaxed">
         안녕하세요! 전공과 목표 직무만 알려 주세요. 지금 응시할 수 있는 자격증을 골라 드리고,
         일정·응시료·공부법까지 함께 안내해 드려요.
       </p>
@@ -42,8 +43,11 @@ export default function HomePage() {
       <p className="mt-3 self-start rounded-full border border-border bg-card px-3 py-1 text-sm text-muted-foreground">
         국가기술자격과 국가공인 민간자격을 다뤄요
       </p>
+      </div>
 
-      <div className="mt-8 flex flex-col gap-3">
+      {/* PC에서는 오른쪽 카드. 휴대폰에서는 채팅칸이 화면 아래에 붙도록 남은 높이를 채운다 */}
+      <div className="flex flex-1 flex-col lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-6">
+      <div className="mt-8 flex flex-col gap-3 lg:mt-0">
         <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary)}>
           전공·직무로 자격증 추천받기
         </Link>
@@ -57,6 +61,7 @@ export default function HomePage() {
 
       {/* 하단 채팅칸: 자격증 이름으로 바로 묻기 (US-03, KAN-6, cert-direct-ask) */}
       <DirectAsk />
+      </div>
     </div>
   );
 }

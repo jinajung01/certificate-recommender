@@ -26,7 +26,10 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         {cert.name} 요약과 이 자격증을 우대하는 공고 예시예요.
       </p>
 
-      <section aria-label={`${cert.name} 요약`} className="mt-4 rounded-2xl border border-border bg-card p-4">
+      {/* PC: 왼쪽 요약·일정, 오른쪽 공고·하단 버튼. 휴대폰에서는 contents라 묶음이 없는 것과 같다 (desktop-web) */}
+      <div className="contents lg:mt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="contents lg:block">
+      <section aria-label={`${cert.name} 요약`} className="mt-4 rounded-2xl border border-border bg-card p-4 lg:mt-0 lg:p-6">
         <p className="text-lg font-bold text-foreground">{cert.name}</p>
         <dl className="mt-2 flex flex-col gap-1.5 text-[15px] leading-relaxed text-foreground">
           <dt className="sr-only">종류·등급</dt>
@@ -73,7 +76,9 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         </Link>
       )}
 
-      <section aria-labelledby="postings-title" className="mt-6 rounded-2xl border border-border bg-card p-4">
+      </div>
+      <div className="contents lg:block">
+      <section aria-labelledby="postings-title" className="mt-6 rounded-2xl border border-border bg-card p-4 lg:mt-0 lg:p-6">
         <div className="flex items-center justify-between gap-2">
           <h2 id="postings-title" className="text-base font-bold text-foreground">
             이 자격증을 우대하는 공고
@@ -113,7 +118,7 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
       </section>
 
       {/* 하단 버튼: [←]와 떨어진 위치 (design 3, Day 08 관찰 P1). [도움 안 됨]도 이 영역에 둔다 (report-not-helpful) */}
-      <div className="mt-auto flex flex-col gap-3 pt-8" data-slot="d3-bottom-actions">
+      <div className="mt-auto flex flex-col gap-3 pt-8 lg:pt-4" data-slot="d3-bottom-actions">
         <Link
           href="/recommendations"
           className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border")}
@@ -121,6 +126,8 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
           다른 자격증 보기
         </Link>
         <ReportNotHelpful certId={cert.id} />
+      </div>
+      </div>
       </div>
     </div>
   );

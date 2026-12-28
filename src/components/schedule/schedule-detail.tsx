@@ -36,7 +36,7 @@ function Back({ href }: { href: string }) {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="rounded-2xl border border-border bg-card p-4">
+    <section aria-label={title} className="rounded-2xl border border-border bg-card p-4 lg:p-6">
       <h2 className="text-base font-bold text-foreground">{title}</h2>
       <div className="mt-2 flex flex-col gap-3">{children}</div>
     </section>
@@ -89,6 +89,9 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
         <p className="mt-1 text-sm text-muted-foreground">기준일 {formatDate(schedule.baseDate)}</p>
       </div>
 
+      {/* PC: 왼쪽 접수·시험·비용, 오른쪽 공부법. 휴대폰에서는 contents라 묶음이 없는 것과 같다 (desktop-web) */}
+      <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="contents lg:flex lg:flex-col lg:gap-4">
       <Section title="원서접수">
         {schedule.alwaysOpen ? (
           <Field field={toDisplayable(schedule.alwaysOpen)} label="상시 접수" render={(v) => v} />
@@ -135,6 +138,7 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
         ) : null}
       </Section>
 
+      </div>
       <Section title="공부 시작하기">
         {hasStudyGuide ? (
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -150,12 +154,13 @@ export function ScheduleDetail({ cert, schedule }: { cert: Cert; schedule: Sched
           ]}
         />
       </Section>
+      </div>
 
       {/*
         [추천 교재·강의 보기] → D5 (study-materials, KAN-8).
         [다음 회차 →]: 화면 없음. TODO(확인 필요): 다음 회차 화면 없음, 숨김/준비 중 미정. 지금은 "준비 중"으로 비활성 처리해 이동하지 않는다
       */}
-      <div className="mt-auto flex flex-col gap-3 pt-4" data-slot="d4-out-of-sprint">
+      <div className="mt-auto flex flex-col gap-3 pt-4 lg:mt-0 lg:grid lg:grid-cols-2 lg:gap-6" data-slot="d4-out-of-sprint">
         <Link
           href={`/certs/${cert.id}/materials`}
           className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border")}

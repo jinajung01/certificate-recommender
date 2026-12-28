@@ -21,18 +21,18 @@ export function TopTabs() {
   return (
     <nav
       aria-label="주요 화면"
-      className="sticky top-0 z-10 border-b border-border bg-background"
+      className="flex-1"
     >
       <ul className="flex">
         {TABS.map((tab) => {
           const current = tab.match(pathname);
           return (
-            <li key={tab.href} className="flex-1">
+            <li key={tab.href} className="flex-1 lg:flex-none">
               <Link
                 href={tab.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "flex h-12 items-center justify-center border-b-2 text-[15px] outline-none focus-visible:bg-secondary",
+                  "flex h-12 items-center justify-center border-b-2 text-[15px] outline-none focus-visible:bg-secondary lg:h-16 lg:px-5",
                   current
                     ? "border-accent-line font-semibold text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground",
