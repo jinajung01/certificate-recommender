@@ -15,8 +15,13 @@ import {
   OUT_OF_SCOPE_TEXT,
   QNET_URL,
 } from "@/lib/chat-machine";
+import { toDisplayable } from "@/lib/catalog";
+import { selectMaterials } from "@/lib/materials";
+import { nextExam } from "@/lib/next-exam";
 import { RESULT_STORAGE_KEY } from "@/lib/session-store";
 import { USAGE_STORAGE_KEY, kstDate } from "@/lib/usage-limit";
+import { certs } from "@/mocks/certs";
+import { schedules } from "@/mocks/schedules";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -76,7 +81,7 @@ describe("D1 AI 챗봇", () => {
   it("첫 안내 말풍선과 입력칸 안내를 Day 10 문구로 보여 준다", () => {
     render(<ChatScreen />);
     expect(screen.getByText(GREETING)).toBeInTheDocument();
-    expect(input()).toHaveAttribute("placeholder", "예: 컴퓨터공학 전공, 데이터 분석 직무 희망");
+    expect(input()).toHaveAttribute("placeholder", "예: 컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업");
   });
 
   it("조건이 모두 있으면 D1L을 거쳐 D2로 간다 (1분 이내, NFR-01)", async () => {
@@ -318,19 +323,27 @@ describe("AI 3장면 보강 (2026-12-18, 13일차 기준)", () => {
 describe("예시 문장 눌러서 보내기 (chat-example-tap)", () => {
   const examples = () => screen.queryByRole("group", { name: EXAMPLE_LABEL });
 
-  it.each(EXAMPLE_MESSAGES)("'%s'를 누르면 바로 보내지고, 직무를 다시 묻지 않고 학력만 고르면 추천으로 간다", async (example) => {
+  it.each(EXAMPLE_MESSAGES)("'%s'를 누르면 바로 추천으로 가고, 추천 3개의 정보가 모두 채워져 있다", async (example) => {
     render(<ChatScreen />);
     fireEvent.click(screen.getByRole("button", { name: example }));
     await flush();
     expect(screen.getByText(example)).toBeInTheDocument();
     expect(examples()).toBeNull();
     await advance(LATENCY);
-    expect(screen.getByText("최종 학력을 골라 주세요.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "대학교 졸업 (예정 포함)" }));
-    await flush();
-    await advance(LATENCY);
     expect(push).toHaveBeenCalledWith("/recommendations");
-    expect(JSON.parse(sessionStorage.getItem(RESULT_STORAGE_KEY)!).response.recommendations).toHaveLength(3);
+
+    const { recommendations } = JSON.parse(sessionStorage.getItem(RESULT_STORAGE_KEY)!).response;
+    expect(recommendations).toHaveLength(3);
+    for (const { cert_id } of recommendations as { cert_id: string }[]) {
+      const cert = certs.find((c) => c.id === cert_id)!;
+      const schedule = schedules.find((s) => s.certId === cert_id);
+      expect(["date", "always"], cert_id).toContain(nextExam(cert, schedule).kind);
+      for (const field of [schedule?.writtenFee, schedule?.practicalFee, schedule?.writtenStudy, schedule?.practicalStudy]) {
+        expect(toDisplayable<unknown>(field).status, cert_id).toBe("shown");
+      }
+      // 교재와 강의가 모두 있음
+      expect(selectMaterials(cert_id).state, cert_id).toBe("D5");
+    }
   });
 
   it("빠르게 두 번 눌러도 요청은 한 번", async () => {
@@ -350,7 +363,7 @@ describe("예시 문장 눌러서 보내기 (chat-example-tap)", () => {
 
     render(<ChatScreen />);
     fireEvent.change(input(), { target: { value: "쓰던 글" } });
-    fireEvent.click(screen.getByRole("button", { name: EXAMPLE_MESSAGES[1] }));
+    fireEvent.click(screen.getByRole("button", { name: EXAMPLE_MESSAGES[0] }));
     await flush();
     expect(input().value).toBe("쓰던 글");
   });

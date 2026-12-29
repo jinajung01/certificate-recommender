@@ -24,12 +24,12 @@ export type ChatState = {
 /* Day 10 노출 문구 */
 export const GREETING =
   "전공과 목표 직무를 알려 주세요. 경력이 있다면 함께 적어 주시면 더 정확하게 추천해 드려요.";
-/** 누르면 그대로 보내지는 예시 문장 (chat-example-tap). 첫 문장은 입력칸 안내와 같다 */
-export const EXAMPLE_MESSAGES = [
-  "컴퓨터공학 전공, 데이터 분석 직무 희망",
-  "시각디자인 전공, 디자인 직무 희망",
-  "경영학 전공, AI PM 직무 희망",
-] as const;
+/**
+ * 누르면 그대로 보내지는 예시 문장 (chat-example-tap). 첫 문장은 입력칸 안내와 같다.
+ * 추천되는 3개 모두 시험일(또는 상시 접수), 응시료, 공부법, 교재, 강의가 채워진 문장만 둔다 (2026-12-29 사용자 요청).
+ * 학력에 따라 추천이 달라지므로 학력까지 적는다. 조건에 맞는 문장이 늘면 더한다
+ */
+export const EXAMPLE_MESSAGES = ["컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업"] as const;
 export const EXAMPLE_LABEL = "예시로 해 보기";
 export const EXAMPLE_HELP_TEXT = "누르면 바로 보내져요. 내 조건은 아래에 직접 써 주세요.";
 export const INPUT_PLACEHOLDER = `예: ${EXAMPLE_MESSAGES[0]}`;

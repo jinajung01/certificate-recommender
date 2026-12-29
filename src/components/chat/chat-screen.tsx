@@ -216,7 +216,7 @@ function ExampleMessages({ onSend }: { onSend: (example: string) => Promise<void
             key={example}
             variant="secondary"
             onClick={() => onSend(example)}
-            className="h-11 w-auto max-w-full px-4 text-sm font-normal"
+            className="h-auto min-h-11 w-auto max-w-full px-4 py-2 text-left text-sm font-normal whitespace-normal"
           >
             {example}
           </ActiveButton>

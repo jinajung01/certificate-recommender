@@ -48,7 +48,7 @@ describe("selectMaterials (study-materials)", () => {
 
   it("화면에 나오는 항목은 예시가 아닌 판매처 상품 페이지다 (materials-entry)", () => {
     for (const m of materials) {
-      expect(m.url).toMatch(/^https:\/\/www\.(yes24\.com\/product\/goods\/\d+|inflearn\.com\/course\/\S+)$/);
+      expect(m.url).toMatch(/^https:\/\/(www\.yes24\.com\/product\/goods\/\d+|www\.inflearn\.com\/course\/\S+|pr\.conects\.com\/saleinfo\/detail\/\d+)$/);
       expect(m.title).not.toContain("예시");
     }
     expect(new Set(materials.map((m) => m.url)).size).toBe(materials.length);
