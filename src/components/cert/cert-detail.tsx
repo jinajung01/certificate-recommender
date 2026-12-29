@@ -43,7 +43,7 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
     >
       <div className="-mt-2 lg:col-span-2 lg:-mb-3">{back}</div>
 
-      <header className="lg:col-start-1">
+      <header className="lg:col-span-2">
         <p className="text-sm font-medium text-muted-foreground">
           {cert.certType} · {cert.grade}
         </p>
@@ -68,8 +68,8 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         </p>
       </section>
 
-      {/* 4칸(제목부터 하단 버튼까지)에 걸쳐 두어, 왼쪽을 내리는 동안 카드가 따라온다 */}
-      <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-4 lg:row-start-2">
+      {/* 3칸(요약부터 하단 버튼까지)에 걸쳐 두어, 왼쪽을 내리는 동안 카드가 따라온다 */}
+      <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-3">
         <StudyPlanCard cert={cert} exam={exam} label={planButtonLabel(cert, schedule, exam)} />
       </div>
 
