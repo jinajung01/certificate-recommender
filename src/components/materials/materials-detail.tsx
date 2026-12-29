@@ -32,19 +32,25 @@ function Back({ href }: { href: string }) {
   );
 }
 
-/** 표지·썸네일 자리. 외부 이미지를 불러오지 않는다 */
+/**
+ * 표지·썸네일 자리. 외부 이미지를 불러오지 않는다.
+ * 교재는 남색 책(왼쪽 하늘색 책등), 강의는 하늘색 화면으로 구분한다 (materials-color)
+ */
 // TODO(확인 필요): 실제 표지·썸네일 이미지 사용 여부 미정
 function Thumb({ kind }: { kind: Material["kind"] }) {
-  const Icon = kind === "book" ? BookOpen : PlayCircle;
+  if (kind === "book") {
+    return (
+      <span
+        aria-hidden
+        className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md rounded-l-sm border-l-4 border-primary bg-foreground text-background"
+      >
+        <BookOpen className="size-5" />
+      </span>
+    );
+  }
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-md bg-secondary text-muted-foreground",
-        kind === "book" ? "h-14 w-10" : "h-10 w-16",
-      )}
-    >
-      <Icon className="size-5" />
+    <span aria-hidden className="flex h-10 w-16 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+      <PlayCircle className="size-6" />
     </span>
   );
 }
