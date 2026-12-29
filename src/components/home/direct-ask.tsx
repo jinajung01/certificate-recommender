@@ -64,6 +64,7 @@ export function DirectAsk() {
         <label htmlFor="d0-ask" className="sr-only">
           자격증 이름으로 묻기
         </label>
+        {/* 글자를 16px보다 작게 하지 않는다. 작으면 아이폰이 입력칸을 누를 때 화면을 확대해 오른쪽이 잘린다 */}
         <input
           id="d0-ask"
           value={text}
@@ -75,7 +76,7 @@ export function DirectAsk() {
           placeholder="예: 정보처리기사 준비하려고요"
           autoComplete="off"
           maxLength={100}
-          className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-card px-4 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-accent-line focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-card px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:border-accent-line focus-visible:ring-2 focus-visible:ring-ring/30"
         />
         <ActiveButton type="submit" onClick={handleSend} disabled={navigating} className="w-auto shrink-0 px-5">
           전송
