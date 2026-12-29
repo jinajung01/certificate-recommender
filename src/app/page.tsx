@@ -50,7 +50,7 @@ export default function HomePage() {
           </p>
           <p className="mt-3 text-sm font-medium break-keep text-sky-200">국가기술자격과 국가공인 민간자격을 다뤄요</p>
           <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary, "mt-6 h-14 text-[17px] font-bold lg:mt-8 lg:w-80")}>
-            전공·직무로 자격증 추천받기
+            나에게 맞는 자격증 추천받기
             <ArrowRight aria-hidden className="size-5" />
           </Link>
         </div>

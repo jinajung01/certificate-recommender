@@ -69,7 +69,7 @@ function NoResult() {
         아직 추천 결과가 없어요. AI 챗봇에 전공과 목표 직무를 알려 주시면 골라 드려요.
       </p>
       <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary, "lg:w-auto lg:self-start lg:px-8")}>
-        전공·직무로 자격증 추천받기
+        나에게 맞는 자격증 추천받기
       </Link>
     </section>
   );

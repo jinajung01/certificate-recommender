@@ -135,7 +135,7 @@ describe("D2 내 추천", () => {
 
   it("결과 없이 들어오면 빈 화면이 아니라 D1으로 가는 길이 보이고, 고지도 있다", () => {
     renderD2();
-    expect(screen.getByRole("link", { name: "전공·직무로 자격증 추천받기" })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("link", { name: "나에게 맞는 자격증 추천받기" })).toHaveAttribute("href", "/chat");
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
   });
 

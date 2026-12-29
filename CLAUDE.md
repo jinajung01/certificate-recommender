@@ -40,7 +40,7 @@
 | 30 | color.surface | 카드 표면 (추천·요약 카드 등) | `#FFFFFF` | — |
 | 30 | color.surface.chat | AI 말풍선 | `#F0F9FF` (sky-50) | — |
 | 30 | color.button.secondary | 보조 버튼 | 배경 `#F1F5F9` (slate-100) + 테두리 `#CBD5E1` (slate-300) | — |
-| 10 | color.button.primary | 메인 CTA (예: 전공·직무로 자격증 추천받기) | 배경 `#38BDF8` (sky-400) + 글자 `#0F172A` | 8.3:1 |
+| 10 | color.button.primary | 메인 CTA (예: 나에게 맞는 자격증 추천받기) | 배경 `#38BDF8` (sky-400) + 글자 `#0F172A` | 8.3:1 |
 | 10 | color.accent.line | 현재 탭 밑줄, 선택된 버튼 테두리 | `#0284C7` (sky-600) | 배경 3.9:1 |
 | 10 | color.link | 공고·접수 링크 글자 | `#0369A1` (sky-700) | 배경 5.7:1 |
 | — | color.text.primary | 본문·제목 | `#0F172A` (slate-900) | 배경 17.1:1 |

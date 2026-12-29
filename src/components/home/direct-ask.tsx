@@ -54,7 +54,7 @@ export function DirectAsk() {
             <>
               {NOT_FOUND_TEXT}{" "}
               <Link href="/chat" className="font-medium text-link underline underline-offset-2">
-                전공·직무로 자격증 추천받기
+                나에게 맞는 자격증 추천받기
               </Link>
             </>
           ) : null}
