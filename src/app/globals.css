@@ -147,26 +147,19 @@
   }
 }
 /*
- * 홈의 이어지는 길 (home-refresh). PC는 공부 계획 카드의 움직임을 길이에 맞게 늘려 쓰고(2.2초),
- * 휴대폰은 칸마다 0.6초씩 차례로 내려간다. 기본 모습은 다 그려진 그림이다.
+ * 홈의 이어지는 길 (home-refresh). 빛이 칸마다 0.6초씩 차례로 내려가 별에 닿으면 별이 반짝인다.
+ * 기본 모습은 다 그려진 그림이다. 움직임 줄이기를 켠 기기에서는 움직이지 않는다.
  */
 .steps-light {
   top: 0;
   opacity: 0;
 }
+.steps-spark {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .steps-road[data-play="true"] .plan-reveal,
-  .steps-road[data-play="true"] .plan-light {
-    animation-duration: 2.2s;
-  }
-  .steps-road[data-play="true"] .plan-star {
-    animation-delay: 2.1s;
-  }
-  .steps-road[data-play="true"] g .plan-spark,
-  .steps-road[data-play="true"] g:nth-of-type(n) .plan-spark {
-    animation-delay: 2.3s;
-  }
-  .steps-star {
+  .steps-star,
+  .steps-spark {
     transform-box: fill-box;
     transform-origin: center;
   }
@@ -185,6 +178,9 @@
   }
   .steps-list[data-play="true"] .steps-star {
     animation: plan-star 0.7s 1.75s ease-out both;
+  }
+  .steps-list[data-play="true"] .steps-spark {
+    animation: plan-spark 0.8s 1.95s ease-out both;
   }
 }
 @keyframes steps-draw {

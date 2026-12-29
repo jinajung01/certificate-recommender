@@ -33,22 +33,34 @@ function MobileBrandRow() {
 
 export default function HomePage() {
   return (
-    <div className="flex flex-1 flex-col gap-5 lg:grid lg:flex-none lg:grid-cols-2 lg:gap-x-12 lg:gap-y-8">
+    <div className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-6">
       <MobileBrandRow />
-      <div className="flex flex-col lg:justify-center">
-        <h1 className="text-[28px] leading-snug font-bold max-w-[11.5em] break-keep text-foreground lg:text-[44px] lg:leading-tight">내 조건으로 딸 수 있는 자격증 찾기</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-pretty break-keep text-muted-foreground lg:mt-4 lg:text-lg lg:leading-relaxed">
-          안녕하세요! 전공과 목표 직무만 알려 주세요. 지금 응시할 수 있는 자격증을 골라 드리고, 일정·응시료·공부법까지 함께 안내해 드려요.
-        </p>
-        <p className="mt-3 self-start rounded-full border border-border bg-card px-3 py-1 text-sm text-muted-foreground">국가기술자격과 국가공인 민간자격을 다뤄요</p>
-        <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary, "mt-5 h-14 text-[17px] font-bold lg:mt-7 lg:w-80")}>
-          나에게 맞는 자격증 추천받기
-          <ArrowRight aria-hidden className="size-5" />
-        </Link>
+
+      {/* 상세의 공부 계획 카드와 같은 남색. 주 버튼은 이 카드 하나에만 둔다 */}
+      <section
+        aria-labelledby="home-title"
+        className="flex flex-col gap-7 rounded-3xl bg-foreground p-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center lg:gap-14 lg:p-12"
+      >
+        <div className="flex flex-col">
+          <h1 id="home-title" className="text-[28px] leading-snug font-bold break-keep text-background lg:text-[44px] lg:leading-tight">
+            내 조건으로 딸 수 있는 자격증 찾기
+          </h1>
+          <p className="mt-3 text-[15px] leading-relaxed break-keep text-slate-300 lg:mt-4 lg:text-[17px] lg:leading-relaxed">
+            안녕하세요! 전공과 목표 직무만 알려 주세요. 지금 응시할 수 있는 자격증을 골라 드리고, 일정·응시료·공부법까지 함께 안내해 드려요.
+          </p>
+          <p className="mt-3 text-sm font-medium break-keep text-sky-200">국가기술자격과 국가공인 민간자격을 다뤄요</p>
+          <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary, "mt-6 h-14 text-[17px] font-bold lg:mt-8 lg:w-80")}>
+            나에게 맞는 자격증 추천받기
+            <ArrowRight aria-hidden className="size-5" />
+          </Link>
+        </div>
+        <StepsRoad />
+      </section>
+
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6">
+        <ExampleResult wide />
+        <AskCard />
       </div>
-      <ExampleResult />
-      <StepsRoad />
-      <AskCard className="lg:col-span-2" />
     </div>
   );
 }

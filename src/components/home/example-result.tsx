@@ -17,7 +17,7 @@ export const EXAMPLE_INPUT: RecommendationInput = {
  * D0의 추천 결과 예시 (home-refresh). 문구를 따로 쓰지 않고 실제 추천 규칙의 결과를 그대로 보여 준다.
  * 내 결과로 오해하지 않게 "예시" 표시와 조건을 함께 둔다.
  */
-export function ExampleResult({ className }: { className?: string }) {
+export function ExampleResult({ className, wide = false }: { className?: string; /** PC에서 추천과 제외를 나란히 둔다 */ wide?: boolean }) {
   const { recommendations, excluded } = recommendByRules(EXAMPLE_INPUT);
   const out = excluded.find((row) => !needsCheck(row));
 
@@ -31,7 +31,7 @@ export function ExampleResult({ className }: { className?: string }) {
       </div>
       <p className="mt-1.5 text-sm text-muted-foreground">경영학 전공 · 대학교 졸업 · AI PM 희망</p>
 
-      <div className="mt-3 flex flex-col gap-1">
+      <div className={cn("mt-3 flex flex-col gap-1", wide && "lg:grid lg:flex-1 lg:grid-cols-2 lg:gap-5")}>
         <ul className="flex flex-col" aria-label="예시로 추천된 자격증">
           {recommendations.map((row) => (
             <li key={row.cert_id} className="flex items-center justify-between gap-3 border-t border-border py-3">
