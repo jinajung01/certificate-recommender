@@ -169,6 +169,7 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
         <label htmlFor="chat-input" className="sr-only">
           전공과 목표 직무 입력
         </label>
+        {/* 글자를 16px보다 작게 하지 않는다. 작으면 아이폰이 입력칸을 누를 때 화면을 확대해 오른쪽이 잘린다 */}
         <input
           id="chat-input"
           value={text}
@@ -179,7 +180,7 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
           placeholder={INPUT_PLACEHOLDER}
           autoComplete="off"
           maxLength={200}
-          className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-card px-4 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-accent-line focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-card px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:border-accent-line focus-visible:ring-2 focus-visible:ring-ring/30"
         />
         <ActiveButton
           type="submit"
