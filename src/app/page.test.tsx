@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+import { EXAMPLE_INPUT } from "@/components/home/example-result";
+import { getCert } from "@/mocks/certs";
+import { recommendByRules } from "@/mocks/recommend-rules";
 import HomePage from "./page";
 
 describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
@@ -52,6 +55,23 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
       "href",
       "/certs/info-processing-engineer?from=home",
     );
+  });
+
+  it("예시 결과에 \"예시\" 표시와 조건을 붙이고, 실제 추천 규칙의 결과를 보여 준다 (home-refresh)", () => {
+    render(<HomePage />);
+    const example = screen.getByRole("region", { name: "이런 결과를 받아요" });
+    expect(within(example).getByText("예시")).toBeInTheDocument();
+    expect(example).toHaveTextContent("경영학 전공 · 대학교 졸업 · AI PM 희망");
+    const { recommendations, excluded } = recommendByRules(EXAMPLE_INPUT);
+    expect(recommendations.length).toBeGreaterThan(0);
+    for (const row of recommendations) expect(example).toHaveTextContent(getCert(row.cert_id)!.name);
+    expect(example).toHaveTextContent(excluded[0].reason);
+  });
+
+  it("추천 → 응시 판정 → 공부 계획 → 교재·강의 순서를 보여 준다 (home-refresh)", () => {
+    render(<HomePage />);
+    const steps = within(screen.getByRole("list", { name: "추천받은 뒤 이어지는 순서" })).getAllByRole("heading");
+    expect(steps.map((h) => h.textContent)).toEqual(["자격증 추천", "응시 판정", "공부 계획", "교재·강의"]);
   });
 
   it("하단 채팅칸은 입력·전송을 쓸 수 있고 준비 중 표시가 없다 (cert-direct-ask)", () => {

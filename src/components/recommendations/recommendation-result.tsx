@@ -10,6 +10,7 @@ import { MAX_RECOMMENDATIONS, resultScreen } from "@/lib/chat-machine";
 import { findAvailableWhen } from "@/lib/eligibility-timing";
 import type { Conditions } from "@/lib/extract";
 import { educationLabel, formatDate } from "@/lib/format";
+import { needsCheck } from "@/lib/needs-check";
 import { nextExam, type NextExam } from "@/lib/next-exam";
 import { readResultRaw, subscribeResult, type StoredResult } from "@/lib/session-store";
 import { EVENT_CLICK_RECOMMENDATION, EVENT_VIEW_RECOMMENDATIONS, track } from "@/lib/track";
@@ -275,11 +276,6 @@ function AvailableWhenLine({ certId, conditions }: { certId: string; conditions:
 export const CARD_AVAILABLE = "응시 가능";
 export const CARD_CHECK = "시행처 확인 필요";
 export const NEXT_ROUND_CHECKING = "이번 접수는 끝났어요. 다음 회차 확인 중";
-
-/** 이유가 시행처 확인을 안내하면(관련 학과·경력 인정) 판정이 확정된 것이 아니다 */
-function needsCheck(row: Row): boolean {
-  return row.reason.includes("시행처에서");
-}
 
 function countText(n: number, toCheck: number): string {
   if (n === 0 || toCheck === 0) return `${CARD_AVAILABLE} ${n}개`;

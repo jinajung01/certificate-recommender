@@ -45,7 +45,7 @@ export function DirectAsk() {
   }
 
   return (
-    <div className="mt-auto flex flex-col gap-2 pt-10" data-slot="d0-ask">
+    <div className="flex flex-col gap-2" data-slot="d0-ask">
       {notice ? (
         <p id="d0-ask-notice" role="status" className="text-sm leading-relaxed text-muted-foreground">
           {notice === "out_of_scope" ? OUT_OF_SCOPE_TEXT : null}
