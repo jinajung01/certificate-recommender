@@ -43,9 +43,7 @@ export default function HomePage() {
       >
         <div className="flex flex-col">
           <h1 id="home-title" className="text-[28px] leading-snug font-bold break-keep text-background lg:text-[44px] lg:leading-tight">
-            내 전공과 직무에{" "}
-            <br />
-            딱 맞는 자격증
+            내 조건으로 딸 수 있는 자격증 찾기
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed break-keep text-slate-300 lg:mt-4 lg:text-[17px] lg:leading-relaxed">
             안녕하세요! 전공과 목표 직무만 알려 주세요. 지금 응시할 수 있는 자격증을 골라 드리고, 일정·응시료·공부법까지 함께 안내해 드려요.
