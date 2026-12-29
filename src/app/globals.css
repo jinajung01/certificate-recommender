@@ -102,3 +102,97 @@
     @apply font-sans;
   }
 }
+
+/*
+ * 공부 계획 카드의 길 (study-plan-button). 빛이 길을 따라가고(1.4초) 별이 커졌다 돌아온다.
+ * 기본 모습은 다 그려진 그림이다. 움직임 줄이기를 켠 기기에서는 움직이지 않는다.
+ */
+.plan-light,
+.plan-spark {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plan-reveal {
+    stroke-dasharray: 1;
+  }
+  .plan-star,
+  .plan-spark {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .plan-road[data-play="false"] .plan-reveal {
+    stroke-dashoffset: 1;
+  }
+  .plan-road[data-play="false"] .plan-star {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  .plan-road[data-play="true"] .plan-reveal {
+    animation: plan-draw 1.4s ease-in-out both;
+  }
+  .plan-road[data-play="true"] .plan-light {
+    animation: plan-travel 1.4s ease-in-out both;
+  }
+  .plan-road[data-play="true"] .plan-star {
+    animation: plan-star 0.7s 1.3s ease-out both;
+  }
+  .plan-road[data-play="true"] .plan-spark {
+    animation: plan-spark 0.8s 1.45s ease-out both;
+  }
+  .plan-road[data-play="true"] g:nth-of-type(2) .plan-spark {
+    animation-delay: 1.6s;
+  }
+  .plan-road[data-play="true"] g:nth-of-type(3) .plan-spark {
+    animation-delay: 1.75s;
+  }
+}
+@keyframes plan-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes plan-travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@keyframes plan-star {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.4) rotate(18deg);
+  }
+  75% {
+    transform: scale(0.92) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes plan-spark {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

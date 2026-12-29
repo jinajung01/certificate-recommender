@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { appButtonClass } from "@/components/button-styles";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,15 +13,58 @@ export const STUDY_PLAN_PREPARING = "공부 계획은 아직 준비 중이에요
 
 export const STUDY_PLAN_TITLE = "이제 시험일까지 무엇을 할까요?";
 
-/** 오늘에서 시험일까지 이어지는 길. 실제 일정이 아니라 그림이라 날짜나 할 일을 넣지 않는다 */
+const ROAD = "M14 60C62 60 62 22 112 22s50 34 96 34c26 0 34-14 44-26";
+const SPARK = "M0-5C.6-1.6 1.6-.6 5 0 1.6.6.6 1.6 0 5-.6 1.6-1.6.6-5 0-1.6-.6-.6-1.6 0-5Z";
+
+/**
+ * 오늘에서 시험일까지 이어지는 길. 실제 일정이 아니라 그림이라 날짜나 할 일을 넣지 않는다.
+ * 화면에 들어오면 빛이 길을 따라가 별에 닿고 별이 반짝인다. 한 번만 움직인다 (움직임은 globals.css의 plan-*).
+ */
 function PathToExam() {
+  const ref = useRef<SVGSVGElement>(null);
+  const [play, setPlay] = useState(false);
+
+  useEffect(() => {
+    if (!ref.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setPlay(true);
+        observer.disconnect();
+      },
+      { threshold: 0.8 },
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div aria-hidden className="text-xs font-medium text-slate-300">
-      <svg viewBox="0 0 280 76" fill="none" className="block w-full">
-        <path d="M14 60C62 60 62 22 112 22s50 34 96 34c26 0 34-14 44-26" stroke="#334155" strokeWidth="8" strokeLinecap="round" />
-        <path d="M14 60C62 60 62 22 112 22s50 34 96 34c26 0 34-14 44-26" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1 9" />
+      <svg ref={ref} viewBox="0 0 280 76" fill="none" className="plan-road block w-full overflow-visible" data-play={play}>
+        <mask id="plan-road-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="76">
+          <path className="plan-reveal" d={ROAD} pathLength={1} stroke="#fff" strokeWidth="12" />
+        </mask>
+        <path d={ROAD} stroke="#334155" strokeWidth="8" strokeLinecap="round" />
+        <path d={ROAD} stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1 9" mask="url(#plan-road-mask)" />
         <circle cx="14" cy="60" r="9" fill="#0f172a" stroke="#38bdf8" strokeWidth="4" />
-        <path d="M258 2c2 11 5 14 16 16-11 2-14 5-16 16-2-11-5-14-16-16 11-2 14-5 16-16Z" fill="#38bdf8" stroke="#38bdf8" strokeWidth="2" strokeLinejoin="round" />
+        <circle className="plan-light" r="5" fill="#e0f2fe" style={{ offsetPath: `path("${ROAD}")` }} />
+        <path
+          className="plan-star"
+          d="M258 2c2 11 5 14 16 16-11 2-14 5-16 16-2-11-5-14-16-16 11-2 14-5 16-16Z"
+          fill="#38bdf8"
+          stroke="#38bdf8"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        {[
+          [236, 4],
+          [276, 38],
+          [232, 30],
+        ].map(([x, y]) => (
+          <g key={x} transform={`translate(${x} ${y})`}>
+            <path className="plan-spark" d={SPARK} fill="#e0f2fe" />
+          </g>
+        ))}
       </svg>
       <div className="flex justify-between">
         <span>오늘</span>
