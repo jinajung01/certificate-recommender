@@ -1,19 +1,49 @@
 import { NO_MAJOR } from "@/mocks/recommend-rules";
-import { EDUCATION_LEVELS, type EducationLevel, type NextQuestion, type RecommendationInput } from "@/mocks/types";
+import { EDUCATION_LEVELS, type EducationDetail, type EducationLevel, type NextQuestion, type RecommendationInput } from "@/mocks/types";
 
 /**
  * 사용자 문장에서 전공·학력·경력·희망 직무만 뽑는다 (AI 명세 ① 조건 추출의 Mock).
  * 이 네 항목 외에는 뽑지 않는다 (P-04, P-08). 실제 AI 연동 때는 AI가 이 일을 한다.
  * TODO(확인 필요): Mock은 정해진 표현만 알아듣는다. 실제 추출은 AI 연동(KAN-16)에서 처리
  */
-export type Conditions = Pick<RecommendationInput, "major" | "target_job" | "education_level" | "career">;
+export type Conditions = Pick<RecommendationInput, "major" | "target_job" | "education_level" | "education_detail" | "career">;
 
 const EDUCATION_PATTERNS: [RegExp, EducationLevel][] = [
   [/재학/, "대학교 재학"],
-  [/전문대/, "전문대 졸업(예정)"],
+  [/전문대|[23]년제/, "전문대 졸업(예정)"],
   [/고등학교|고졸/, "고등학교 졸업"],
-  [/대학교?[을를]?\s*졸업|대졸|졸업\s*예정/, "대학교 졸업(예정)"],
+  [/대학교?[을를]?\s*졸업(?!반)|대졸|졸업\s*예정/, "대학교 졸업(예정)"],
+  // "컴퓨터공학과 4학년이에요"처럼 재학이라고 적지 않은 경우
+  [/[1-6]\s*학년|졸업반|막\s*학기/, "대학교 재학"],
 ];
+
+const FINAL_YEAR = /(?:마지막|최종)\s*(?:학년|학기)|막\s*(?:학년|학기)|졸업반/u;
+
+/**
+ * 학력과 그 세부(학년, 2·3년제). 필기시험일에 마지막 학년에 재학 중이면 졸업예정자다 (Q-Net 응시자격 안내).
+ * 대학교는 따로 적지 않으면 4년제로 본다. 전문대는 몇 년제인지 모르면 3학년만 마지막 학년으로 본다
+ */
+function extractEducation(text: string): Pick<Conditions, "education_level" | "education_detail"> {
+  const level =
+    (EDUCATION_LEVELS as readonly string[]).find((value) => text.includes(value)) ??
+    EDUCATION_PATTERNS.find(([pattern]) => pattern.test(text))?.[1];
+  if (!level) return {};
+
+  const course = Number(text.match(/([2-6])\s*년제/u)?.[1]) || undefined;
+  const juniorCollege = /전문대/u.test(text) || course === 2 || course === 3;
+  const courseDetail: EducationDetail | undefined = !juniorCollege ? undefined : course === 2 ? "2년제" : course === 3 ? "3년제" : undefined;
+
+  if (level === "대학교 재학" && !/고등학교/u.test(text)) {
+    const year = Number(text.match(/([1-6])\s*학년/u)?.[1]) || undefined;
+    const final = FINAL_YEAR.test(text) || (year !== undefined && year >= (course ?? (juniorCollege ? 3 : 4)));
+    if (juniorCollege && final) return { education_level: "전문대 졸업(예정)", ...(courseDetail && { education_detail: courseDetail }) };
+    if (final) return { education_level: level, education_detail: "마지막 학년" };
+    // 전문대 재학생에게 4년제 기준의 안내를 하지 않도록 저학년으로 둔다
+    if (year !== undefined || juniorCollege) return { education_level: level, education_detail: "저학년" };
+  }
+  if (level === "전문대 졸업(예정)" && courseDetail) return { education_level: level, education_detail: courseDetail };
+  return { education_level: level as EducationLevel };
+}
 
 function clean(value: string) {
   return value
@@ -34,7 +64,8 @@ const DEV_CAREER = [
   new RegExp(String.raw`(?:전직|현직|전)\s*${DEV}`, "u"),
   new RegExp(String.raw`\d+\s*년\s*차?\s*${DEV}(?!\s*(?:직무|직군|희망|가\s*되|로\s*취업))`, "u"),
 ];
-const YEARS = /(?<!\d)(\d{1,2})\s*년/u;
+// "3년제 전문대"의 3년은 경력이 아니다
+const YEARS = /(?<!\d)(\d{1,2})\s*년(?!제)/u;
 
 /** "개발자 출신 AI PM", "개발자에서 PM", "마케팅 일"에서 희망 직무만 남긴다 */
 function cleanJob(value: string) {
@@ -134,10 +165,7 @@ export function extractConditions(text: string, askingField?: NextQuestion["fiel
   if (devCareer) found.career = years ? `개발 ${years}년` : "개발";
   else if (years) found.career = `${years}년`;
 
-  const education =
-    (EDUCATION_LEVELS as readonly string[]).find((level) => text.includes(level)) ??
-    EDUCATION_PATTERNS.find(([pattern]) => pattern.test(text))?.[1];
-  if (education) found.education_level = education as EducationLevel;
+  Object.assign(found, extractEducation(text));
 
   // 추가 질문(D1-1)에 입력칸으로 답하면, 문장 전체를 그 항목의 답으로 본다
   if (askingField && askingField !== "education_level" && !found[askingField]) {
@@ -153,6 +181,8 @@ export function extractConditions(text: string, askingField?: NextQuestion["fiel
 /** 이전 대화에서 모은 조건에 새 조건을 덮어쓴다. 빈 값은 덮어쓰지 않는다 */
 export function mergeConditions(prev: Conditions, next: Conditions): Conditions {
   const merged: Conditions = { ...prev };
+  // 학력을 새로 답하면 예전 학력의 세부(학년, 2·3년제)는 버린다
+  if (next.education_level) delete merged.education_detail;
   for (const [key, value] of Object.entries(next) as [keyof Conditions, string | undefined][]) {
     if (value) (merged as Record<string, string>)[key] = value;
   }

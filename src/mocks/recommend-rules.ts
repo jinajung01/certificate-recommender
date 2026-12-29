@@ -86,9 +86,20 @@ function devCareer(career: string | undefined): DevCareer | undefined {
   return { years: match[1] ? Number(match[1]) : undefined };
 }
 
-/** 기사 시험을 볼 수 있는 실무 경력 기간. 전문대 졸업은 2년(3년제는 1년), 그 밖은 4년 */
-function requiredYears(level: RecommendationInput["education_level"]): number {
-  return level === "전문대 졸업(예정)" ? 2 : 4;
+/** 기사 시험을 볼 수 있는 실무 경력 기간. 전문대 졸업은 2년(3년제라고 적었으면 1년), 그 밖은 4년 (Q-Net 응시자격 안내) */
+function requiredYears(input: RecommendationInput): number {
+  if (input.education_level !== "전문대 졸업(예정)") return 4;
+  return input.education_detail === "3년제" ? 1 : 2;
+}
+
+/** 마지막 학년 재학생. 필기시험일에 마지막 학년이면 졸업예정자로 본다 (Q-Net 응시자격 안내) */
+function isFinalYear(input: RecommendationInput): boolean {
+  return input.education_level === "대학교 재학" && input.education_detail === "마지막 학년";
+}
+
+/** 대학 졸업자 또는 졸업예정자 */
+function isGraduate(input: RecommendationInput): boolean {
+  return input.education_level === "대학교 졸업(예정)" || isFinalYear(input);
 }
 
 /** 전공과 이어진다고 말해도 되는 자격증. 여기에 없으면 이어진다고 쓰지 않는다 */
@@ -265,9 +276,9 @@ function pickForDeveloper(family: JobFamily, engineerExam: boolean, serviceDesig
   }
 }
 
-function pickCerts(family: JobFamily, major: string, level: RecommendationInput["education_level"], targetJob: string): CertId[] {
-  const graduate = level === "대학교 졸업(예정)";
-  const juniorCollege = level === "전문대 졸업(예정)";
+function pickCerts(family: JobFamily, major: string, input: RecommendationInput, targetJob: string): CertId[] {
+  const graduate = isGraduate(input);
+  const juniorCollege = input.education_level === "전문대 졸업(예정)";
   const aiJob = isAiJob(targetJob);
   const creative = MAJOR.creative.test(major);
   const serviceDesign = graduate && isServiceDesignMajor(major);
@@ -339,6 +350,7 @@ function recommendReason(certId: CertId, family: JobFamily, input: Recommendatio
   const dev = devCareer(input.career);
   const careerName = dev?.years ? `개발 경력 ${dev.years}년` : "개발 경력";
   const general = GENERAL_BENEFITS[certId] ?? "";
+  const graduation = isFinalYear(input) ? "마지막 학년이면 졸업예정자로" : "대학 졸업(예정)으로";
   const topic = findTopic(job);
   const benefit = topic?.certId === certId
     ? `${job} 직무에 ${topic.benefit}`
@@ -349,8 +361,8 @@ function recommendReason(certId: CertId, family: JobFamily, input: Recommendatio
         : `${job} 직무에 ${(dev && DEV_BENEFITS[certId]?.(careerName)) ?? JOB_BENEFITS[family]?.[certId] ?? general}`;
 
   if (DESIGN_MAJOR_CERTS.includes(certId)) {
-    const school = certId === "visual-design-industrial-engineer" ? "전문대" : "대학";
-    return `${benefit} ${majorName(major)} 전공은 관련 학과 목록에 있어 ${school} 졸업(예정)으로 응시할 수 있어요. 심사는 졸업증명서의 학과명으로 하니 시행처에서 한 번 확인해 주세요.`;
+    const how = certId === "visual-design-industrial-engineer" ? "전문대 졸업(예정)으로" : graduation;
+    return `${benefit} ${majorName(major)} 전공은 관련 학과 목록에 있어 ${how} 응시할 수 있어요. 심사는 졸업증명서의 학과명으로 하니 시행처에서 한 번 확인해 주세요.`;
   }
   // 응시 자격을 원문으로 확인하지 못했다. 응시 제한이 없다고 말하지 않는다
   if (certId === "aice-associate") {
@@ -361,14 +373,15 @@ function recommendReason(certId: CertId, family: JobFamily, input: Recommendatio
     return `${benefit} 학사 취득 후 실무 경력 3년 이상이면 응시할 수 있어요. 경력 인정 여부는 시행처에서 확인해 주세요.`;
   }
   // 시험일 전에 학사 학위를 받아야 한다 (데이터자격검정 응시자격). 졸업 예정자에게 바로 응시할 수 있다고 말하지 않는다
-  if (certId === "sqlp" && input.education_level === "대학교 졸업(예정)") {
+  if (certId === "sqlp" && isGraduate(input)) {
     return `${benefit} 시험일 전까지 학사 학위를 받아야 응시할 수 있어요. 졸업 예정이라면 시행처에서 응시 자격을 확인해 주세요.`;
   }
   // 대학 졸업(예정)이 아닌데 기사를 추천했다면 개발 경력으로 응시하는 경우다
-  if (NEEDS_DEGREE.includes(certId) && input.education_level !== "대학교 졸업(예정)") {
-    return `${benefit} 실무 경력 ${requiredYears(input.education_level)}년 이상이면 전공과 관계없이 응시할 수 있어요. 경력 인정 여부는 시행처에서 확인해 주세요.`;
+  if (NEEDS_DEGREE.includes(certId) && !isGraduate(input)) {
+    const after = input.education_level === "전문대 졸업(예정)" ? "졸업 후 " : "";
+    return `${benefit} ${after}실무 경력 ${requiredYears(input)}년 이상이면 전공과 관계없이 응시할 수 있어요. 경력 인정 여부는 시행처에서 확인해 주세요.`;
   }
-  const eligible = NEEDS_DEGREE.includes(certId) ? "대학 졸업(예정)으로 응시할 수 있어요." : "응시 제한이 없어요.";
+  const eligible = NEEDS_DEGREE.includes(certId) ? `${graduation} 응시할 수 있어요.` : "응시 제한이 없어요.";
   const related = RELATED_MAJORS[certId]?.some((pattern) => pattern.test(major)) ?? false;
   // 정보처리산업기사는 전공과 관계없이 전문대 졸업(예정)이면 응시할 수 있다 (Q-Net). 전문대 졸업(예정)에게만 추천한다
   if (certId === "info-processing-industrial-engineer") return `${benefit} ${majorPhrase(major, related)} 전문대 졸업(예정)으로 응시할 수 있어요.`;
@@ -385,7 +398,7 @@ function isSeniorDeveloper(input: RecommendationInput): boolean {
   return (devCareer(input.career)?.years ?? 0) >= 3;
 }
 
-/** ADP 응시 자격 중 "학사 취득 후 실무 경력 3년 이상". ADsP 보유 여부는 묻지 않는다 */
+/** ADP 응시 자격 중 "학사 취득 후 실무 경력 3년 이상". ADsP 보유 여부는 묻지 않는다. 재학생은 마지막 학년이어도 학사 취득 전이라 넣지 않는다 */
 function canTakeAdp(input: RecommendationInput): boolean {
   return input.education_level === "대학교 졸업(예정)" && isSeniorDeveloper(input);
 }
@@ -393,12 +406,12 @@ function canTakeAdp(input: RecommendationInput): boolean {
 /** 대학 졸업(예정)이 아니어도 개발 경력으로 기사 시험을 볼 수 있는지. 학력이 "기타"면 4년으로 본다 */
 function hasEnoughCareer(input: RecommendationInput): boolean {
   const years = devCareer(input.career)?.years ?? 0;
-  return years >= requiredYears(input.education_level);
+  return years >= requiredYears(input);
 }
 
 function excludedCerts(family: JobFamily, input: RecommendationInput, picks: CertId[]): CertReason[] {
   const level = input.education_level;
-  const graduate = level === "대학교 졸업(예정)";
+  const graduate = isGraduate(input);
   const noCareer = !input.career || input.career === "없음";
   const major = input.major ?? "";
   const dev = devCareer(input.career);
@@ -440,13 +453,15 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
             ? ["service-experience-design-engineer"]
             : ["bigdata-analysis-engineer", "info-processing-engineer"];
 
+  // 2년제인지 3년제인지 적지 않은 전문대 졸업자. 3년제면 경력 1년으로 응시할 수 있어 함께 알린다
+  const mayBeThreeYear = level === "전문대 졸업(예정)" && !input.education_detail && (dev?.years ?? 0) >= 1;
   // 개발 경력 기간을 모르거나 짧으면, 추천에서 빠진 정보처리기사의 이유를 알린다
   if (dev && !picks.includes("info-processing-engineer") && !hasEnoughCareer(input) && family !== "design") {
     return [
       {
         cert_id: "info-processing-engineer",
         reason: dev.years
-          ? `개발 경력 ${dev.years}년으로는 기간이 부족할 수 있어요. 시행처에서 응시 자격을 확인해 주세요.`
+          ? `개발 경력 ${dev.years}년으로는 기간이 부족할 수 있어요.${mayBeThreeYear ? " 3년제를 졸업했다면 졸업 후 경력 1년부터 응시할 수 있어요." : ""} 시행처에서 응시 자격을 확인해 주세요.`
           : "개발 경력 기간에 따라 응시할 수도 있어요. 시행처에서 응시 자격을 확인해 주세요.",
       },
     ];
@@ -463,7 +478,9 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
   }
   const reason =
     level === "대학교 재학"
-      ? "대학교 재학 중에는 아직 응시할 수 없어요."
+      ? input.education_detail === "저학년"
+        ? "재학 중인 지금은 아직 응시할 수 없어요."
+        : `4년제 대학의 마지막 학년이면 ${wantsServiceDesign ? "관련 학과일 때 " : ""}지금도 응시할 수 있어요. \"4학년 재학\"처럼 학년을 적어 다시 추천받아 보세요.`
       : "기사 시험은 대학 졸업(예정)이나 정해진 경력이 있어야 응시할 수 있어요.";
   return engineers.map((cert_id) => ({ cert_id, reason }));
 }
@@ -472,11 +489,11 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
 export function recommendByRules(input: RecommendationInput): AiResponse {
   const major = input.major ?? "";
   const family = jobFamily(input.target_job ?? "");
-  const graduate = input.education_level === "대학교 졸업(예정)";
+  const graduate = isGraduate(input);
   const base =
     (devCareer(input.career) &&
       pickForDeveloper(family, graduate || hasEnoughCareer(input), graduate && isServiceDesignMajor(major), isAiJob(input.target_job ?? ""), input)) ||
-    pickCerts(family, major, input.education_level, input.target_job ?? "");
+    pickCerts(family, major, input, input.target_job ?? "");
   // 직무 이름과 바로 이어지는 자격증이 있으면 맨 앞에 둔다. 어느 계열도 아닌 직무라면 그것만 추천한다
   const topic = findTopic(input.target_job ?? "");
   const picks = !topic ? base : family === "other" ? [topic.certId] : [...new Set([topic.certId, ...base])].slice(0, 3);

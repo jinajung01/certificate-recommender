@@ -111,7 +111,7 @@ describe("쉼표 없이 이어 쓴 문장", () => {
     ["컴퓨터공학 전공 개발자 출신 AI PM 희망", { major: "컴퓨터공학", target_job: "AI PM", career: "개발" }],
     ["컴퓨터공학 전공 신입 백엔드 개발자 희망", { major: "컴퓨터공학", target_job: "백엔드 개발자", career: "없음" }],
     ["경영학과 졸업 경력 3년 마케팅 직무 희망", { major: "경영", target_job: "마케팅", career: "3년" }],
-    ["시각디자인학과 4학년 재학 중 광고 기획 직무 희망", { major: "시각디자인", target_job: "광고 기획", education_level: "대학교 재학" }],
+    ["시각디자인학과 4학년 재학 중 광고 기획 직무 희망", { major: "시각디자인", target_job: "광고 기획", education_level: "대학교 재학", education_detail: "마지막 학년" }],
     ["방송영상학과 대학교 졸업 예정 영상 콘텐츠 직무 희망", { major: "방송영상", target_job: "영상 콘텐츠", education_level: "대학교 졸업(예정)" }],
   ])("%s", (text, expected) => {
     expect(extractConditions(text)).toEqual(expected);
@@ -130,5 +130,38 @@ describe("쉼표 없이 이어 쓴 문장", () => {
     for (const text of ["브랜드마케팅", "브랜드마케팅이요", "브랜드마케팅이에요", "브랜드마케팅 직무 목표", "브랜드마케팅 하고 싶어요", "브랜드마케팅 일을 하고 싶어요", "희망 직무는 브랜드마케팅입니다"]) {
       expect(extractConditions(text, "target_job")).toEqual({ target_job: "브랜드마케팅" });
     }
+  });
+});
+
+describe("학년과 2·3년제 (eligibility-final-year)", () => {
+  it.each([
+    ["대학교 4학년 재학", "대학교 재학", "마지막 학년"],
+    ["대학교 4학년이에요", "대학교 재학", "마지막 학년"],
+    ["대학교 졸업반이에요", "대학교 재학", "마지막 학년"],
+    ["대학교 마지막 학기 재학 중", "대학교 재학", "마지막 학년"],
+    ["대학교 2학년 재학", "대학교 재학", "저학년"],
+    ["5년제 대학교 4학년 재학", "대학교 재학", "저학년"],
+    ["대학교 재학", "대학교 재학", undefined],
+    ["3년제 전문대 졸업", "전문대 졸업(예정)", "3년제"],
+    ["3년제 대학 졸업", "전문대 졸업(예정)", "3년제"],
+    ["2년제 전문대 2학년 재학", "전문대 졸업(예정)", "2년제"],
+    ["전문대 3학년 재학", "전문대 졸업(예정)", undefined],
+    ["전문대 2학년 재학", "대학교 재학", "저학년"],
+    ["전문대 졸업", "전문대 졸업(예정)", undefined],
+    ["대학교 졸업 예정", "대학교 졸업(예정)", undefined],
+    ["고등학교 졸업", "고등학교 졸업", undefined],
+  ])("%s", (text, level, detail) => {
+    const found = extractConditions(text);
+    expect(found.education_level).toBe(level);
+    expect(found.education_detail).toBe(detail);
+  });
+
+  it("3년제의 3년을 경력으로 읽지 않는다", () => {
+    expect(extractConditions("3년제 전문대 졸업 개발 경력 1년").career).toBe("개발 1년");
+  });
+
+  it("학력을 새로 답하면 예전 학년은 버린다", () => {
+    const prev = extractConditions("대학교 4학년 재학");
+    expect(mergeConditions(prev, { education_level: "고등학교 졸업" })).toEqual({ education_level: "고등학교 졸업" });
   });
 });
