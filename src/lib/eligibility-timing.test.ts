@@ -8,7 +8,7 @@ describe("findAvailableWhen (excluded-eligibility-timing)", () => {
   it("학력별 승인된 규칙의 시점을 그대로 돌려준다", () => {
     expect(findAvailableWhen("info-processing-engineer", { education_level: "대학교 재학" })).toEqual({
       kind: "known",
-      text: "졸업 예정 학기부터",
+      text: "4년제 대학 마지막 학년부터",
     });
     expect(findAvailableWhen("info-processing-engineer", { education_level: "고등학교 졸업" })).toEqual({
       kind: "known",

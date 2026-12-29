@@ -154,11 +154,11 @@ describe("D2 내 추천", () => {
       },
     );
 
-    it("대학교 재학 → 정보처리기사 제외 행에 \"졸업 예정 학기부터\"", () => {
+    it("대학교 재학 → 정보처리기사 제외 행에 \"4년제 대학 마지막 학년부터\"", () => {
       store(recommendedNone, { major: "컴퓨터공학", target_job: "데이터 분석가", education_level: "대학교 재학" });
       renderD2();
       const row = screen.getByText("제외: 정보처리기사").closest("li")!;
-      expect(row).toHaveTextContent("응시 가능 시점: 졸업 예정 학기부터");
+      expect(row).toHaveTextContent("응시 가능 시점: 4년제 대학 마지막 학년부터");
     });
 
     it("승인 전 규칙은 확인 중 (고등학교 졸업 · 정보보안기사)", () => {

@@ -154,11 +154,15 @@ export const EDUCATION_LEVELS = [
 
 export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
 
+/** 응시 자격이 갈리는 학력의 세부 (2026-12-29). 문장에 적었을 때만 읽고 따로 묻지 않는다 (P-04, P-08) */
+export type EducationDetail = "마지막 학년" | "저학년" | "2년제" | "3년제";
+
 /** AI에 보내는 입력. 전공·학력·경력·희망 직무 외 개인정보는 받지 않는다 (P-04, P-08) */
 export type RecommendationInput = {
   user_message: string;
   major?: string;
   target_job?: string;
   education_level?: EducationLevel;
+  education_detail?: EducationDetail;
   career?: string;
 };
