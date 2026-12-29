@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
-/** 상단 탭: 홈(D0) / AI 챗봇(D1) / 내 추천(D2). 현재 탭에 밑줄 (app-shell) */
+/** 상단 탭: 홈(D0) / 추천받기(D1) / 내 추천(D2). 현재 탭에 밑줄 (app-shell) */
 export const TABS = [
   { href: "/", label: "홈", match: (path: string) => path === "/" },
-  { href: "/chat", label: "AI 챗봇", match: (path: string) => path.startsWith("/chat") },
+  { href: "/chat", label: "추천받기", match: (path: string) => path.startsWith("/chat") },
   {
     href: "/recommendations",
     label: "내 추천",

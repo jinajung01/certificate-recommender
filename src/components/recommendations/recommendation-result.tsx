@@ -66,7 +66,7 @@ function NoResult() {
     <section className="flex flex-col gap-4" data-screen="D2-empty-session">
       {/* TODO(확인 필요): 추천 전에 [내 추천]으로 들어올 때의 화면·문구 미정 (Day 10 D0·D2: D2N으로 갈지 확정 필요) */}
       <p className="rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
-        아직 추천 결과가 없어요. AI 챗봇에 전공과 목표 직무를 알려 주시면 골라 드려요.
+        아직 추천 결과가 없어요. 추천받기에서 전공과 목표 직무를 알려 주시면 골라 드려요.
       </p>
       <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary, "lg:w-auto lg:self-start lg:px-8")}>
         나에게 맞는 자격증 추천받기

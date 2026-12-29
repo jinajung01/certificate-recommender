@@ -143,7 +143,7 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
 
   return (
     <div className="flex flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-[760px]">
-      <h1 className="sr-only">AI 챗봇</h1>
+      <h1 className="sr-only">추천받기</h1>
 
       <ol className="flex flex-col gap-3" aria-live="polite">
         {state.messages.map((message) => (

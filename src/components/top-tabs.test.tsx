@@ -18,16 +18,16 @@ describe("TopTabs (app-shell: 상단 탭 이동)", () => {
     pathname.current = "/";
   });
 
-  it("홈 / AI 챗봇 / 내 추천 탭이 D0·D1·D2 주소로 이어진다", () => {
+  it("홈 / 추천받기 / 내 추천 탭이 D0·D1·D2 주소로 이어진다", () => {
     render(<TopTabs />);
     expect(screen.getByRole("link", { name: "홈" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "AI 챗봇" })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("link", { name: "추천받기" })).toHaveAttribute("href", "/chat");
     expect(screen.getByRole("link", { name: "내 추천" })).toHaveAttribute("href", "/recommendations");
   });
 
   it.each([
     ["/", "홈"],
-    ["/chat", "AI 챗봇"],
+    ["/chat", "추천받기"],
     ["/recommendations", "내 추천"],
   ])("%s에서는 %s 탭만 현재 탭(밑줄)이다", (path, label) => {
     pathname.current = path;
@@ -92,7 +92,7 @@ describe("TopTabs (app-shell: 상단 탭 이동)", () => {
       vi.stubGlobal("matchMedia", () => ({ matches: true }));
       move("/", "/chat");
       expect(animate).not.toHaveBeenCalled();
-      expect(visibleUnderlines()).toEqual(["AI 챗봇"]);
+      expect(visibleUnderlines()).toEqual(["추천받기"]);
     });
   });
 });
