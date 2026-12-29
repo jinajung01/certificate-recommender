@@ -1,4 +1,4 @@
-import { EXAMPLE_URL, materials, type Material } from "@/mocks/materials";
+import { materials, type Material } from "@/mocks/materials";
 
 /**
  * D5 목록 고르기 (study-materials design 2).
@@ -15,13 +15,6 @@ export type MaterialsSelection = {
   books: Material[];
   courses: Material[];
 };
-
-/**
- * 실제 상품이 정해지기 전의 예시 항목인지. mocks/materials.ts에 판매처 주소를 넣으면 저절로 실제 상품으로 다룬다.
- */
-export function isExampleMaterial(material: Material): boolean {
-  return material.url.startsWith(EXAMPLE_URL);
-}
 
 function pick(list: Material[], kind: Material["kind"], max: number): Material[] {
   return list

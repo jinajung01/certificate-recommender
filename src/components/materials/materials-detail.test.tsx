@@ -3,12 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readMaterialClicks } from "@/lib/material-clicks";
 import { selectMaterials } from "@/lib/materials";
 import { getCert } from "@/mocks/certs";
-import { materials, type Material } from "@/mocks/materials";
+import type { Material } from "@/mocks/materials";
+import { exampleMaterials } from "@/mocks/materials.fixture";
 import type { CertId } from "@/mocks/types";
-import { AFFILIATE_NOTICE, EMPTY_TEXT, EXAMPLE_NOTICE, MaterialsDetail, MaterialsNotFound } from "./materials-detail";
+import { AFFILIATE_NOTICE, EMPTY_TEXT, MaterialsDetail, MaterialsNotFound, NO_AFFILIATE_NOTICE } from "./materials-detail";
 
 function renderD5(certId: CertId) {
-  return render(<MaterialsDetail cert={getCert(certId)!} selection={selectMaterials(certId)} />);
+  return render(<MaterialsDetail cert={getCert(certId)!} selection={selectMaterials(certId, exampleMaterials)} />);
 }
 
 const sentEvents = () => (window.dataLayer ?? []).map((e) => (e as IArguments)[1]);
@@ -58,11 +59,10 @@ describe("D5 교재·강의 추천 (study-materials)", () => {
 
   it("[자세히 보기] → 외부 이동 안내 → 닫기면 기록 없음, 이동하기면 새 창 + 기록 1건", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    const item: Material = { ...materials.find((m) => m.id === "ipe-course-1")!, title: "실제 강의", url: "https://store.test/course" };
+    const item: Material = { ...exampleMaterials.find((m) => m.id === "ipe-course-1")!, title: "실제 강의", url: "https://store.test/course" };
     render(
       <MaterialsDetail cert={getCert(item.certId)!} selection={selectMaterials(item.certId, [item])} />,
     );
-    expect(screen.queryByText(EXAMPLE_NOTICE)).toBeNull();
     const btn = screen.getByRole("button", { name: "실제 강의 자세히 보기" });
 
     fireEvent.click(btn);
@@ -91,16 +91,12 @@ describe("D5 교재·강의 추천 (study-materials)", () => {
     expect(Object.keys(clicks[0]).sort()).toEqual(["affiliate", "certId", "clickedAt", "kind", "materialId"]);
   });
 
-  it("예시 항목은 외부로 보내지 않고 아직 예시라고 알린다", async () => {
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
-    renderD5("info-processing-engineer");
-    expect(screen.getByText(EXAMPLE_NOTICE)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "정보처리기사 필기 기본서 (예시) 자세히 보기" }));
-    expect(await screen.findByText("아직 예시예요")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "이동하기" })).toBeNull();
-    expect(open).not.toHaveBeenCalled();
-    expect(readMaterialClicks()).toHaveLength(0);
-    expect(sentEvents()).toEqual(["click_material_item"]);
+  it("제휴 항목이 하나도 없으면 수수료를 받지 않는다고 알리고 \"제휴\"가 없다", () => {
+    const list = exampleMaterials.map((m) => ({ ...m, affiliate: false }));
+    render(<MaterialsDetail cert={getCert("info-processing-engineer")!} selection={selectMaterials("info-processing-engineer", list)} />);
+    expect(screen.getByTestId("affiliate-notice")).toHaveTextContent(NO_AFFILIATE_NOTICE);
+    expect(screen.queryByText(AFFILIATE_NOTICE)).toBeNull();
+    expect(screen.queryByText("제휴")).toBeNull();
   });
 
   it("D5P: 교재만 있으면 강의 영역이 통째로 없다", () => {

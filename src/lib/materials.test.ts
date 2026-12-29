@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { isKnownCertId } from "@/mocks/certs";
 import { materials, type Material } from "@/mocks/materials";
-import { isExampleMaterial, MAX_BOOKS, MAX_COURSES, selectMaterials } from "./materials";
+import { exampleMaterials } from "@/mocks/materials.fixture";
+import { MAX_BOOKS, MAX_COURSES, selectMaterials } from "./materials";
 
 describe("selectMaterials (study-materials)", () => {
   it("D5: 정보처리기사는 교재·강의 둘 다, 상한(교재 3·강의 2)까지", () => {
-    const r = selectMaterials("info-processing-engineer");
+    const r = selectMaterials("info-processing-engineer", exampleMaterials);
     expect(r.state).toBe("D5");
     expect(r.books).toHaveLength(MAX_BOOKS);
     expect(r.courses).toHaveLength(MAX_COURSES);
@@ -13,29 +14,29 @@ describe("selectMaterials (study-materials)", () => {
   });
 
   it("승인 전 항목은 빠진다", () => {
-    const r = selectMaterials("info-processing-engineer");
+    const r = selectMaterials("info-processing-engineer", exampleMaterials);
     expect(r.courses.map((m) => m.id)).not.toContain("ipe-course-3");
   });
 
   it("링크가 없는 항목은 빠진다", () => {
-    const src: Material[] = [{ ...materials[0], url: "" }];
-    expect(selectMaterials(materials[0].certId, src).state).toBe("D5N");
+    const src: Material[] = [{ ...exampleMaterials[0], url: "" }];
+    expect(selectMaterials(exampleMaterials[0].certId, src).state).toBe("D5N");
   });
 
   it("D5P: 빅데이터분석기사는 교재만", () => {
-    const r = selectMaterials("bigdata-analysis-engineer");
+    const r = selectMaterials("bigdata-analysis-engineer", exampleMaterials);
     expect(r.state).toBe("D5P");
     expect(r.courses).toHaveLength(0);
   });
 
   it("D5N: 컴퓨터활용능력 1급은 없음", () => {
-    expect(selectMaterials("computer-specialist-level-1")).toEqual({ state: "D5N", books: [], courses: [] });
+    expect(selectMaterials("computer-specialist-level-1", exampleMaterials)).toEqual({ state: "D5N", books: [], courses: [] });
   });
 
   it("순서는 운영자 순서(order)만 따르고 제휴 여부를 바꿔도 같다 (P-10)", () => {
-    const base = selectMaterials("info-processing-engineer");
+    const base = selectMaterials("info-processing-engineer", exampleMaterials);
     expect(base.books[0].affiliate).toBe(false); // 비제휴가 1번이어도 먼저 나온다
-    const flipped = materials.map((m) => ({ ...m, affiliate: !m.affiliate }));
+    const flipped = exampleMaterials.map((m) => ({ ...m, affiliate: !m.affiliate }));
     const r = selectMaterials("info-processing-engineer", flipped);
     expect(r.books.map((m) => m.id)).toEqual(base.books.map((m) => m.id));
     expect(r.courses.map((m) => m.id)).toEqual(base.courses.map((m) => m.id));
@@ -45,7 +46,11 @@ describe("selectMaterials (study-materials)", () => {
     for (const m of materials) expect(isKnownCertId(m.certId)).toBe(true);
   });
 
-  it("예시 주소인 항목만 이름에 (예시)가 붙는다 (CLAUDE.md 4)", () => {
-    for (const m of materials) expect(m.title.includes("(예시)")).toBe(isExampleMaterial(m));
+  it("화면에 나오는 항목은 예시가 아닌 판매처 상품 페이지다 (materials-entry)", () => {
+    for (const m of materials) {
+      expect(m.url).toMatch(/^https:\/\/www\.(yes24\.com\/product\/goods\/\d+|inflearn\.com\/course\/\S+)$/);
+      expect(m.title).not.toContain("예시");
+    }
+    expect(new Set(materials.map((m) => m.url)).size).toBe(materials.length);
   });
 });

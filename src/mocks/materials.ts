@@ -1,13 +1,10 @@
 import type { CertId } from "./types";
 
 /**
- * D5 교재·강의 Mock (study-materials design 1).
+ * D5 교재·강의 (study-materials design 1, materials-entry).
  * 순서는 운영자가 정한 `order`만 쓴다. 수수료 값은 데이터에 두지 않는다 (P-10, NFR-04).
- * 이름에 "(예시)"를 붙이고 링크는 예시 주소다. 실제 상품처럼 보이지 않게 한다 (CLAUDE.md 4).
- * 시나리오: 정보처리기사 = 교재 3(+초과 1) + 강의 2(+승인 전 1), 비제휴가 1번 → D5
- *          빅데이터분석기사 = 교재만 → D5P / 컴퓨터활용능력 1급 = 없음 → D5N
- * 실제 상품을 넣는 법: 예시 줄을 지우고 title(실제 이름), url(판매처 상품 페이지), affiliate(제휴 링크인지), order, approved를 채운다.
- *          항목이 있는 자격증만 상세 화면에 [추천 교재·강의 보기]가 생긴다
+ * 2026-12-29에 예스24(책)와 인프런(강의) 상품 페이지에서 이름과 판매 중임을 확인했다. 아직 제휴 가입 전이라 모두 일반 링크다.
+ * 항목이 있는 자격증만 상세 화면에 [추천 교재·강의 보기]가 생긴다.
  * TODO(확인 필요): KAN-34 제휴처·수수료 조건, KAN-35 자격증별 고르는 기준 미정
  */
 export type MaterialKind = "book" | "course";
@@ -27,26 +24,26 @@ export type Material = {
   approved: boolean;
 };
 
-/** 아직 상품이 정해지지 않은 예시 주소. 이 주소의 항목은 외부로 보내지 않는다 (lib/materials.ts isExampleMaterial) */
-export const EXAMPLE_URL = "https://example.com/study-materials";
+/** 상품 페이지를 확인한 날 */
+export const MATERIALS_CHECKED_ON = "2026-12-29";
+
+const YES24 = "https://www.yes24.com/product/goods";
+const INFLEARN = "https://www.inflearn.com/course";
 
 export const materials: Material[] = [
-  // 정보처리기사 (D5)
-  { id: "ipe-book-1", certId: "info-processing-engineer", kind: "book", title: "정보처리기사 필기 기본서 (예시)", url: `${EXAMPLE_URL}/ipe-book-1`, affiliate: false, order: 1, approved: true },
-  { id: "ipe-book-2", certId: "info-processing-engineer", kind: "book", title: "정보처리기사 필기 기출문제집 (예시)", url: `${EXAMPLE_URL}/ipe-book-2`, affiliate: true, order: 2, approved: true },
-  { id: "ipe-book-3", certId: "info-processing-engineer", kind: "book", title: "정보처리기사 실기 기본서 (예시)", url: `${EXAMPLE_URL}/ipe-book-3`, affiliate: true, order: 3, approved: true },
-  { id: "ipe-book-4", certId: "info-processing-engineer", kind: "book", title: "정보처리기사 실기 기출문제집 (예시)", url: `${EXAMPLE_URL}/ipe-book-4`, affiliate: true, order: 4, approved: true },
-  { id: "ipe-course-1", certId: "info-processing-engineer", kind: "course", title: "정보처리기사 필기 한 번에 끝내기 강의 (예시)", url: `${EXAMPLE_URL}/ipe-course-1`, affiliate: true, order: 1, approved: true },
-  { id: "ipe-course-2", certId: "info-processing-engineer", kind: "course", title: "정보처리기사 실기 코딩 문제 풀이 강의 (예시)", url: `${EXAMPLE_URL}/ipe-course-2`, affiliate: false, order: 2, approved: true },
-  { id: "ipe-course-3", certId: "info-processing-engineer", kind: "course", title: "정보처리기사 요약 특강 (예시)", url: `${EXAMPLE_URL}/ipe-course-3`, affiliate: true, order: 3, approved: false },
-
-  // 빅데이터분석기사 (D5P: 교재만)
-  { id: "bda-book-1", certId: "bigdata-analysis-engineer", kind: "book", title: "빅데이터분석기사 필기 기본서 (예시)", url: `${EXAMPLE_URL}/bda-book-1`, affiliate: true, order: 1, approved: true },
-  { id: "bda-book-2", certId: "bigdata-analysis-engineer", kind: "book", title: "빅데이터분석기사 실기 R·파이썬 (예시)", url: `${EXAMPLE_URL}/bda-book-2`, affiliate: false, order: 2, approved: true },
-
-  // 정보보안기사: 교재 1 + 강의 1
-  { id: "ise-book-1", certId: "info-security-engineer", kind: "book", title: "정보보안기사 필기 기본서 (예시)", url: `${EXAMPLE_URL}/ise-book-1`, affiliate: true, order: 1, approved: true },
-  { id: "ise-course-1", certId: "info-security-engineer", kind: "course", title: "정보보안기사 실기 서술형 대비 강의 (예시)", url: `${EXAMPLE_URL}/ise-course-1`, affiliate: true, order: 1, approved: true },
-
-  // 컴퓨터활용능력 1급·정보관리기술사: 없음 (D5N)
+  { id: "sqld-book-1", certId: "sqld", kind: "book", title: "2027 이기적 SQLD SQL 개발자 이론+기출문제", url: `${YES24}/196521682`, affiliate: false, order: 1, approved: true },
+  { id: "sqld-course-1", certId: "sqld", kind: "course", title: "[2027] SQLD 문제가 어려운 당신을 위한 노랭이 176 문제 풀이", url: `${INFLEARN}/2025-sqld-올인원`, affiliate: false, order: 1, approved: true },
+  { id: "adsp-book-1", certId: "adsp", kind: "book", title: "2027 이기적 ADsP 데이터분석 준전문가 이론+기출문제", url: `${YES24}/194648339`, affiliate: false, order: 1, approved: true },
+  { id: "adsp-course-1", certId: "adsp", kind: "course", title: "[2026 신규] 데이터분석 준전문가(ADsP) 자격증", url: `${INFLEARN}/데이터분석-준전문가-자격증`, affiliate: false, order: 1, approved: true },
+  { id: "bda-book-1", certId: "bigdata-analysis-engineer", kind: "book", title: "2027 빠르게 따는 빅데이터분석기사 필기", url: `${YES24}/193350992`, affiliate: false, order: 1, approved: true },
+  { id: "bda-book-2", certId: "bigdata-analysis-engineer", kind: "book", title: "2027 빠르게 따는 빅데이터분석기사 실기(Python)", url: `${YES24}/196106713`, affiliate: false, order: 2, approved: true },
+  { id: "bda-course-1", certId: "bigdata-analysis-engineer", kind: "course", title: "[퇴근후딴짓] 빅데이터 분석기사 실기 (작업형1,2,3)", url: `${INFLEARN}/빅데이터-분석기사-실기`, affiliate: false, order: 1, approved: true },
+  { id: "biv-book-1", certId: "business-info-visualization", kind: "book", title: "2026 최적합 경영정보시각화능력 필기", url: `${YES24}/177298836`, affiliate: false, order: 1, approved: true },
+  { id: "biv-book-2", certId: "business-info-visualization", kind: "book", title: "2026 시나공 경영정보시각화능력 실기 파워BI", url: `${YES24}/147562292`, affiliate: false, order: 2, approved: true },
+  { id: "ssa-book-1", certId: "social-survey-analyst-level-2", kind: "book", title: "2027 해커스 사회조사분석사 2급 필기 한권합격+무료특강", url: `${YES24}/199880813`, affiliate: false, order: 1, approved: true },
+  { id: "csl1-book-1", certId: "computer-specialist-level-1", kind: "book", title: "2027 한 권으로 끝내는 시나공 컴활 1급 필기+실기", url: `${YES24}/196903957`, affiliate: false, order: 1, approved: true },
+  { id: "ipe-book-1", certId: "info-processing-engineer", kind: "book", title: "2027 수제비 정보처리기사 필기 기본서", url: `${YES24}/199254139`, affiliate: false, order: 1, approved: true },
+  { id: "ipe-book-2", certId: "info-processing-engineer", kind: "book", title: "2027 이기적 정보처리기사 실기 최신문제집 2주 패스", url: `${YES24}/195827803`, affiliate: false, order: 2, approved: true },
+  { id: "gtq-book-1", certId: "gtq", kind: "book", title: "2027 이기적 GTQ 포토샵 1급 기본서(ver.CC)", url: `${YES24}/195811384`, affiliate: false, order: 1, approved: true },
+  { id: "gtqi-book-1", certId: "gtqi", kind: "book", title: "2027 이기적 GTQ 일러스트 1급 기본서(ver.CC)", url: `${YES24}/192173379`, affiliate: false, order: 1, approved: true },
 ];

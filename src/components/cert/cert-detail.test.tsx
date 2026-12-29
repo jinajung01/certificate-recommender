@@ -116,7 +116,7 @@ describe("D3 자격증 상세", () => {
     fireEvent.click(link);
     expect(window.dataLayer.map((e) => (e as IArguments)[1])).toContain("click_materials");
     unmount();
-    renderD3("gtq");
+    renderD3("info-management-pe");
     expect(screen.queryByRole("link", { name: MATERIALS_LABEL })).toBeNull();
     expect(screen.getByText(MATERIALS_PREPARING)).toBeInTheDocument();
   });
