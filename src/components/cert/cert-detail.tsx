@@ -5,10 +5,12 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { appButtonClass } from "@/components/button-styles";
 import { ExternalLinkDialog } from "@/components/external-link-dialog";
 import { ScheduleSection, StudySection } from "@/components/schedule/schedule-sections";
+import { MaterialsCard } from "./materials-card";
 import { ReportNotHelpful } from "./report-not-helpful";
 import { StudyPlanCard } from "./study-plan-card";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
+import { selectMaterials } from "@/lib/materials";
 import { nextExam } from "@/lib/next-exam";
 import { selectPostings } from "@/lib/postings";
 import { EVENT_VIEW_CERT_DETAIL, track } from "@/lib/track";
@@ -26,8 +28,8 @@ const currentMinute = () => Math.floor(Date.now() / MINUTE);
 
 /**
  * D3 · 자격증 상세 (D3 / D3P / D3N). Day 10 D3 노출 문구를 따른다.
- * 구성: [←] → 이름·안내 → 요약 → 시험 일정과 비용 → 공부 계획 카드 → 공부 시작하기 → 우대 공고 → 하단 버튼
- * D5(교재·강의)는 아직 예시 데이터뿐이라 여기서 연결하지 않는다 (pc-layout)
+ * 구성: [←] → 이름·안내 → 요약 → 시험 일정과 비용 → 공부 계획 카드 → 교재·강의 → 공부 시작하기 → 우대 공고 → 하단 버튼
+ * 교재·강의는 연결할 항목이 있을 때만 D5로 가는 버튼을 둔다 (materials-entry)
  * 정책: P-06 우대 공고 노출 (출처 있는 공고만, 외부 이동 안내, 적으면 "근거 부족")
  */
 export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Posting[]; back: ReactNode }) {
@@ -79,8 +81,9 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
       </div>
 
       {/* 6칸(제목부터 하단 버튼까지)에 걸쳐 두어, 왼쪽을 내리는 동안 카드가 따라온다 */}
-      <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-6 lg:row-start-2">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-6 lg:row-start-2">
         <StudyPlanCard cert={cert} exam={nextExam(cert, schedule, now)} />
+        <MaterialsCard cert={cert} hasMaterials={selectMaterials(cert.id).state !== "D5N"} />
       </div>
 
       <div className="lg:col-start-1">

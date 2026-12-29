@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BookOpen, ChevronLeft, PlayCircle } from "lucide-react";
 import { appButtonClass } from "@/components/button-styles";
 import { buttonVariants } from "@/components/ui/button";
-import type { MaterialsSelection } from "@/lib/materials";
+import { isExampleMaterial, type MaterialsSelection } from "@/lib/materials";
 import { cn } from "@/lib/utils";
 import type { Material } from "@/mocks/materials";
 import type { Cert } from "@/mocks/types";
@@ -11,6 +11,7 @@ import { MaterialLink } from "./material-link";
 /** P-10 제휴 안내 문구 (Day 10 D5). 목록이 하나라도 보이면 항상 노출 */
 export const AFFILIATE_NOTICE = "이 링크로 구매하면 서비스가 수수료를 받을 수 있어요.";
 export const AFFILIATE_BADGE = "제휴";
+export const EXAMPLE_NOTICE = "지금은 화면을 보여 주는 예시 목록이에요. 실제 교재·강의는 고르고 있어요.";
 // TODO(확인 필요): D5N 화면·문구 없음 (Day 10 D5, KAN-36). 임시 문구
 export const EMPTY_TEXT = "아직 이 자격증에 연결된 교재·강의가 없어요.";
 
@@ -75,6 +76,7 @@ function MaterialList({ title, items }: { title: string; items: Material[] }) {
  */
 export function MaterialsDetail({ cert, selection }: { cert: Cert; selection: MaterialsSelection }) {
   const { state, books, courses } = selection;
+  const hasExample = [...books, ...courses].some(isExampleMaterial);
   const back = `/certs/${cert.id}`;
 
   return (
@@ -87,6 +89,9 @@ export function MaterialsDetail({ cert, selection }: { cert: Cert; selection: Ma
       <div className="-mt-2">
         <Back href={back} />
       </div>
+      {hasExample ? (
+        <p className="rounded-xl bg-secondary px-4 py-3 text-[15px] leading-relaxed break-keep text-foreground">{EXAMPLE_NOTICE}</p>
+      ) : null}
       {/* Day 10 D5 구성에 제목이 없어 화면에는 보이지 않게 둔다(화면 읽기용) */}
       <h1 className="sr-only">{cert.name} 교재·강의 추천</h1>
 

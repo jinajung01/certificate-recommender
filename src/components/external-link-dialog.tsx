@@ -17,9 +17,12 @@ export function ExternalLinkDialog({
   children,
   className,
   "aria-label": ariaLabel,
+  onOpen,
   onConfirm,
 }: {
   href: string;
+  /** 버튼을 눌러 안내를 열 때 불린다 */
+  onOpen?: () => void;
   onConfirm?: () => void;
   children: ReactNode;
   className?: string;
@@ -38,7 +41,10 @@ export function ExternalLinkDialog({
       <button
         type="button"
         aria-label={ariaLabel}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          onOpen?.();
+          setOpen(true);
+        }}
         className={cn(
           "inline-flex h-11 shrink-0 items-center rounded-lg px-2 text-[15px] font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
           className,

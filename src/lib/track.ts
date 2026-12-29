@@ -6,12 +6,21 @@ export const EVENT_VIEW_RECOMMENDATIONS = "view_recommendations";
 export const EVENT_CLICK_RECOMMENDATION = "click_recommendation";
 export const EVENT_VIEW_CERT_DETAIL = "view_cert_detail";
 export const EVENT_CLICK_STUDY_PLAN = "click_study_plan";
+/** 상세에서 [추천 교재·강의 보기]를 누름 */
+export const EVENT_CLICK_MATERIALS = "click_materials";
+/** 목록에서 항목의 [자세히 보기]를 누름 (예시 항목 포함, 관심을 본다) */
+export const EVENT_CLICK_MATERIAL_ITEM = "click_material_item";
+/** 안내에서 [이동하기]를 눌러 판매처로 실제로 나감 */
+export const EVENT_CLICK_MATERIAL_STORE = "click_material_store";
 
 type EventName =
   | typeof EVENT_VIEW_RECOMMENDATIONS
   | typeof EVENT_CLICK_RECOMMENDATION
   | typeof EVENT_VIEW_CERT_DETAIL
-  | typeof EVENT_CLICK_STUDY_PLAN;
+  | typeof EVENT_CLICK_STUDY_PLAN
+  | typeof EVENT_CLICK_MATERIALS
+  | typeof EVENT_CLICK_MATERIAL_ITEM
+  | typeof EVENT_CLICK_MATERIAL_STORE;
 
 declare global {
   interface Window {

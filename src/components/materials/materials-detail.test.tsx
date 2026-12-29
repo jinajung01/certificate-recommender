@@ -3,14 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readMaterialClicks } from "@/lib/material-clicks";
 import { selectMaterials } from "@/lib/materials";
 import { getCert } from "@/mocks/certs";
+import { materials, type Material } from "@/mocks/materials";
 import type { CertId } from "@/mocks/types";
-import { AFFILIATE_NOTICE, EMPTY_TEXT, MaterialsDetail, MaterialsNotFound } from "./materials-detail";
+import { AFFILIATE_NOTICE, EMPTY_TEXT, EXAMPLE_NOTICE, MaterialsDetail, MaterialsNotFound } from "./materials-detail";
 
 function renderD5(certId: CertId) {
   return render(<MaterialsDetail cert={getCert(certId)!} selection={selectMaterials(certId)} />);
 }
 
-beforeEach(() => sessionStorage.clear());
+const sentEvents = () => (window.dataLayer ?? []).map((e) => (e as IArguments)[1]);
+
+beforeEach(() => {
+  sessionStorage.clear();
+  window.dataLayer = [];
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("D5 교재·강의 추천 (study-materials)", () => {
@@ -52,8 +58,12 @@ describe("D5 교재·강의 추천 (study-materials)", () => {
 
   it("[자세히 보기] → 외부 이동 안내 → 닫기면 기록 없음, 이동하기면 새 창 + 기록 1건", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    renderD5("info-processing-engineer");
-    const btn = screen.getByRole("button", { name: "정보처리기사 필기 한 번에 끝내기 강의 (예시) 자세히 보기" });
+    const item: Material = { ...materials.find((m) => m.id === "ipe-course-1")!, title: "실제 강의", url: "https://store.test/course" };
+    render(
+      <MaterialsDetail cert={getCert(item.certId)!} selection={selectMaterials(item.certId, [item])} />,
+    );
+    expect(screen.queryByText(EXAMPLE_NOTICE)).toBeNull();
+    const btn = screen.getByRole("button", { name: "실제 강의 자세히 보기" });
 
     fireEvent.click(btn);
     expect(await screen.findByText("외부 사이트로 이동해요")).toBeInTheDocument();
@@ -64,7 +74,7 @@ describe("D5 교재·강의 추천 (study-materials)", () => {
     fireEvent.click(btn);
     fireEvent.click(await screen.findByRole("button", { name: "이동하기" }));
     expect(open).toHaveBeenCalledWith(
-      "https://example.com/study-materials/ipe-course-1",
+      "https://store.test/course",
       "_blank",
       "noopener,noreferrer",
     );
@@ -76,8 +86,21 @@ describe("D5 교재·강의 추천 (study-materials)", () => {
       kind: "course",
       affiliate: true,
     });
+    expect(sentEvents()).toEqual(["click_material_item", "click_material_item", "click_material_store"]);
     // 개인정보 없음 (P-08)
     expect(Object.keys(clicks[0]).sort()).toEqual(["affiliate", "certId", "clickedAt", "kind", "materialId"]);
+  });
+
+  it("예시 항목은 외부로 보내지 않고 아직 예시라고 알린다", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderD5("info-processing-engineer");
+    expect(screen.getByText(EXAMPLE_NOTICE)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "정보처리기사 필기 기본서 (예시) 자세히 보기" }));
+    expect(await screen.findByText("아직 예시예요")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "이동하기" })).toBeNull();
+    expect(open).not.toHaveBeenCalled();
+    expect(readMaterialClicks()).toHaveLength(0);
+    expect(sentEvents()).toEqual(["click_material_item"]);
   });
 
   it("D5P: 교재만 있으면 강의 영역이 통째로 없다", () => {

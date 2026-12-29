@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isKnownCertId } from "@/mocks/certs";
 import { materials, type Material } from "@/mocks/materials";
-import { MAX_BOOKS, MAX_COURSES, selectMaterials } from "./materials";
+import { isExampleMaterial, MAX_BOOKS, MAX_COURSES, selectMaterials } from "./materials";
 
 describe("selectMaterials (study-materials)", () => {
   it("D5: 정보처리기사는 교재·강의 둘 다, 상한(교재 3·강의 2)까지", () => {
@@ -45,7 +45,7 @@ describe("selectMaterials (study-materials)", () => {
     for (const m of materials) expect(isKnownCertId(m.certId)).toBe(true);
   });
 
-  it("Mock 이름은 예시임을 드러낸다 (CLAUDE.md 4)", () => {
-    for (const m of materials) expect(m.title).toContain("(예시)");
+  it("예시 주소인 항목만 이름에 (예시)가 붙는다 (CLAUDE.md 4)", () => {
+    for (const m of materials) expect(m.title.includes("(예시)")).toBe(isExampleMaterial(m));
   });
 });

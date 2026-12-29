@@ -5,6 +5,7 @@ import { getPostings } from "@/mocks/postings";
 import type { CertId } from "@/mocks/types";
 import { BackLinkView } from "./back-link";
 import { CertDetail, CertNotFound } from "./cert-detail";
+import { MATERIALS_LABEL, MATERIALS_PREPARING } from "./materials-card";
 import { STUDY_PLAN_LABEL, STUDY_PLAN_PREPARING } from "./study-plan-card";
 
 const searchParams = vi.hoisted(() => ({ value: new URLSearchParams() }));
@@ -105,6 +106,19 @@ describe("D3 자격증 상세", () => {
     fireEvent.click(screen.getByRole("button", { name: "GTQ(포토샵) 공식 사이트 열기" }));
     fireEvent.click(await screen.findByRole("button", { name: "이동하기" }));
     expect(open).toHaveBeenCalledWith("https://license.kpc.or.kr/", "_blank", "noopener,noreferrer");
+  });
+
+  it("교재·강의: 항목이 있으면 D5로 가는 버튼, 없으면 버튼 없이 고르는 중이라고 알린다", () => {
+    window.dataLayer = [];
+    const { unmount } = renderD3("info-processing-engineer");
+    const link = screen.getByRole("link", { name: MATERIALS_LABEL });
+    expect(link).toHaveAttribute("href", "/certs/info-processing-engineer/materials");
+    fireEvent.click(link);
+    expect(window.dataLayer.map((e) => (e as IArguments)[1])).toContain("click_materials");
+    unmount();
+    renderD3("gtq");
+    expect(screen.queryByRole("link", { name: MATERIALS_LABEL })).toBeNull();
+    expect(screen.getByText(MATERIALS_PREPARING)).toBeInTheDocument();
   });
 
   it("[다른 자격증 보기]는 D2로, 하단 버튼 영역은 [←]와 떨어져 있다", () => {
