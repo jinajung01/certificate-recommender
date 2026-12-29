@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { LogoMark, LogoName } from "@/components/logo-mark";
 import { TopTabs } from "@/components/top-tabs";
-import { LANDING_URL, SERVICE_NAME, SERVICE_NAME_EN } from "@/lib/brand";
+import { LANDING_URL, SERVICE_NAME_EN } from "@/lib/brand";
 
 /**
  * 화면 위 머리말 (app-shell, desktop-web). 휴대폰·태블릿에서는 상단 탭만 보이고,
@@ -12,10 +13,11 @@ export function AppHeader() {
       <div className="mx-auto flex w-full max-w-[440px] items-center md:max-w-[640px] lg:max-w-[1040px] lg:gap-8 lg:px-8">
         <Link
           href="/"
-          className="hidden rounded-lg text-lg font-bold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring lg:block"
+          className="hidden items-center gap-2 rounded-lg text-lg font-bold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex"
         >
-          {SERVICE_NAME}{" "}
-          <span className="ml-1 text-xs font-medium tracking-wide text-muted-foreground">{SERVICE_NAME_EN}</span>
+          <LogoMark className="h-7 w-auto shrink-0" />
+          <LogoName />{" "}
+          <span className="text-xs font-medium tracking-wide text-muted-foreground">{SERVICE_NAME_EN}</span>
         </Link>
         <TopTabs />
         <a
