@@ -146,6 +146,69 @@
     animation-delay: 1.75s;
   }
 }
+/*
+ * 홈의 이어지는 길 (home-refresh). PC는 공부 계획 카드의 움직임을 길이에 맞게 늘려 쓰고(2.2초),
+ * 휴대폰은 칸마다 0.6초씩 차례로 내려간다. 기본 모습은 다 그려진 그림이다.
+ */
+.steps-light {
+  top: 0;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .steps-road[data-play="true"] .plan-reveal,
+  .steps-road[data-play="true"] .plan-light {
+    animation-duration: 2.2s;
+  }
+  .steps-road[data-play="true"] .plan-star {
+    animation-delay: 2.1s;
+  }
+  .steps-road[data-play="true"] g .plan-spark,
+  .steps-road[data-play="true"] g:nth-of-type(n) .plan-spark {
+    animation-delay: 2.3s;
+  }
+  .steps-star {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .steps-list[data-play="false"] .steps-line {
+    clip-path: inset(0 0 100% 0);
+  }
+  .steps-list[data-play="false"] .steps-star {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  .steps-list[data-play="true"] .steps-line {
+    animation: steps-draw 0.6s calc(var(--step) * 0.6s) linear both;
+  }
+  .steps-list[data-play="true"] .steps-light {
+    animation: steps-travel 0.6s calc(var(--step) * 0.6s) linear both;
+  }
+  .steps-list[data-play="true"] .steps-star {
+    animation: plan-star 0.7s 1.75s ease-out both;
+  }
+}
+@keyframes steps-draw {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes steps-travel {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: calc(100% - 10px);
+    opacity: 0;
+  }
+}
 @keyframes plan-draw {
   from {
     stroke-dashoffset: 1;
