@@ -11,6 +11,9 @@ import type { MockBehavior } from "@/lib/ai";
 import {
   DELAY_HELP_TEXT,
   DELAY_REASON_TEXT,
+  EXAMPLE_HELP_TEXT,
+  EXAMPLE_LABEL,
+  EXAMPLE_MESSAGES,
   FALLBACK_HELP_TEXT,
   FALLBACK_LINK_TEXT,
   INPUT_PLACEHOLDER,
@@ -96,6 +99,8 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
   const lastFilled = useRef<string | null>(null);
   const listEnd = useRef<HTMLDivElement>(null);
   const loading = state.phase === "loading";
+  // 예시는 대화를 시작하기 전에만 보인다 (chat-example-tap)
+  const showExamples = state.messages.length === 1;
   const lastQuestionId = [...state.messages].reverse().find((m) => m.role === "ai" && m.kind === "question")?.id;
 
   useEffect(() => {
@@ -165,6 +170,7 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
       {demo ? (
         <DemoControls onFill={handleFill} failMode={failMode} onFailModeChange={handleFailMode} notice={notice} />
       ) : null}
+      {showExamples ? <ExampleMessages onSend={(example) => send(example).done} /> : null}
       <form onSubmit={preventSubmit} className="flex gap-2">
         <label htmlFor="chat-input" className="sr-only">
           전공과 목표 직무 입력
@@ -191,6 +197,30 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
           전송
         </ActiveButton>
       </form>
+      </div>
+    </div>
+  );
+}
+
+/** 누르면 그 문장이 그대로 보내지는 예시. 직접 쓰는 입력칸보다 눈에 덜 띄게 둔다 */
+function ExampleMessages({ onSend }: { onSend: (example: string) => Promise<void> }) {
+  return (
+    <div role="group" aria-labelledby="chat-examples" className="flex flex-col gap-2 pb-2">
+      <p id="chat-examples" className="text-sm font-medium text-foreground">
+        {EXAMPLE_LABEL}
+      </p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{EXAMPLE_HELP_TEXT}</p>
+      <div className="flex flex-col items-start gap-2">
+        {EXAMPLE_MESSAGES.map((example) => (
+          <ActiveButton
+            key={example}
+            variant="secondary"
+            onClick={() => onSend(example)}
+            className="h-11 w-auto max-w-full px-4 text-sm font-normal"
+          >
+            {example}
+          </ActiveButton>
+        ))}
       </div>
     </div>
   );

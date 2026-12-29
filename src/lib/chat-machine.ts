@@ -24,7 +24,15 @@ export type ChatState = {
 /* Day 10 노출 문구 */
 export const GREETING =
   "전공과 목표 직무를 알려 주세요. 경력이 있다면 함께 적어 주시면 더 정확하게 추천해 드려요.";
-export const INPUT_PLACEHOLDER = "예: 컴퓨터공학 전공, 데이터 분석 직무 희망";
+/** 누르면 그대로 보내지는 예시 문장 (chat-example-tap). 첫 문장은 입력칸 안내와 같다 */
+export const EXAMPLE_MESSAGES = [
+  "컴퓨터공학 전공, 데이터 분석 직무 희망",
+  "시각디자인 전공, 디자인 직무 희망",
+  "경영학 전공, AI PM 직무 희망",
+] as const;
+export const EXAMPLE_LABEL = "예시로 해 보기";
+export const EXAMPLE_HELP_TEXT = "누르면 바로 보내져요. 내 조건은 아래에 직접 써 주세요.";
+export const INPUT_PLACEHOLDER = `예: ${EXAMPLE_MESSAGES[0]}`;
 export const DELAY_TEXT = "답변이 늦어지고 있어요. 입력한 내용은 그대로 있으니 다시 시도해 주세요.";
 
 /**

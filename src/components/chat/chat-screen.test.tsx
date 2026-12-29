@@ -6,6 +6,8 @@ import {
   DELAY_HELP_TEXT,
   DELAY_REASON_TEXT,
   DELAY_TEXT,
+  EXAMPLE_LABEL,
+  EXAMPLE_MESSAGES,
   FALLBACK_HELP_TEXT,
   FALLBACK_LINK_TEXT,
   GREETING,
@@ -310,5 +312,46 @@ describe("AI 3장면 보강 (2026-12-18, 13일차 기준)", () => {
     await flush();
     await advance(LATENCY);
     expect(push).toHaveBeenCalledWith("/recommendations");
+  });
+});
+
+describe("예시 문장 눌러서 보내기 (chat-example-tap)", () => {
+  const examples = () => screen.queryByRole("group", { name: EXAMPLE_LABEL });
+
+  it.each(EXAMPLE_MESSAGES)("'%s'를 누르면 바로 보내지고, 직무를 다시 묻지 않고 학력만 고르면 추천으로 간다", async (example) => {
+    render(<ChatScreen />);
+    fireEvent.click(screen.getByRole("button", { name: example }));
+    await flush();
+    expect(screen.getByText(example)).toBeInTheDocument();
+    expect(examples()).toBeNull();
+    await advance(LATENCY);
+    expect(screen.getByText("최종 학력을 골라 주세요.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "대학교 졸업 (예정 포함)" }));
+    await flush();
+    await advance(LATENCY);
+    expect(push).toHaveBeenCalledWith("/recommendations");
+    expect(JSON.parse(sessionStorage.getItem(RESULT_STORAGE_KEY)!).response.recommendations).toHaveLength(3);
+  });
+
+  it("빠르게 두 번 눌러도 요청은 한 번", async () => {
+    render(<ChatScreen />);
+    const button = screen.getByRole("button", { name: EXAMPLE_MESSAGES[0] });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await flush();
+    expect(aiSpy.calls).toBe(1);
+  });
+
+  it("직접 써서 보내도 예시가 사라지고, 입력칸에 쓰던 글은 예시를 눌러도 남는다", async () => {
+    const { unmount } = render(<ChatScreen />);
+    await type("컴퓨터공학 전공이에요.");
+    expect(examples()).toBeNull();
+    unmount();
+
+    render(<ChatScreen />);
+    fireEvent.change(input(), { target: { value: "쓰던 글" } });
+    fireEvent.click(screen.getByRole("button", { name: EXAMPLE_MESSAGES[1] }));
+    await flush();
+    expect(input().value).toBe("쓰던 글");
   });
 });
