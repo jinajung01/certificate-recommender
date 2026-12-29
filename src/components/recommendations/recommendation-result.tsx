@@ -9,11 +9,15 @@ import { CHECKING_LABEL, parseAiResponse } from "@/lib/catalog";
 import { MAX_RECOMMENDATIONS, resultScreen } from "@/lib/chat-machine";
 import { findAvailableWhen } from "@/lib/eligibility-timing";
 import type { Conditions } from "@/lib/extract";
-import { educationLabel } from "@/lib/format";
+import { educationLabel, formatDate } from "@/lib/format";
+import { nextExam, type NextExam } from "@/lib/next-exam";
 import { readResultRaw, subscribeResult, type StoredResult } from "@/lib/session-store";
+import { EVENT_VIEW_RECOMMENDATIONS, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { getCert } from "@/mocks/certs";
+import { getSchedule } from "@/mocks/schedules";
 import type { AiResponse } from "@/mocks/types";
+import { StudyPlanButton } from "./study-plan-button";
 
 /** P-09 고지 문구. AI 응답이 아니라 화면이 고정으로 붙인다 */
 export const DISCLAIMER = "입력하신 학력·경력으로 판단한 결과예요. 최종 응시 자격은 시행처에서 확인해 주세요.";
@@ -75,17 +79,26 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
   const screen = resultScreen(response);
   const recommendations = response.recommendations.slice(0, MAX_RECOMMENDATIONS);
   const n = recommendations.length;
+  const toCheck = recommendations.filter(needsCheck).length;
   const hasExcluded = response.excluded.length > 0;
+  const [now] = useState(() => new Date());
+
+  // 버튼을 누른 비율의 분모. 버튼이 보이는 결과(추천 1개 이상)를 볼 때만 센다
+  useEffect(() => {
+    if (n > 0) track(EVENT_VIEW_RECOMMENDATIONS);
+  }, [n]);
 
   return (
-    // PC: 왼쪽에 추천 결과, 오른쪽에 내 조건과 버튼. 읽는 순서(DOM)는 휴대폰과 같다 (desktop-web)
+    // PC: 왼쪽에 추천·제외, 오른쪽에 내 조건과 버튼. 읽는 순서(DOM)는 휴대폰과 같다 (desktop-web)
     <section
-      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6"
+      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_auto_auto_1fr_auto] lg:items-start lg:gap-x-6"
       data-screen={screen}
     >
       {n > 0 ? (
         <p className="rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground lg:col-span-2">
-          지금 응시할 수 있는 자격증 {n}개를 골랐어요.
+          {toCheck === 0
+            ? `지금 응시할 수 있는 자격증 ${n}개를 골랐어요.`
+            : `조건에 맞는 자격증 ${n}개를 골랐어요. "${CARD_CHECK}" 표시가 있으면 응시 자격을 먼저 확인해 주세요.`}
           {hasExcluded ? " 제외된 자격증은 아래에서 이유와 함께 볼 수 있어요." : null}
         </p>
       ) : (
@@ -96,72 +109,148 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
         </p>
       )}
 
-      <ConditionSummary conditions={conditions} />
-
-      <div className="rounded-2xl border border-border bg-card p-4 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-lg font-bold text-foreground">추천 결과</h1>
-          <StatusBadge recommendations={recommendations} />
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">응시 가능한 자격증 {n}개</p>
-
-        {n > 0 ? (
-          <ul className="mt-3 flex flex-col">
-            {recommendations.map((item) => {
-              const cert = getCert(item.cert_id);
-              if (!cert) return null;
-              return (
-                <li key={item.cert_id} className="border-t border-border first:border-t-0">
-                  <Link
-                    href={`/certs/${cert.id}`}
-                    className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-3 outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span className="flex-1">
-                      <span className="block text-base font-semibold text-foreground">{cert.name}</span>
-                      <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{item.reason}</span>
-                    </span>
-                    <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-
-        {hasExcluded ? (
-          <>
-            <hr className="my-3 border-border" />
-            {/* TODO(확인 필요): 제외 행을 눌렀을 때 동작 미정 (Day 10 D2). 정해지기 전에는 이동하지 않는다 */}
-            <ul className="flex flex-col gap-3" aria-label="제외된 자격증">
-              {response.excluded.map((item) => {
-                const cert = getCert(item.cert_id);
-                if (!cert) return null;
-                return (
-                  <li key={item.cert_id}>
-                    <p className="text-[15px] font-medium text-muted-foreground">제외: {cert.name}</p>
-                    <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{item.reason}</p>
-                    <AvailableWhenLine certId={item.cert_id} conditions={conditions} />
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        ) : null}
+      <div className="lg:col-start-2 lg:row-start-2">
+        <ConditionSummary conditions={conditions} />
       </div>
 
-      <div className="flex flex-col gap-4 lg:col-start-2">
-      <CopyResultButton text={resultToText(recommendations, response.excluded)} />
+      <div className="flex flex-col gap-3 lg:col-start-1 lg:row-span-3 lg:row-start-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <h1 className="text-lg font-bold text-foreground">추천 결과</h1>
+          <p className="text-sm text-muted-foreground">{countText(n, toCheck)}</p>
+        </div>
+        {n > 0 ? (
+          <ul className="flex flex-col gap-3" aria-label="추천된 자격증">
+            {recommendations.map((item) => (
+              <RecommendationCard key={item.cert_id} item={item} now={now} />
+            ))}
+          </ul>
+        ) : null}
+        {n === 0 && hasExcluded ? <ExcludedSection excluded={response.excluded} conditions={conditions} /> : null}
+      </div>
 
-      {n === 0 ? (
-        <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary)}>
-          {/* TODO(확인 필요): D2N 버튼 문구 미정 (Day 07 시나리오 A "조건 바꿔 다시 추천") */}
-          조건 바꿔 다시 추천받기
-        </Link>
+      <div className="lg:col-start-2 lg:row-start-3">
+        {n > 0 ? (
+          <StudyPlanButton />
+        ) : (
+          <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary)}>
+            {/* TODO(확인 필요): D2N 버튼 문구 미정 (Day 07 시나리오 A "조건 바꿔 다시 추천") */}
+            조건 바꿔 다시 추천받기
+          </Link>
+        )}
+      </div>
+
+      {n > 0 && hasExcluded ? (
+        <div className="lg:col-start-1 lg:row-start-5">
+          <ExcludedSection excluded={response.excluded} conditions={conditions} />
+        </div>
       ) : null}
+
+      <div className="lg:col-start-2 lg:row-start-4">
+        <CopyResultButton text={resultToText(recommendations, response.excluded)} />
       </div>
     </section>
   );
 }
+
+/** 추천 자격증 카드. 카드 전체가 D3로 가는 링크다 */
+function RecommendationCard({ item, now }: { item: Row; now: Date }) {
+  const cert = getCert(item.cert_id);
+  if (!cert) return null;
+  const check = needsCheck(item);
+  return (
+    <li>
+      <Link
+        href={`/certs/${cert.id}`}
+        className="block rounded-2xl border border-border bg-card p-4 outline-none hover:border-accent-line focus-visible:ring-2 focus-visible:ring-ring lg:p-5"
+      >
+        <span
+          data-testid="card-badge"
+          className={cn(
+            "inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+            check ? "border-warning text-warning-text" : "border-success text-success-text",
+          )}
+        >
+          {check ? CARD_CHECK : CARD_AVAILABLE}
+        </span>
+        <span className="mt-2 flex items-center gap-2">
+          <span className="flex-1 text-xl leading-snug font-bold break-keep text-foreground">{cert.name}</span>
+          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        </span>
+        <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">{item.reason}</span>
+        <NextExamLine exam={nextExam(cert, getSchedule(cert.id), now)} />
+      </Link>
+    </li>
+  );
+}
+
+/** 다음 시험일. 날짜에는 기준일·출처를 함께 둔다 (P-05) */
+function NextExamLine({ exam }: { exam: NextExam }) {
+  return (
+    <span className="mt-3 block border-t border-border pt-3 text-[15px] leading-relaxed text-foreground" data-slot="next-exam">
+      {exam.kind === "date" ? (
+        <>
+          <span className="block font-semibold">
+            다음 {exam.label} {exam.exam}
+          </span>
+          {exam.apply ? <span className="block text-sm">접수 {exam.apply}</span> : null}
+        </>
+      ) : (
+        <span className="block font-semibold">
+          {exam.kind === "always" ? (
+            exam.text
+          ) : (
+            <>
+              다음 시험{" "}
+              <span className="text-warning-text">{exam.kind === "closed" ? NEXT_ROUND_CHECKING : CHECKING_LABEL}</span>
+            </>
+          )}
+        </span>
+      )}
+      {exam.kind === "date" || exam.kind === "always" ? (
+        <span className="mt-1 block text-xs text-muted-foreground">
+          기준일 {formatDate(exam.baseDate)} · 출처 {exam.source}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * 제외된 자격증. 응시할 수 없다고 판정한 것과, 시행처 확인에 따라 응시할 수도 있는 것을 나눈다.
+ * TODO(확인 필요): 제외 행을 눌렀을 때 동작 미정 (Day 10 D2). 정해지기 전에는 이동하지 않는다
+ */
+function ExcludedSection({ excluded, conditions }: { excluded: Row[]; conditions: Conditions }) {
+  const groups = [
+    { title: EXCLUDED_TITLE, rows: excluded.filter((r) => !needsCheck(r)) },
+    { title: EXCLUDED_CHECK_TITLE, rows: excluded.filter(needsCheck) },
+  ].filter((g) => g.rows.length > 0);
+
+  return (
+    <section aria-label="제외된 자격증" className="flex flex-col gap-5 rounded-2xl bg-slate-200 p-4 lg:p-5">
+      {groups.map((group) => (
+        <div key={group.title}>
+          <h2 className="text-lg font-bold text-foreground">{group.title}</h2>
+          <ul className="mt-2 flex flex-col gap-3">
+            {group.rows.map((item) => {
+              const cert = getCert(item.cert_id);
+              if (!cert) return null;
+              return (
+                <li key={item.cert_id}>
+                  <p className="text-base font-semibold text-foreground">제외: {cert.name}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-slate-700">{item.reason}</p>
+                  <AvailableWhenLine certId={item.cert_id} conditions={conditions} />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export const EXCLUDED_TITLE = "지금은 안 돼요";
+export const EXCLUDED_CHECK_TITLE = "확인이 더 필요해요";
 
 // TODO(확인 필요): 시점 문구 형식("응시 가능 시점: …")과 날짜/조건 표시 방식 미정 (KAN-40)
 export const AVAILABLE_WHEN_LABEL = "응시 가능 시점";
@@ -173,9 +262,9 @@ export const AVAILABLE_WHEN_LABEL = "응시 가능 시점";
 function AvailableWhenLine({ certId, conditions }: { certId: string; conditions: Conditions }) {
   const when = findAvailableWhen(certId, conditions);
   return (
-    <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground" data-slot="available-when">
+    <p className="mt-0.5 text-sm leading-relaxed text-slate-700" data-slot="available-when">
       {AVAILABLE_WHEN_LABEL}:{" "}
-      {when.kind === "known" ? when.text : <span className="font-medium text-warning-text">{CHECKING_LABEL}</span>}
+      {when.kind === "known" ? when.text : <span className="font-medium text-amber-800">{CHECKING_LABEL}</span>}
     </p>
   );
 }
@@ -183,30 +272,20 @@ function AvailableWhenLine({ certId, conditions }: { certId: string; conditions:
 /* ---------- AI 결과 장면 보강 (2026-12-18 사용자 요청, 13일차 과제 "AI 3장면" 기준) ---------- */
 // TODO(확인 필요): Day 10 D2 화면 설계에 없는 요소(상태 배지·조건 요약·결과 복사). 화면 설계·정책서에 반영할지 기획 확인
 
-/** 상태 배지. AI 응답에 확신도 값이 없어 점수를 지어내지 않고, 응시 가능 여부만 보여 준다 */
-export const BADGE_AVAILABLE = "응시 자격 확인됨";
-export const BADGE_CHECK = "일부 확인 필요";
-export const BADGE_NONE = "응시 가능 없음";
+/** 카드 배지. AI 응답에 확신도 값이 없어 점수를 지어내지 않고, 응시 가능 여부만 보여 준다 */
+export const CARD_AVAILABLE = "응시 가능";
+export const CARD_CHECK = "시행처 확인 필요";
+export const NEXT_ROUND_CHECKING = "이번 접수는 끝났어요. 다음 회차 확인 중";
 
-/** 추천 이유가 시행처 확인을 안내하면(관련 학과·경력 인정) "확인됨"이라고 하지 않는다 */
-function badgeText(recommendations: Row[]): string {
-  if (recommendations.length === 0) return BADGE_NONE;
-  return recommendations.some((r) => r.reason.includes("시행처에서")) ? BADGE_CHECK : BADGE_AVAILABLE;
+/** 이유가 시행처 확인을 안내하면(관련 학과·경력 인정) 판정이 확정된 것이 아니다 */
+function needsCheck(row: Row): boolean {
+  return row.reason.includes("시행처에서");
 }
 
-function StatusBadge({ recommendations }: { recommendations: Row[] }) {
-  const text = badgeText(recommendations);
-  return (
-    <span
-      data-testid="status-badge"
-      className={cn(
-        "shrink-0 rounded-full border bg-card px-2.5 py-0.5 text-xs font-semibold",
-        text === BADGE_AVAILABLE ? "border-success text-success-text" : "border-warning text-warning-text",
-      )}
-    >
-      {text}
-    </span>
-  );
+function countText(n: number, toCheck: number): string {
+  if (n === 0 || toCheck === 0) return `${CARD_AVAILABLE} ${n}개`;
+  const check = `확인 필요 ${toCheck}개`;
+  return toCheck === n ? check : `${CARD_AVAILABLE} ${n - toCheck}개 · ${check}`;
 }
 
 export const NOT_ENTERED = "입력 안 함";

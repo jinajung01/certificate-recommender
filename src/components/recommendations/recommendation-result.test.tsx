@@ -8,16 +8,18 @@ import { saveResult } from "@/lib/session-store";
 import type { Conditions } from "@/lib/extract";
 import { demoScenarios } from "@/mocks/demo";
 import {
-  BADGE_AVAILABLE,
-  BADGE_CHECK,
-  BADGE_NONE,
+  CARD_AVAILABLE,
+  CARD_CHECK,
   COPY_DONE,
   COPY_FAILED,
   DISCLAIMER,
+  EXCLUDED_CHECK_TITLE,
+  EXCLUDED_TITLE,
   NOT_ENTERED,
   RecommendationResult,
   TOAST_MS,
 } from "./recommendation-result";
+import { STUDY_PLAN_LABEL, STUDY_PLAN_PREPARING } from "./study-plan-button";
 
 function renderD2() {
   const Layout = RecommendationsLayout as unknown as (p: { children: React.ReactNode }) => React.ReactElement;
@@ -43,11 +45,11 @@ describe("D2 내 추천", () => {
       screen.getByText("지금 응시할 수 있는 자격증 3개를 골랐어요. 제외된 자격증은 아래에서 이유와 함께 볼 수 있어요."),
     ).toBeInTheDocument();
     expect(screen.getByText("추천 결과")).toBeInTheDocument();
-    expect(screen.getByText("응시 가능한 자격증 3개")).toBeInTheDocument();
+    expect(screen.getByText("응시 가능 3개")).toBeInTheDocument();
     for (const r of recommendedThree.recommendations) expect(screen.getByText(r.reason)).toBeInTheDocument();
     expect(screen.getByText("제외: 정보관리기술사")).toBeInTheDocument();
     expect(screen.getByText(recommendedThree.excluded[0].reason)).toBeInTheDocument();
-    expect(container.querySelector("hr")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: EXCLUDED_TITLE })).toBeInTheDocument();
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
   });
 
@@ -58,10 +60,22 @@ describe("D2 내 추천", () => {
     expect(document.body.textContent).not.toContain("제외된");
   });
 
-  it("시행처 확인이 필요한 추천이 있으면 '응시 자격 확인됨'이라고 하지 않는다", () => {
-    store(recommendByRules({ user_message: "", major: "조형예술", target_job: "AI PM", education_level: "대학교 졸업(예정)" }));
+  it("시행처 확인이 필요한 추천은 '응시 가능'이라고 하지 않는다", () => {
+    const response = recommendByRules({ user_message: "", major: "조형예술", target_job: "AI PM", education_level: "대학교 졸업(예정)" });
+    store(response);
     renderD2();
-    expect(screen.getByTestId("status-badge")).toHaveTextContent(BADGE_CHECK);
+    const badges = screen.getAllByTestId("card-badge").map((b) => b.textContent);
+    expect(badges).toEqual(response.recommendations.map((r) => (r.reason.includes("시행처에서") ? CARD_CHECK : CARD_AVAILABLE)));
+    expect(badges).toContain(CARD_CHECK);
+    expect(document.body.textContent).not.toContain("지금 응시할 수 있는 자격증");
+  });
+
+  it("응시할 수도 있는 제외 자격증은 '지금은 안 돼요' 아래에 두지 않는다", () => {
+    const excluded = [{ cert_id: "info-processing-engineer", reason: "응시할 수도 있어요. 시행처에서 응시 자격을 확인해 주세요." }];
+    store({ ...recommendedOne, excluded });
+    renderD2();
+    expect(screen.getByRole("heading", { name: EXCLUDED_CHECK_TITLE })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: EXCLUDED_TITLE })).not.toBeInTheDocument();
   });
 
   it("추천도 제외도 없으면 제외 이유를 보라고 하지 않는다", () => {
@@ -76,7 +90,7 @@ describe("D2 내 추천", () => {
     store(recommendedThree);
     renderD2();
     expect(screen.getByRole("link", { name: /정보처리기사/ })).toHaveAttribute("href", "/certs/info-processing-engineer");
-    const excluded = screen.getByRole("list", { name: "제외된 자격증" });
+    const excluded = screen.getByRole("region", { name: "제외된 자격증" });
     expect(within(excluded).queryByRole("link")).toBeNull();
   });
 
@@ -84,7 +98,7 @@ describe("D2 내 추천", () => {
     store(recommendedOne);
     const { container } = renderD2();
     expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D2P");
-    expect(screen.getByText("응시 가능한 자격증 2개")).toBeInTheDocument();
+    expect(screen.getByText("응시 가능 2개")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /웹디자인개발기능사|SQLD/ })).toHaveLength(2);
   });
 
@@ -113,7 +127,7 @@ describe("D2 내 추천", () => {
       recommendations: [...recommendedThree.recommendations, { cert_id: "info-security-engineer", reason: "네 번째" }],
     });
     renderD2();
-    expect(screen.getByText("응시 가능한 자격증 3개")).toBeInTheDocument();
+    expect(screen.getByText("응시 가능 3개")).toBeInTheDocument();
     expect(screen.queryByText("네 번째")).not.toBeInTheDocument();
 
     act(() => store(withUnknownCert));
@@ -132,7 +146,7 @@ describe("D2 내 추천", () => {
       (_screen, sc) => {
         store(sc.response, sc.input);
         renderD2();
-        const excluded = screen.getByRole("list", { name: "제외된 자격증" });
+        const excluded = screen.getByRole("region", { name: "제외된 자격증" });
         const rows = within(excluded).getAllByRole("listitem");
         expect(rows).toHaveLength(sc.response.excluded.length);
         for (const row of rows) expect(row).toHaveTextContent(/응시 가능 시점: .+/);
@@ -161,7 +175,7 @@ describe("D2 내 추천", () => {
     it("목록 밖 ID는 제외 목록에서도 빠지고 제외 행은 이동하지 않는다", () => {
       store({ ...recommendedNone, excluded: [...recommendedNone.excluded, { cert_id: "toeic", reason: "x" }] });
       renderD2();
-      const excluded = screen.getByRole("list", { name: "제외된 자격증" });
+      const excluded = screen.getByRole("region", { name: "제외된 자격증" });
       expect(within(excluded).getAllByRole("listitem")).toHaveLength(recommendedNone.excluded.length);
       expect(within(excluded).queryByRole("link")).toBeNull();
     });
@@ -169,20 +183,13 @@ describe("D2 내 추천", () => {
 });
 
 describe("D2 AI 결과 장면 보강 (2026-12-18, 13일차 기준)", () => {
-  it("상태 배지와 조건 3줄 요약이 보인다. 없는 조건은 '입력 안 함'", () => {
+  it("조건 3줄 요약이 보인다. 없는 조건은 '입력 안 함'", () => {
     store(recommendedThree);
     renderD2();
-    expect(screen.getByTestId("status-badge")).toHaveTextContent(BADGE_AVAILABLE);
     const summary = screen.getByRole("region", { name: "추천에 쓴 내 조건" });
     expect(within(summary).getByText("컴퓨터공학")).toBeInTheDocument();
     expect(within(summary).getByText("데이터 분석가")).toBeInTheDocument();
     expect(within(summary).getByText(NOT_ENTERED)).toBeInTheDocument();
-  });
-
-  it("0개면 배지가 '응시 가능 없음'", () => {
-    store(recommendedNone);
-    renderD2();
-    expect(screen.getByTestId("status-badge")).toHaveTextContent(BADGE_NONE);
   });
 
   it("[결과 복사]: 추천·제외·고지를 복사하고 2초 토스트를 띄운다", async () => {
@@ -215,5 +222,31 @@ describe("D2 AI 결과 장면 보강 (2026-12-18, 13일차 기준)", () => {
       fireEvent.click(screen.getByRole("button", { name: "결과 복사" }));
     });
     expect(screen.getByRole("status")).toHaveTextContent(COPY_FAILED);
+  });
+});
+
+describe("공부 계획 버튼과 측정 (study-plan-button)", () => {
+  const events = () => (window.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>));
+  beforeEach(() => {
+    window.dataLayer = [];
+  });
+
+  it("누르면 준비 중이라고 알리고, 이름만 있는 이벤트를 보낸다 (P-08)", () => {
+    store(recommendedThree, { major: "시각디자인", target_job: "AI PM" });
+    renderD2();
+    expect(events()).toEqual([["event", "view_recommendations"]]);
+    fireEvent.click(screen.getByRole("button", { name: STUDY_PLAN_LABEL }));
+    expect(screen.getByRole("dialog", { name: STUDY_PLAN_PREPARING })).toBeInTheDocument();
+    expect(events()).toEqual([
+      ["event", "view_recommendations"],
+      ["event", "click_study_plan"],
+    ]);
+  });
+
+  it("추천이 0개면 버튼도 이벤트도 없다", () => {
+    store(recommendedNone);
+    renderD2();
+    expect(screen.queryByRole("button", { name: STUDY_PLAN_LABEL })).not.toBeInTheDocument();
+    expect(events()).toEqual([]);
   });
 });
