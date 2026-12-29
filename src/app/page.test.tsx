@@ -21,7 +21,7 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
     const text = container.textContent ?? "";
     const order = [
       "자격핏",
-      "내 조건으로 딸 수 있는 자격증 찾기",
+      "내 전공과 직무에 딱 맞는 자격증",
       "안녕하세요! 전공과 목표 직무만 알려 주세요. 지금 응시할 수 있는 자격증을 골라 드리고,",
       "국가기술자격과 국가공인 민간자격을 다뤄요",
       "나에게 맞는 자격증 추천받기",
@@ -37,7 +37,7 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
     const name = screen.getByTestId("service-name");
     expect(name).toHaveTextContent("자격핏");
     expect(name).toHaveTextContent("JAGYEOK FIT");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("내 조건으로 딸 수 있는 자격증 찾기");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("내 전공과 직무에 딱 맞는 자격증");
   });
 
   it("서비스 소개(랜딩) 페이지로 돌아가는 링크가 있다", () => {
