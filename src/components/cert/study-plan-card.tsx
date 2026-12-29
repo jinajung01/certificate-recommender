@@ -13,9 +13,9 @@ import type { Cert } from "@/mocks/types";
 export const STUDY_PLAN_LABEL = "시험일까지 공부 계획 받기";
 export const STUDY_PLAN_PREPARING = "공부 계획은 아직 준비 중이에요";
 
-/** 시험일이 정해지지 않은 자격증에서 "시험일까지"가 어색하지 않게 덧붙이는 한 줄 */
-function examDayNote(exam: NextExam): string | null {
-  if (exam.kind === "date") return null;
+/** 제목 아래 시험일 한 줄. 출처·기준일은 같은 화면의 "시험 일정과 비용"에 있다 (P-05) */
+function examDayNote(exam: NextExam): string {
+  if (exam.kind === "date") return `다음 ${exam.label} ${exam.exam}`;
   if (exam.kind === "always") {
     return exam.text === ALWAYS_OPEN_FIXED_DAY ? "시험일은 시행처가 정해요." : "시험일은 접수할 때 골라요.";
   }
@@ -87,8 +87,6 @@ function PathToExam() {
 export function StudyPlanCard({ cert, exam }: { cert: Cert; exam: NextExam }) {
   const [open, setOpen] = useState(false);
 
-  const note = examDayNote(exam);
-
   function press() {
     track(EVENT_CLICK_STUDY_PLAN);
     setOpen(true);
@@ -96,12 +94,12 @@ export function StudyPlanCard({ cert, exam }: { cert: Cert; exam: NextExam }) {
 
   return (
     <>
-      <section aria-labelledby="study-plan-title" className="mt-4 flex flex-col gap-4 rounded-2xl bg-foreground p-5">
+      <section aria-labelledby="study-plan-title" className="flex flex-col gap-4 rounded-2xl bg-foreground p-5">
         <div>
           <h2 id="study-plan-title" className="text-xl leading-snug font-bold text-balance break-keep text-background">
             {cert.name} 시험일까지 무엇을 할까요?
           </h2>
-          {note ? <p className="mt-1 text-sm text-slate-300">{note}</p> : null}
+          <p className="mt-1.5 text-sm font-medium text-slate-300">{examDayNote(exam)}</p>
         </div>
         <PathToExam />
         <button type="button" onClick={press} className={cn(buttonVariants(), appButtonClass.primary, "h-14 text-[17px] font-bold")}>
@@ -114,10 +112,7 @@ export function StudyPlanCard({ cert, exam }: { cert: Cert; exam: NextExam }) {
           <DialogHeader>
             <DialogTitle className="text-lg leading-snug font-bold">{STUDY_PLAN_PREPARING}</DialogTitle>
             <DialogDescription className="text-[15px] leading-relaxed">
-              필요한 분이 얼마나 있는지 먼저 알아보고 있어요. {" "}
-              {cert.officialUrl
-                ? "지금은 공식 사이트에서 시험 정보를 확인해 주세요."
-                : "지금은 [일정·비용·공부법 보기]에서 시험 정보를 볼 수 있어요."}
+              필요한 분이 얼마나 있는지 먼저 알아보고 있어요. 지금은 이 화면에서 시험 정보를 먼저 확인해 주세요.
             </DialogDescription>
           </DialogHeader>
           <DialogClose className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border")}>

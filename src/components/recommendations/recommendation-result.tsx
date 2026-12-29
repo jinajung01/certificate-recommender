@@ -88,9 +88,9 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
   }, [n]);
 
   return (
-    // PC: 왼쪽에 추천·제외, 오른쪽에 내 조건과 버튼. 읽는 순서(DOM)는 휴대폰과 같다 (desktop-web)
+    // PC: 위에 내 조건과 [결과 복사], 아래에 자격증 카드를 나란히. 읽는 순서(DOM)는 휴대폰과 같다 (pc-layout)
     <section
-      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_auto_auto_1fr_auto] lg:items-start lg:gap-x-6"
+      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_200px] lg:items-center lg:gap-5"
       data-screen={screen}
     >
       {n > 0 ? (
@@ -108,17 +108,17 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
         </p>
       )}
 
-      <div className="lg:col-start-2 lg:row-start-2">
+      <div className="lg:col-start-1 lg:row-start-2">
         <ConditionSummary conditions={conditions} />
       </div>
 
-      <div className="flex flex-col gap-3 lg:col-start-1 lg:row-span-3 lg:row-start-2">
+      <div className="flex flex-col gap-3 lg:col-span-2 lg:row-start-3 lg:gap-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-lg font-bold text-foreground">추천 결과</h1>
+          <h1 className="text-lg font-bold text-foreground lg:text-2xl">추천 결과</h1>
           <p className="text-sm text-muted-foreground">{countText(n, toCheck)}</p>
         </div>
         {n > 0 ? (
-          <ul className="flex flex-col gap-3" aria-label="추천된 자격증">
+          <ul className={cn("grid gap-3 lg:gap-5", n === 2 && "lg:grid-cols-2", n === 3 && "lg:grid-cols-3")} aria-label="추천된 자격증">
             {recommendations.map((item) => (
               <RecommendationCard key={item.cert_id} item={item} now={now} />
             ))}
@@ -128,7 +128,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
       </div>
 
       {n === 0 ? (
-        <div className="lg:col-start-2 lg:row-start-3">
+        <div className="lg:col-span-2 lg:row-start-4 lg:w-72">
           <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary)}>
             {/* TODO(확인 필요): D2N 버튼 문구 미정 (Day 07 시나리오 A "조건 바꿔 다시 추천") */}
             조건 바꿔 다시 추천받기
@@ -137,12 +137,12 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
       ) : null}
 
       {n > 0 && hasExcluded ? (
-        <div className="lg:col-start-1 lg:row-start-5">
+        <div className="lg:col-span-2 lg:row-start-4">
           <ExcludedSection excluded={response.excluded} conditions={conditions} />
         </div>
       ) : null}
 
-      <div className={cn("lg:col-start-2", n > 0 ? "lg:row-start-3" : "lg:row-start-4")}>
+      <div className="lg:col-start-2 lg:row-start-2">
         <CopyResultButton text={resultToText(recommendations, response.excluded)} />
       </div>
     </section>
@@ -159,19 +159,19 @@ function RecommendationCard({ item, now }: { item: Row; now: Date }) {
       <Link
         href={`/certs/${cert.id}`}
         onClick={() => track(EVENT_CLICK_RECOMMENDATION)}
-        className="block rounded-2xl border border-border bg-card p-4 outline-none hover:border-accent-line focus-visible:ring-2 focus-visible:ring-ring lg:p-5"
+        className="flex h-full flex-col rounded-2xl border border-border bg-card p-4 outline-none hover:border-accent-line focus-visible:ring-2 focus-visible:ring-ring lg:p-5"
       >
         <span
           data-testid="card-badge"
           className={cn(
-            "inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+            "self-start rounded-full border px-2.5 py-0.5 text-xs font-semibold",
             check ? "border-warning text-warning-text" : "border-success text-success-text",
           )}
         >
           {check ? CARD_CHECK : CARD_AVAILABLE}
         </span>
         <span className="mt-2 block text-xl leading-snug font-bold break-keep text-foreground">{cert.name}</span>
-        <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">{item.reason}</span>
+        <span className="mt-1.5 mb-3 block text-sm leading-relaxed text-muted-foreground">{item.reason}</span>
         <NextExamLine exam={nextExam(cert, getSchedule(cert.id), now)} />
         <span className="mt-3 flex items-center justify-end gap-0.5 text-[15px] font-semibold text-link">
           자세히 보기
@@ -185,7 +185,7 @@ function RecommendationCard({ item, now }: { item: Row; now: Date }) {
 /** 다음 시험일. 날짜에는 기준일·출처를 함께 둔다 (P-05) */
 function NextExamLine({ exam }: { exam: NextExam }) {
   return (
-    <span className="mt-3 block border-t border-border pt-3 text-[15px] leading-relaxed text-foreground" data-slot="next-exam">
+    <span className="mt-auto block border-t border-border pt-3 text-[15px] leading-relaxed text-foreground" data-slot="next-exam">
       {exam.kind === "date" ? (
         <>
           <span className="block font-semibold">
@@ -229,7 +229,7 @@ function ExcludedSection({ excluded, conditions }: { excluded: Row[]; conditions
       {groups.map((group) => (
         <div key={group.title}>
           <h2 className="text-lg font-bold text-foreground">{group.title}</h2>
-          <ul className="mt-2 flex flex-col gap-3">
+          <ul className={cn("mt-2 grid gap-3 lg:gap-6", group.rows.length > 1 && "lg:grid-cols-2")}>
             {group.rows.map((item) => {
               const cert = getCert(item.cert_id);
               if (!cert) return null;
@@ -303,10 +303,10 @@ function ConditionSummary({ conditions }: { conditions: Conditions }) {
   return (
     <section aria-label="추천에 쓴 내 조건" className="rounded-2xl border border-border bg-card p-4">
       <h2 className="text-sm font-semibold text-foreground">이 조건으로 골랐어요</h2>
-      <dl className="mt-2 flex flex-col gap-1 text-sm">
+      <dl className="mt-2 flex flex-col gap-1 text-sm lg:flex-row lg:flex-wrap lg:gap-x-8">
         {summaryLines(conditions).map(([label, value]) => (
           <div key={label} className="flex gap-3">
-            <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
+            <dt className="w-16 shrink-0 lg:w-auto text-muted-foreground">{label}</dt>
             <dd className="min-w-0 break-words text-foreground">{value}</dd>
           </div>
         ))}

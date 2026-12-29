@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { appButtonClass } from "@/components/button-styles";
 import { ExternalLinkDialog } from "@/components/external-link-dialog";
+import { ScheduleSection, StudySection } from "@/components/schedule/schedule-sections";
 import { ReportNotHelpful } from "./report-not-helpful";
 import { StudyPlanCard } from "./study-plan-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -25,7 +26,8 @@ const currentMinute = () => Math.floor(Date.now() / MINUTE);
 
 /**
  * D3 · 자격증 상세 (D3 / D3P / D3N). Day 10 D3 노출 문구를 따른다.
- * 구성: [←] → AI 안내 → 요약 카드 → [일정·비용·공부법 보기] → 공부 계획 카드 → 우대 공고 → 하단 버튼
+ * 구성: [←] → 이름·안내 → 요약 → 시험 일정과 비용 → 공부 계획 카드 → 공부 시작하기 → 우대 공고 → 하단 버튼
+ * D5(교재·강의)는 아직 예시 데이터뿐이라 여기서 연결하지 않는다 (pc-layout)
  * 정책: P-06 우대 공고 노출 (출처 있는 공고만, 외부 이동 안내, 적으면 "근거 부족")
  */
 export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Posting[]; back: ReactNode }) {
@@ -37,72 +39,57 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
   // 공부 계획 버튼을 누른 비율의 분모
   useEffect(() => track(EVENT_VIEW_CERT_DETAIL), [cert.id]);
 
+  const schedule = getSchedule(cert.id);
+
   return (
-    <div className="flex flex-1 flex-col" data-screen={state}>
-      <div className="-mt-2">{back}</div>
+    // PC: 왼쪽 넓은 칸에 정보, 오른쪽 좁은 칸에 공부 계획 카드가 따라온다. 읽는 순서(DOM)는 휴대폰과 같다 (pc-layout)
+    <div
+      className="flex flex-1 flex-col gap-4 lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-8 lg:gap-y-5"
+      data-screen={state}
+    >
+      <div className="-mt-2 lg:col-span-2 lg:-mb-3">{back}</div>
 
-      <h1 className="sr-only">{cert.name}</h1>
-      <p className="mt-2 rounded-2xl rounded-tl-sm bg-chat p-4 text-[15px] leading-relaxed text-foreground">
-        {state === "D3N" ? `${cert.name} 요약이에요.` : `${cert.name} 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.`}
-      </p>
+      <header className="lg:col-start-1">
+        <p className="text-sm font-medium text-muted-foreground">
+          {cert.certType} · {cert.grade}
+        </p>
+        <h1 className="mt-1 text-2xl leading-snug font-bold break-keep text-foreground lg:text-4xl lg:leading-tight">{cert.name}</h1>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+          {state === "D3N" ? `${cert.name} 요약이에요.` : `${cert.name} 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.`}
+        </p>
+      </header>
 
-      {/* PC: 왼쪽 요약·일정, 오른쪽 공고·하단 버튼. 휴대폰에서는 contents라 묶음이 없는 것과 같다 (desktop-web) */}
-      <div className="contents lg:mt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-      <div className="contents lg:block">
-      <section aria-label={`${cert.name} 요약`} className="mt-4 rounded-2xl border border-border bg-card p-4 lg:mt-0 lg:p-6">
-        <p className="text-lg font-bold text-foreground">{cert.name}</p>
-        <dl className="mt-2 flex flex-col gap-1.5 text-[15px] leading-relaxed text-foreground">
-          <dt className="sr-only">종류·등급</dt>
-          <dd className="text-muted-foreground">
-            {cert.certType} · {cert.grade}
-          </dd>
-          <Row label="시행" value={cert.organizer} />
+      <section aria-label={`${cert.name} 요약`} className="rounded-2xl border border-border bg-card p-4 lg:col-start-1 lg:p-6">
+        <h2 className="text-lg font-bold text-foreground">응시 자격과 시험</h2>
+        <dl className="mt-3 flex flex-col gap-2 text-[15px] leading-relaxed text-foreground">
           <Row label="응시자격" value={cert.eligibility} />
           <Row label="시험" value={cert.examType} />
           <Row label="합격" value={cert.passRule} />
           <Row label="직무" value={cert.jobs.join(", ")} />
-          {cert.fee ? <Row label="응시료" value={cert.fee} /> : null}
-          {cert.nextExam ? (
-            <Row
-              label="일정"
-              value={`${cert.nextExam.round} 접수 ${formatDate(cert.nextExam.apply.start)}~${formatDate(cert.nextExam.apply.end)}, 시험 ${formatDate(cert.nextExam.examDate)}`}
-            />
-          ) : null}
+          <Row label="시행" value={cert.organizer} />
         </dl>
         {/* Mock 값은 예시라 기준일·출처를 함께 둔다 (CLAUDE.md 4) */}
-        <p className="mt-3 text-xs text-muted-foreground">
-          기준일 {cert.baseDate} · 출처 {cert.source}
+        <p className="mt-4 text-xs text-muted-foreground">
+          출처: {cert.source} (기준일 {formatDate(cert.baseDate)})
         </p>
       </section>
 
-      {cert.officialUrl ? (
-        // 간단 정보만 있는 자격증 (2026-12-27): 빈 D4로 보내지 않고 시행처로 안내한다
-        <div className="mt-4 rounded-2xl border border-border bg-card p-4" data-slot="d3-official-site">
-          <p className="text-[15px] leading-relaxed text-foreground">
-            {cert.fee || cert.nextExam ? "자세한 일정과 공부법은" : "일정·비용·공부법은"} 아직 준비하고 있어요. 접수 전에 시행처에서 확인해 주세요.
-          </p>
-          <div className="mt-1 -ml-2">
-            <ExternalLinkDialog href={cert.officialUrl} aria-label={`${cert.name} 공식 사이트 열기`}>
-              공식 사이트 ↗
-            </ExternalLinkDialog>
-          </div>
-        </div>
-      ) : (
-        <Link
-          href={`/certs/${cert.id}/schedule`}
-          className={cn(buttonVariants(), appButtonClass.primary, "mt-4")}
-        >
-          일정·비용·공부법 보기
-        </Link>
-      )}
-
-      <StudyPlanCard cert={cert} exam={nextExam(cert, getSchedule(cert.id), now)} />
-
+      <div className="lg:col-start-1">
+        <ScheduleSection cert={cert} schedule={schedule} />
       </div>
-      <div className="contents lg:block">
-      <section aria-labelledby="postings-title" className="mt-6 rounded-2xl border border-border bg-card p-4 lg:mt-0 lg:p-6">
+
+      {/* 6칸(제목부터 하단 버튼까지)에 걸쳐 두어, 왼쪽을 내리는 동안 카드가 따라온다 */}
+      <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-6 lg:row-start-2">
+        <StudyPlanCard cert={cert} exam={nextExam(cert, schedule, now)} />
+      </div>
+
+      <div className="lg:col-start-1">
+        <StudySection schedule={schedule} />
+      </div>
+
+      <section aria-labelledby="postings-title" className="rounded-2xl border border-border bg-card p-4 lg:col-start-1 lg:p-6">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="postings-title" className="text-base font-bold text-foreground">
+          <h2 id="postings-title" className="text-lg font-bold text-foreground">
             이 자격증을 우대하는 공고
           </h2>
           {state !== "D3" ? (
@@ -146,7 +133,7 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
       </section>
 
       {/* 하단 버튼: [←]와 떨어진 위치 (design 3, Day 08 관찰 P1). [도움 안 됨]도 이 영역에 둔다 (report-not-helpful) */}
-      <div className="mt-auto flex flex-col gap-3 pt-8 lg:pt-4" data-slot="d3-bottom-actions">
+      <div className="mt-auto flex flex-col gap-3 pt-4 lg:col-start-1 lg:mt-0 lg:grid lg:grid-cols-2 lg:pt-0" data-slot="d3-bottom-actions">
         <Link
           href="/recommendations"
           className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border")}
@@ -155,16 +142,14 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         </Link>
         <ReportNotHelpful certId={cert.id} />
       </div>
-      </div>
-      </div>
     </div>
   );
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex gap-1">
-      <dt className="shrink-0 text-muted-foreground">{label}:</dt>
+    <div className="flex gap-3">
+      <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
       <dd>{value}</dd>
     </div>
   );

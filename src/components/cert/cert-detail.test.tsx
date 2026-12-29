@@ -30,16 +30,15 @@ describe("D3 자격증 상세", () => {
     expect(performance.now() - start).toBeLessThan(3000);
     expect(screen.getByText("정보처리기사 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.")).toBeInTheDocument();
     const card = screen.getByRole("region", { name: "정보처리기사 요약" });
-    expect(within(card).getByText("국가기술자격 · 기사")).toBeInTheDocument();
-    for (const label of ["시행:", "응시자격:", "시험:", "합격:", "직무:"]) {
+    expect(screen.getByRole("heading", { level: 1, name: "정보처리기사" })).toBeInTheDocument();
+    expect(screen.getByText("국가기술자격 · 기사")).toBeInTheDocument();
+    for (const label of ["시행", "응시자격", "시험", "합격", "직무"]) {
       expect(within(card).getByText(label)).toBeInTheDocument();
     }
     expect(within(card).getByText("한국산업인력공단")).toBeInTheDocument();
-    expect(within(card).getByText(/기준일 2026-12-22/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "일정·비용·공부법 보기" })).toHaveAttribute(
-      "href",
-      "/certs/info-processing-engineer/schedule",
-    );
+    expect(within(card).getByText(/기준일 2026\.12\.22/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "시험 일정과 비용" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "공부 시작하기" })).toBeInTheDocument();
   });
 
   it("공고는 최대 3개, 직무·회사·경력·마감·자격증 활용·확인일과 함께 보이고 근거 부족은 없다", () => {
@@ -93,18 +92,16 @@ describe("D3 자격증 상세", () => {
     const { container } = renderD3("info-management-pe");
     expect(container.querySelector("[data-screen]")).toHaveAttribute("data-screen", "D3N");
     expect(screen.getByRole("region", { name: "정보관리기술사 요약" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "일정·비용·공부법 보기" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "시험 일정과 비용" })).toBeInTheDocument();
     expect(screen.getByTestId("evidence-low")).toBeInTheDocument();
     expect(container.querySelector("ul")).toBeNull();
   });
 
-  it("간단 정보만 있는 자격증은 D4 버튼 대신 공식 사이트로 안내한다", async () => {
+  it("간단 정보만 있는 자격증은 공식 사이트로 안내한다", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderD3("gtq");
-    expect(screen.queryByRole("link", { name: "일정·비용·공부법 보기" })).not.toBeInTheDocument();
-    expect(screen.getByText(/자세한 일정과 공부법은 아직 준비하고 있어요/)).toBeInTheDocument();
     expect(screen.getByText("1급 42,000원, 2급 32,000원 (결제대행수수료 1,000원 별도)")).toBeInTheDocument();
-    expect(screen.getByText("2027년 2회 접수 2027.01.27~2027.02.03, 시험 2027.02.27")).toBeInTheDocument();
+    expect(screen.getByText("2027.01.27~2027.02.03")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "GTQ(포토샵) 공식 사이트 열기" }));
     fireEvent.click(await screen.findByRole("button", { name: "이동하기" }));
     expect(open).toHaveBeenCalledWith("https://license.kpc.or.kr/", "_blank", "noopener,noreferrer");
@@ -158,17 +155,12 @@ describe("공부 계획 카드 (study-plan-button)", () => {
   });
 
   it.each([
+    ["bigdata-analysis-engineer", "다음 필기 시험 2027.04.10"],
     ["sqld", "다음 시험일은 아직 확인 중이에요."],
     ["computer-specialist-level-1", "시험일은 접수할 때 골라요."],
     ["business-info-visualization", "시험일은 시행처가 정해요."],
-  ] as const)("%s: 시험일이 정해지지 않았다고 알린다", (id, note) => {
+  ] as const)("%s: 시험일을 아는 만큼만 알린다", (id, note) => {
     renderD3(id);
     expect(within(screen.getByRole("region", { name: /시험일까지 무엇을/ })).getByText(note)).toBeInTheDocument();
-  });
-
-  it("일정 화면이 없는 자격증은 공식 사이트로 안내한다", () => {
-    renderD3("gtq");
-    fireEvent.click(screen.getByRole("button", { name: STUDY_PLAN_LABEL }));
-    expect(screen.getByRole("dialog")).toHaveTextContent("공식 사이트에서");
   });
 });

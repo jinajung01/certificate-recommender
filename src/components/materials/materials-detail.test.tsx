@@ -26,7 +26,7 @@ describe("D5 교재·강의 추천 (study-materials)", () => {
       expect(at, s).toBeGreaterThanOrEqual(from);
       from = at + s.length;
     }
-    expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/certs/info-processing-engineer/schedule");
+    expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/certs/info-processing-engineer");
     expect(within(screen.getByRole("region", { name: "교재" })).getAllByRole("listitem")).toHaveLength(3);
     expect(within(screen.getByRole("region", { name: "강의" })).getAllByRole("listitem")).toHaveLength(2);
   });
@@ -94,7 +94,7 @@ describe("D5 교재·강의 추천 (study-materials)", () => {
     expect(screen.queryByText(AFFILIATE_NOTICE)).toBeNull();
     expect(screen.queryByRole("region")).toBeNull();
     expect(screen.getByText(EMPTY_TEXT)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/certs/computer-specialist-level-1/schedule");
+    expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/certs/computer-specialist-level-1");
   });
 
   it("없는 자격증 ID여도 멈추지 않고 돌아갈 길을 보여 준다", () => {
