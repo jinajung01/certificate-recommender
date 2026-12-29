@@ -1,26 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { appButtonClass } from "@/components/button-styles";
 import { buttonVariants } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ALWAYS_OPEN_FIXED_DAY, type NextExam } from "@/lib/next-exam";
+import { noDateText, type NextExam } from "@/lib/next-exam";
+import { STUDY_PLAN_LABEL } from "@/lib/study-plan";
 import { EVENT_CLICK_STUDY_PLAN, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import type { Cert } from "@/mocks/types";
-
-export const STUDY_PLAN_LABEL = "시험일까지 공부 계획 받기";
-export const STUDY_PLAN_PREPARING = "공부 계획은 아직 준비 중이에요";
-
-/** 제목 아래 시험일 한 줄. 출처·기준일은 같은 화면의 "시험 일정과 비용"에 있다 (P-05) */
-function examDayNote(exam: NextExam): string {
-  if (exam.kind === "date") return `다음 ${exam.label} ${exam.exam}`;
-  if (exam.kind === "always") {
-    return exam.text === ALWAYS_OPEN_FIXED_DAY ? "시험일은 시행처가 정해요." : "시험일은 접수할 때 골라요.";
-  }
-  return "다음 시험일은 아직 확인 중이에요.";
-}
 
 const ROAD = "M14 60C62 60 62 22 112 22s50 34 96 34c26 0 34-14 44-26";
 const SPARK = "M0-5C.6-1.6 1.6-.6 5 0 1.6.6.6 1.6 0 5-.6 1.6-1.6.6-5 0-1.6-.6-.6-1.6 0-5Z";
@@ -83,43 +72,29 @@ function PathToExam() {
   );
 }
 
-/** 공부 계획 기능은 아직 없다. 누르는 사람이 있는지 세고, 준비 중이라고 알린다 (study-plan-button) */
-export function StudyPlanCard({ cert, exam }: { cert: Cert; exam: NextExam }) {
-  const [open, setOpen] = useState(false);
-
-  function press() {
-    track(EVENT_CLICK_STUDY_PLAN);
-    setOpen(true);
-  }
-
+/** 공부 계획 화면(D4)으로 가는 입구. 버튼 문구는 그 화면에 실제로 있는 것에 맞춘다 (lib/study-plan.ts) */
+export function StudyPlanCard({ cert, exam, label }: { cert: Cert; exam: NextExam; label: string | null }) {
   return (
-    <>
-      <section aria-labelledby="study-plan-title" className="flex flex-col gap-4 rounded-2xl bg-foreground p-5">
-        <div>
-          <h2 id="study-plan-title" className="text-xl leading-snug font-bold text-balance break-keep text-background">
-            {cert.name} 시험일까지 무엇을 할까요?
-          </h2>
-          <p className="mt-1.5 text-sm font-medium text-slate-300">{examDayNote(exam)}</p>
-        </div>
-        <PathToExam />
-        <button type="button" onClick={press} className={cn(buttonVariants(), appButtonClass.primary, "h-14 text-[17px] font-bold")}>
-          {STUDY_PLAN_LABEL}
+    <section aria-labelledby="study-plan-title" className="flex flex-col gap-4 rounded-2xl bg-foreground p-5">
+      <div>
+        <h2 id="study-plan-title" className="text-xl leading-snug font-bold text-balance break-keep text-background">
+          {label === STUDY_PLAN_LABEL ? `${cert.name} 시험일까지 무엇을 할까요?` : `${cert.name} 시험을 준비해 볼까요?`}
+        </h2>
+        <p className="mt-1.5 text-sm font-medium text-slate-300">{exam.kind === "date" ? `다음 ${exam.label} ${exam.exam}` : noDateText(exam)}</p>
+      </div>
+      {exam.kind === "date" ? <PathToExam /> : null}
+      {label ? (
+        <Link
+          href={`/certs/${cert.id}/plan`}
+          onClick={() => track(EVENT_CLICK_STUDY_PLAN)}
+          className={cn(buttonVariants(), appButtonClass.primary, "h-14 text-[17px] font-bold")}
+        >
+          {label}
           <ArrowRight aria-hidden className="size-5" />
-        </button>
-      </section>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent showCloseButton={false} className="max-w-[360px] gap-5 p-5">
-          <DialogHeader>
-            <DialogTitle className="text-lg leading-snug font-bold">{STUDY_PLAN_PREPARING}</DialogTitle>
-            <DialogDescription className="text-[15px] leading-relaxed">
-              필요한 분이 얼마나 있는지 먼저 알아보고 있어요. 지금은 이 화면에서 시험 정보를 먼저 확인해 주세요.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogClose className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border")}>
-            자격증 정보로 돌아가기
-          </DialogClose>
-        </DialogContent>
-      </Dialog>
-    </>
+        </Link>
+      ) : (
+        <p className="text-[15px] leading-relaxed break-keep text-background">일정과 공부법을 확인하면 여기서 볼 수 있게 할게요.</p>
+      )}
+    </section>
   );
 }

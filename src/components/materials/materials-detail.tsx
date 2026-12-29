@@ -82,7 +82,7 @@ function MaterialList({ title, items }: { title: string; items: Material[] }) {
 export function MaterialsDetail({ cert, selection }: { cert: Cert; selection: MaterialsSelection }) {
   const { state, books, courses } = selection;
   const hasAffiliate = [...books, ...courses].some((m) => m.affiliate);
-  const back = `/certs/${cert.id}`;
+  const back = `/certs/${cert.id}/plan`;
 
   return (
     <div className="flex flex-1 flex-col gap-4" data-screen={state}>

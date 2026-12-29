@@ -8,7 +8,7 @@ import type { Cert, Period, Schedule, Sourced } from "@/mocks/types";
  */
 export type NextExam =
   /** 접수할 수 있는 회차가 있음 */
-  | { kind: "date"; label: string; exam: string; apply?: string; baseDate: string; source: string }
+  | { kind: "date"; label: string; exam: string; /** 시험 첫날 (ISO) */ examStart: string; apply?: string; baseDate: string; source: string }
   /** 상시 접수라 정해진 날짜가 없음 */
   | { kind: "always"; text: string; baseDate: string; source: string }
   /** 알고 있는 회차의 접수가 끝남. 다음 회차는 데이터에 없다 */
@@ -55,8 +55,18 @@ function fromRound(
     kind: "date",
     label,
     exam: typeof exam.value === "string" ? formatDate(exam.value) : period(exam.value),
+    examStart: typeof exam.value === "string" ? exam.value : exam.value.start,
     apply: apply.status === "shown" ? period(apply.value) : undefined,
     baseDate: exam.baseDate,
     source: exam.source,
   };
+}
+
+/** 날짜를 보여 줄 수 없을 때의 한 줄 */
+export function noDateText(exam: Exclude<NextExam, { kind: "date" }>): string {
+  if (exam.kind === "always") {
+    return exam.text === ALWAYS_OPEN_FIXED_DAY ? "상시 접수예요. 시험일은 시행처가 정해요." : "상시 접수예요. 시험일은 접수할 때 골라요.";
+  }
+  if (exam.kind === "closed") return "이번 회차 접수는 끝났어요. 다음 회차는 확인 중이에요.";
+  return "다음 시험일은 아직 확인 중이에요.";
 }

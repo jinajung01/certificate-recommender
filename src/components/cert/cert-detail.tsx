@@ -1,47 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { appButtonClass } from "@/components/button-styles";
 import { ExternalLinkDialog } from "@/components/external-link-dialog";
-import { ScheduleSection, StudySection } from "@/components/schedule/schedule-sections";
-import { MaterialsCard } from "./materials-card";
 import { ReportNotHelpful } from "./report-not-helpful";
 import { StudyPlanCard } from "./study-plan-card";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
-import { selectMaterials } from "@/lib/materials";
 import { nextExam } from "@/lib/next-exam";
 import { selectPostings } from "@/lib/postings";
+import { planButtonLabel } from "@/lib/study-plan";
 import { EVENT_VIEW_CERT_DETAIL, track } from "@/lib/track";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { POSTINGS_CHECKED_ON } from "@/mocks/postings";
 import { getSchedule } from "@/mocks/schedules";
 import type { Cert, Posting } from "@/mocks/types";
 
-const MINUTE = 60_000;
-const subscribeMinute = (onChange: () => void) => {
-  const timer = setInterval(onChange, MINUTE);
-  return () => clearInterval(timer);
-};
-const currentMinute = () => Math.floor(Date.now() / MINUTE);
-
 /**
  * D3 · 자격증 상세 (D3 / D3P / D3N). Day 10 D3 노출 문구를 따른다.
- * 구성: [←] → 이름·안내 → 요약 → 시험 일정과 비용 → 공부 계획 카드 → 교재·강의 → 공부 시작하기 → 우대 공고 → 하단 버튼
- * 교재·강의는 연결할 항목이 있을 때만 D5로 가는 버튼을 둔다 (materials-entry)
+ * 구성: [←] → 이름·안내 → 요약 → 공부 계획 카드 → 우대 공고 → 하단 버튼
+ * 일정·응시료·공부법·교재는 공부 계획 화면(D4)에 있다 (plan-page)
  * 정책: P-06 우대 공고 노출 (출처 있는 공고만, 외부 이동 안내, 적으면 "근거 부족")
  */
 export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Posting[]; back: ReactNode }) {
   // 페이지는 배포할 때 미리 그려지므로, 마감 여부는 브라우저 시각으로 계산한다
-  const minute = useSyncExternalStore(subscribeMinute, currentMinute, () => undefined);
-  const now = minute === undefined ? undefined : new Date(minute * MINUTE);
+  const now = useNow();
   const { visible, state } = selectPostings(postings, now);
 
   // 공부 계획 버튼을 누른 비율의 분모
   useEffect(() => track(EVENT_VIEW_CERT_DETAIL), [cert.id]);
 
   const schedule = getSchedule(cert.id);
+  const exam = nextExam(cert, schedule, now);
 
   return (
     // PC: 왼쪽 넓은 칸에 정보, 오른쪽 좁은 칸에 공부 계획 카드가 따라온다. 읽는 순서(DOM)는 휴대폰과 같다 (pc-layout)
@@ -76,18 +68,9 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         </p>
       </section>
 
-      <div className="lg:col-start-1">
-        <ScheduleSection cert={cert} schedule={schedule} />
-      </div>
-
-      {/* 6칸(제목부터 하단 버튼까지)에 걸쳐 두어, 왼쪽을 내리는 동안 카드가 따라온다 */}
-      <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-6 lg:row-start-2">
-        <StudyPlanCard cert={cert} exam={nextExam(cert, schedule, now)} />
-        <MaterialsCard cert={cert} hasMaterials={selectMaterials(cert.id).state !== "D5N"} />
-      </div>
-
-      <div className="lg:col-start-1">
-        <StudySection schedule={schedule} />
+      {/* 4칸(제목부터 하단 버튼까지)에 걸쳐 두어, 왼쪽을 내리는 동안 카드가 따라온다 */}
+      <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-4 lg:row-start-2">
+        <StudyPlanCard cert={cert} exam={exam} label={planButtonLabel(cert, schedule, exam)} />
       </div>
 
       <section aria-labelledby="postings-title" className="rounded-2xl border border-border bg-card p-4 lg:col-start-1 lg:p-6">
