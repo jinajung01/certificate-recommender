@@ -4,7 +4,7 @@ import { BackLinkView } from "@/components/cert/back-link";
 import { daysUntil } from "@/lib/d-day";
 import { selectMaterials } from "@/lib/materials";
 import { nextExam, noDateText, type NextExam } from "@/lib/next-exam";
-import { planButtonLabel, STUDY_PLAN_LABEL } from "@/lib/study-plan";
+import { isStudyPlanLabel, planButtonLabel, STUDY_PLAN_LABEL } from "@/lib/study-plan";
 import { useNow } from "@/lib/use-now";
 import { getSchedule } from "@/mocks/schedules";
 import type { Cert } from "@/mocks/types";
@@ -19,7 +19,8 @@ export function StudyPlan({ cert }: { cert: Cert }) {
   const now = useNow();
   const schedule = getSchedule(cert.id);
   const exam = nextExam(cert, schedule, now);
-  const isPlan = planButtonLabel(cert, schedule, exam) === STUDY_PLAN_LABEL;
+  const label = planButtonLabel(cert, schedule, exam);
+  const isPlan = isStudyPlanLabel(label);
 
   return (
     <div
@@ -32,7 +33,7 @@ export function StudyPlan({ cert }: { cert: Cert }) {
       <header className="lg:col-start-1">
         <p className="text-sm font-medium text-muted-foreground">{cert.name}</p>
         <h1 className="mt-1 text-2xl leading-snug font-bold break-keep text-foreground lg:text-4xl lg:leading-tight">
-          {isPlan ? "시험일까지 공부 계획" : "시험 준비 정보"}
+          {label === STUDY_PLAN_LABEL ? "시험일까지 공부 계획" : isPlan ? "공부 계획" : "시험 준비 정보"}
         </h1>
         <p className="mt-2 text-[15px] leading-relaxed break-keep text-muted-foreground">
           {isPlan ? "시험 일정과 공부법을 시험 순서대로 모았어요." : "지금까지 확인한 시험 정보를 모았어요."}

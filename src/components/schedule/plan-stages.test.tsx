@@ -159,7 +159,7 @@ describe("공부 계획 화면 (plan-page)", () => {
     renderPlan(id);
     expect(screen.queryByTestId("d-day")).toBeNull();
     expect(screen.getByText(text)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "시험 준비 정보" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "공부 계획" })).toBeInTheDocument();
   });
 
   it("교재가 없으면 버튼 없이 고르는 중이라고 알린다", () => {

@@ -6,8 +6,8 @@ import { ArrowRight } from "lucide-react";
 import { appButtonClass } from "@/components/button-styles";
 import { buttonVariants } from "@/components/ui/button";
 import { noDateText, type NextExam } from "@/lib/next-exam";
-import { STUDY_PLAN_LABEL } from "@/lib/study-plan";
-import { EVENT_CLICK_STUDY_PLAN, track } from "@/lib/track";
+import { isStudyPlanLabel, STUDY_PLAN_LABEL } from "@/lib/study-plan";
+import { EVENT_CLICK_EXAM_INFO, EVENT_CLICK_STUDY_PLAN, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import type { Cert } from "@/mocks/types";
 
@@ -86,7 +86,7 @@ export function StudyPlanCard({ cert, exam, label }: { cert: Cert; exam: NextExa
       {label ? (
         <Link
           href={`/certs/${cert.id}/plan`}
-          onClick={() => track(EVENT_CLICK_STUDY_PLAN)}
+          onClick={() => track(isStudyPlanLabel(label) ? EVENT_CLICK_STUDY_PLAN : EVENT_CLICK_EXAM_INFO)}
           className={cn(buttonVariants(), appButtonClass.primary, "h-14 text-[17px] font-bold")}
         >
           {label}

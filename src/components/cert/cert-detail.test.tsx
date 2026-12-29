@@ -5,7 +5,7 @@ import { getPostings } from "@/mocks/postings";
 import type { CertId } from "@/mocks/types";
 import { BackLinkView } from "./back-link";
 import { CertDetail, CertNotFound } from "./cert-detail";
-import { STUDY_PLAN_LABEL } from "@/lib/study-plan";
+import { isStudyPlanLabel, STUDY_PLAN_LABEL, STUDY_PLAN_LABEL_NO_DATE } from "@/lib/study-plan";
 
 const searchParams = vi.hoisted(() => ({ value: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => searchParams.value }));
@@ -147,9 +147,9 @@ describe("공부 계획 카드 (study-plan-button)", () => {
   it.each([
     ["bigdata-analysis-engineer", "다음 필기 시험 2027.04.10", STUDY_PLAN_LABEL],
     ["gtq", "다음 시험 2027.02.27", STUDY_PLAN_LABEL],
-    ["sqld", "다음 시험일은 아직 확인 중이에요.", "공부법과 교재 보기"],
-    ["computer-specialist-level-1", "상시 접수예요. 시험일은 접수할 때 골라요.", "공부법과 교재 보기"],
-    ["business-info-visualization", "상시 접수예요. 시험일은 시행처가 정해요.", "공부법과 교재 보기"],
+    ["sqld", "다음 시험일은 아직 확인 중이에요.", STUDY_PLAN_LABEL_NO_DATE],
+    ["computer-specialist-level-1", "상시 접수예요. 시험일은 접수할 때 골라요.", STUDY_PLAN_LABEL_NO_DATE],
+    ["business-info-visualization", "상시 접수예요. 시험일은 시행처가 정해요.", STUDY_PLAN_LABEL_NO_DATE],
     ["visual-design-engineer", "다음 필기 시험 2027.05.07~2027.05.26", "시험 일정 보기"],
     ["network-administrator-level-2", "다음 시험일은 아직 확인 중이에요.", "응시료와 공식 사이트 보기"],
     ["computer-specialist-level-2", "상시 접수예요. 시험일은 접수할 때 골라요.", "접수 방법과 응시료 보기"],
@@ -157,7 +157,11 @@ describe("공부 계획 카드 (study-plan-button)", () => {
     renderD3(id);
     const card = within(screen.getByRole("region", { name: /시험일까지 무엇을|시험을 준비해/ }));
     expect(card.getByText(note)).toBeInTheDocument();
-    expect(card.getByRole("link")).toHaveAccessibleName(label);
+    const link = card.getByRole("link");
+    expect(link).toHaveAccessibleName(label);
+    // 공부 계획 문구와 다른 문구의 클릭을 다른 이벤트로 센다. 자격증 이름은 보내지 않는다
+    fireEvent.click(link);
+    expect(events().at(-1)).toEqual(["event", isStudyPlanLabel(label) ? "click_study_plan" : "click_exam_info"]);
   });
 
   it("보여 줄 일정도 공부법도 없으면 버튼을 두지 않는다", () => {
@@ -165,10 +169,10 @@ describe("공부 계획 카드 (study-plan-button)", () => {
     expect(screen.queryByRole("link", { name: /받기|보기$/ })).toHaveAccessibleName("다른 자격증 보기");
   });
 
-  it("접수가 끝난 회차면 공부 계획이라고 하지 않는다", () => {
+  it("접수가 끝난 회차면 시험일까지라고 하지 않는다", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-09T00:00:00+09:00"));
     renderD3("linux-master-level-2");
     expect(screen.getByText("이번 회차 접수는 끝났어요. 다음 회차는 확인 중이에요.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "공부법 보기" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: STUDY_PLAN_LABEL_NO_DATE })).toBeInTheDocument();
   });
 });
