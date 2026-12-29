@@ -111,7 +111,7 @@ describe("[←] 뒤로", () => {
     expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/recommendations");
   });
 
-  it("D0 [정한 자격증 정보 보기]로 들어오면(?from=home) D0로", () => {
+  it("D0의 이름으로 묻기로 들어오면(?from=home) D0로", () => {
     searchParams.value = new URLSearchParams("from=home");
     render(<BackLink />);
     expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/");

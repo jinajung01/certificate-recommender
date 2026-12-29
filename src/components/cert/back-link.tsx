@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 
 /**
- * D3 [←]. D0 [정한 자격증 정보 보기]로 들어오면 ?from=home이 붙어 D0로, 그 밖에는 D2로 돌아간다.
+ * D3 [←]. D0의 이름으로 묻기로 들어오면 ?from=home이 붙어 D0로, 그 밖에는 D2로 돌아간다.
  * TODO(확인 필요): Day 10 D3 [←] 목적지 미정. 정해지기 전에는 들어온 화면으로 돌아간다
  */
 export function BackLink() {

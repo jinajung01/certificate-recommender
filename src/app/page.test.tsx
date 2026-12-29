@@ -25,7 +25,7 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
       "안녕하세요! 전공과 목표 직무만 알려 주세요. 지금 응시할 수 있는 자격증을 골라 드리고,",
       "국가기술자격과 국가공인 민간자격을 다뤄요",
       "전공·직무로 자격증 추천받기",
-      "정한 자격증 정보 보기",
+      "이미 정한 자격증이 있나요?",
     ];
     const positions = order.map((s) => text.replace(/\s+/g, " ").indexOf(s.replace(/\s+/g, " ")));
     expect(positions.every((p) => p >= 0)).toBe(true);
@@ -48,13 +48,10 @@ describe("D0 홈 (app-shell: D0 홈 대시보드)", () => {
     );
   });
 
-  it("주 버튼은 D1, 보조 버튼은 D3(임시: 정보처리기사)로 간다", () => {
+  it("주 버튼은 D1로 가고, 늘 같은 자격증만 열던 보조 버튼은 없다 (home-refresh)", () => {
     render(<HomePage />);
     expect(screen.getByRole("link", { name: "전공·직무로 자격증 추천받기" })).toHaveAttribute("href", "/chat");
-    expect(screen.getByRole("link", { name: "정한 자격증 정보 보기" })).toHaveAttribute(
-      "href",
-      "/certs/info-processing-engineer?from=home",
-    );
+    expect(screen.queryByRole("link", { name: "정한 자격증 정보 보기" })).toBeNull();
   });
 
   it("예시 결과에 \"예시\" 표시와 조건을 붙이고, 실제 추천 규칙의 결과를 보여 준다 (home-refresh)", () => {
