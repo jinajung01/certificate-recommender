@@ -5,6 +5,7 @@ import { getPostings } from "@/mocks/postings";
 import type { CertId } from "@/mocks/types";
 import { BackLinkView } from "./back-link";
 import { CertDetail, CertNotFound } from "./cert-detail";
+import { STUDY_PLAN_LABEL, STUDY_PLAN_PREPARING } from "./study-plan-card";
 
 const searchParams = vi.hoisted(() => ({ value: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => searchParams.value }));
@@ -136,5 +137,38 @@ describe("목록에 없는 자격증 (D3 Error)", () => {
     render(<CertNotFound back={<BackLinkView href="/recommendations" />} />);
     expect(screen.getByRole("link", { name: "내 추천으로 가기" })).toHaveAttribute("href", "/recommendations");
     expect(screen.getByRole("link", { name: "홈으로 가기" })).toHaveAttribute("href", "/");
+  });
+});
+
+describe("공부 계획 카드 (study-plan-button)", () => {
+  const events = () => (window.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>));
+  beforeEach(() => {
+    window.dataLayer = [];
+  });
+
+  it("어느 자격증인지 적혀 있고, 누르면 준비 중이라고 알리며 이름만 있는 이벤트를 보낸다", () => {
+    renderD3("bigdata-analysis-engineer");
+    expect(screen.getByRole("heading", { name: "빅데이터분석기사 시험일까지 무엇을 할까요?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: STUDY_PLAN_LABEL }));
+    expect(screen.getByRole("dialog", { name: STUDY_PLAN_PREPARING })).toBeInTheDocument();
+    expect(events()).toEqual([
+      ["event", "view_cert_detail"],
+      ["event", "click_study_plan"],
+    ]);
+  });
+
+  it.each([
+    ["sqld", "다음 시험일은 아직 확인 중이에요."],
+    ["computer-specialist-level-1", "시험일은 접수할 때 골라요."],
+    ["business-info-visualization", "시험일은 시행처가 정해요."],
+  ] as const)("%s: 시험일이 정해지지 않았다고 알린다", (id, note) => {
+    renderD3(id);
+    expect(within(screen.getByRole("region", { name: /시험일까지 무엇을/ })).getByText(note)).toBeInTheDocument();
+  });
+
+  it("일정 화면이 없는 자격증은 공식 사이트로 안내한다", () => {
+    renderD3("gtq");
+    fireEvent.click(screen.getByRole("button", { name: STUDY_PLAN_LABEL }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("공식 사이트에서");
   });
 });

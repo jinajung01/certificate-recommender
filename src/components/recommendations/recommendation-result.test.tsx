@@ -19,7 +19,6 @@ import {
   RecommendationResult,
   TOAST_MS,
 } from "./recommendation-result";
-import { STUDY_PLAN_LABEL, STUDY_PLAN_PREPARING } from "./study-plan-button";
 
 function renderD2() {
   const Layout = RecommendationsLayout as unknown as (p: { children: React.ReactNode }) => React.ReactElement;
@@ -225,28 +224,27 @@ describe("D2 AI 결과 장면 보강 (2026-12-18, 13일차 기준)", () => {
   });
 });
 
-describe("공부 계획 버튼과 측정 (study-plan-button)", () => {
+describe("추천에서 상세로 넘어간 비율 (study-plan-button)", () => {
   const events = () => (window.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>));
   beforeEach(() => {
     window.dataLayer = [];
   });
 
-  it("누르면 준비 중이라고 알리고, 이름만 있는 이벤트를 보낸다 (P-08)", () => {
+  it("카드에 '자세히 보기'가 있고, 누르면 이름만 있는 이벤트를 보낸다 (P-08)", () => {
     store(recommendedThree, { major: "시각디자인", target_job: "AI PM" });
     renderD2();
-    expect(events()).toEqual([["event", "view_recommendations"]]);
-    fireEvent.click(screen.getByRole("button", { name: STUDY_PLAN_LABEL }));
-    expect(screen.getByRole("dialog", { name: STUDY_PLAN_PREPARING })).toBeInTheDocument();
+    const card = screen.getByRole("link", { name: /정보처리기사.*자세히 보기/ });
+    card.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(card);
     expect(events()).toEqual([
       ["event", "view_recommendations"],
-      ["event", "click_study_plan"],
+      ["event", "click_recommendation"],
     ]);
   });
 
-  it("추천이 0개면 버튼도 이벤트도 없다", () => {
+  it("추천이 0개면 보내지 않는다", () => {
     store(recommendedNone);
     renderD2();
-    expect(screen.queryByRole("button", { name: STUDY_PLAN_LABEL })).not.toBeInTheDocument();
     expect(events()).toEqual([]);
   });
 });

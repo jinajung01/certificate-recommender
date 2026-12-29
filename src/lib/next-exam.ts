@@ -22,7 +22,8 @@ const period = (p: Period) => `${formatDate(p.start)}~${formatDate(p.end)}`;
 /** 그날(한국 시간)이 끝났는지 */
 const isOver = (isoDate: string, now: Date) => now.getTime() > Date.parse(`${isoDate}T23:59:59+09:00`);
 
-export function nextExam(cert: Cert, schedule: Schedule | undefined, now: Date): NextExam {
+/** now가 없으면(서버에서 미리 그릴 때) 접수가 끝났는지 따지지 않는다 */
+export function nextExam(cert: Cert, schedule: Schedule | undefined, now?: Date): NextExam {
   if (schedule) {
     const always = toDisplayable(schedule.alwaysOpen);
     if (always.status === "shown") {
@@ -43,13 +44,13 @@ function fromRound(
   label: string,
   examField: Sourced<string | Period> | undefined,
   applyField: Sourced<Period> | undefined,
-  now: Date,
+  now?: Date,
 ): NextExam {
   const exam = toDisplayable(examField);
   if (exam.status === "checking") return { kind: "checking" };
   const apply = toDisplayable(applyField);
   const lastDay = apply.status === "shown" ? apply.value.end : typeof exam.value === "string" ? exam.value : exam.value.end;
-  if (isOver(lastDay, now)) return { kind: "closed" };
+  if (now && isOver(lastDay, now)) return { kind: "closed" };
   return {
     kind: "date",
     label,

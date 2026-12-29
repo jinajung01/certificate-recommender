@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { appButtonClass } from "@/components/button-styles";
 import { ExternalLinkDialog } from "@/components/external-link-dialog";
 import { ReportNotHelpful } from "./report-not-helpful";
+import { StudyPlanCard } from "./study-plan-card";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
+import { nextExam } from "@/lib/next-exam";
 import { selectPostings } from "@/lib/postings";
+import { EVENT_VIEW_CERT_DETAIL, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { POSTINGS_CHECKED_ON } from "@/mocks/postings";
+import { getSchedule } from "@/mocks/schedules";
 import type { Cert, Posting } from "@/mocks/types";
 
 const MINUTE = 60_000;
@@ -21,13 +25,17 @@ const currentMinute = () => Math.floor(Date.now() / MINUTE);
 
 /**
  * D3 · 자격증 상세 (D3 / D3P / D3N). Day 10 D3 노출 문구를 따른다.
- * 구성: [←] → AI 안내 → 요약 카드 → [일정·비용·공부법 보기] → 우대 공고 → 하단 버튼
+ * 구성: [←] → AI 안내 → 요약 카드 → [일정·비용·공부법 보기] → 공부 계획 카드 → 우대 공고 → 하단 버튼
  * 정책: P-06 우대 공고 노출 (출처 있는 공고만, 외부 이동 안내, 적으면 "근거 부족")
  */
 export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Posting[]; back: ReactNode }) {
   // 페이지는 배포할 때 미리 그려지므로, 마감 여부는 브라우저 시각으로 계산한다
   const minute = useSyncExternalStore(subscribeMinute, currentMinute, () => undefined);
-  const { visible, state } = selectPostings(postings, minute === undefined ? undefined : new Date(minute * MINUTE));
+  const now = minute === undefined ? undefined : new Date(minute * MINUTE);
+  const { visible, state } = selectPostings(postings, now);
+
+  // 공부 계획 버튼을 누른 비율의 분모
+  useEffect(() => track(EVENT_VIEW_CERT_DETAIL), [cert.id]);
 
   return (
     <div className="flex flex-1 flex-col" data-screen={state}>
@@ -87,6 +95,8 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
           일정·비용·공부법 보기
         </Link>
       )}
+
+      <StudyPlanCard cert={cert} exam={nextExam(cert, getSchedule(cert.id), now)} />
 
       </div>
       <div className="contents lg:block">

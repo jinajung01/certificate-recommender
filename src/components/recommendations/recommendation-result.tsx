@@ -12,12 +12,11 @@ import type { Conditions } from "@/lib/extract";
 import { educationLabel, formatDate } from "@/lib/format";
 import { nextExam, type NextExam } from "@/lib/next-exam";
 import { readResultRaw, subscribeResult, type StoredResult } from "@/lib/session-store";
-import { EVENT_VIEW_RECOMMENDATIONS, track } from "@/lib/track";
+import { EVENT_CLICK_RECOMMENDATION, EVENT_VIEW_RECOMMENDATIONS, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { getCert } from "@/mocks/certs";
 import { getSchedule } from "@/mocks/schedules";
 import type { AiResponse } from "@/mocks/types";
-import { StudyPlanButton } from "./study-plan-button";
 
 /** P-09 고지 문구. AI 응답이 아니라 화면이 고정으로 붙인다 */
 export const DISCLAIMER = "입력하신 학력·경력으로 판단한 결과예요. 최종 응시 자격은 시행처에서 확인해 주세요.";
@@ -83,7 +82,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
   const hasExcluded = response.excluded.length > 0;
   const [now] = useState(() => new Date());
 
-  // 버튼을 누른 비율의 분모. 버튼이 보이는 결과(추천 1개 이상)를 볼 때만 센다
+  // 추천에서 상세로 넘어간 비율의 분모. 누를 카드가 있는 결과만 센다
   useEffect(() => {
     if (n > 0) track(EVENT_VIEW_RECOMMENDATIONS);
   }, [n]);
@@ -128,16 +127,14 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
         {n === 0 && hasExcluded ? <ExcludedSection excluded={response.excluded} conditions={conditions} /> : null}
       </div>
 
-      <div className="lg:col-start-2 lg:row-start-3">
-        {n > 0 ? (
-          <StudyPlanButton />
-        ) : (
+      {n === 0 ? (
+        <div className="lg:col-start-2 lg:row-start-3">
           <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary)}>
             {/* TODO(확인 필요): D2N 버튼 문구 미정 (Day 07 시나리오 A "조건 바꿔 다시 추천") */}
             조건 바꿔 다시 추천받기
           </Link>
-        )}
-      </div>
+        </div>
+      ) : null}
 
       {n > 0 && hasExcluded ? (
         <div className="lg:col-start-1 lg:row-start-5">
@@ -145,7 +142,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
         </div>
       ) : null}
 
-      <div className="lg:col-start-2 lg:row-start-4">
+      <div className={cn("lg:col-start-2", n > 0 ? "lg:row-start-3" : "lg:row-start-4")}>
         <CopyResultButton text={resultToText(recommendations, response.excluded)} />
       </div>
     </section>
@@ -161,6 +158,7 @@ function RecommendationCard({ item, now }: { item: Row; now: Date }) {
     <li>
       <Link
         href={`/certs/${cert.id}`}
+        onClick={() => track(EVENT_CLICK_RECOMMENDATION)}
         className="block rounded-2xl border border-border bg-card p-4 outline-none hover:border-accent-line focus-visible:ring-2 focus-visible:ring-ring lg:p-5"
       >
         <span
@@ -172,12 +170,13 @@ function RecommendationCard({ item, now }: { item: Row; now: Date }) {
         >
           {check ? CARD_CHECK : CARD_AVAILABLE}
         </span>
-        <span className="mt-2 flex items-center gap-2">
-          <span className="flex-1 text-xl leading-snug font-bold break-keep text-foreground">{cert.name}</span>
-          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-        </span>
+        <span className="mt-2 block text-xl leading-snug font-bold break-keep text-foreground">{cert.name}</span>
         <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">{item.reason}</span>
         <NextExamLine exam={nextExam(cert, getSchedule(cert.id), now)} />
+        <span className="mt-3 flex items-center justify-end gap-0.5 text-[15px] font-semibold text-link">
+          자세히 보기
+          <ChevronRight aria-hidden className="size-5" />
+        </span>
       </Link>
     </li>
   );

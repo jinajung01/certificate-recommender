@@ -5,13 +5,22 @@ import { ArrowRight } from "lucide-react";
 import { appButtonClass } from "@/components/button-styles";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ALWAYS_OPEN_FIXED_DAY, type NextExam } from "@/lib/next-exam";
 import { EVENT_CLICK_STUDY_PLAN, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
+import type { Cert } from "@/mocks/types";
 
 export const STUDY_PLAN_LABEL = "시험일까지 공부 계획 받기";
 export const STUDY_PLAN_PREPARING = "공부 계획은 아직 준비 중이에요";
 
-export const STUDY_PLAN_TITLE = "이제 시험일까지 무엇을 할까요?";
+/** 시험일이 정해지지 않은 자격증에서 "시험일까지"가 어색하지 않게 덧붙이는 한 줄 */
+function examDayNote(exam: NextExam): string | null {
+  if (exam.kind === "date") return null;
+  if (exam.kind === "always") {
+    return exam.text === ALWAYS_OPEN_FIXED_DAY ? "시험일은 시행처가 정해요." : "시험일은 접수할 때 골라요.";
+  }
+  return "다음 시험일은 아직 확인 중이에요.";
+}
 
 const ROAD = "M14 60C62 60 62 22 112 22s50 34 96 34c26 0 34-14 44-26";
 const SPARK = "M0-5C.6-1.6 1.6-.6 5 0 1.6.6.6 1.6 0 5-.6 1.6-1.6.6-5 0-1.6-.6-.6-1.6 0-5Z";
@@ -75,8 +84,10 @@ function PathToExam() {
 }
 
 /** 공부 계획 기능은 아직 없다. 누르는 사람이 있는지 세고, 준비 중이라고 알린다 (study-plan-button) */
-export function StudyPlanButton() {
+export function StudyPlanCard({ cert, exam }: { cert: Cert; exam: NextExam }) {
   const [open, setOpen] = useState(false);
+
+  const note = examDayNote(exam);
 
   function press() {
     track(EVENT_CLICK_STUDY_PLAN);
@@ -85,10 +96,13 @@ export function StudyPlanButton() {
 
   return (
     <>
-      <section aria-labelledby="study-plan-title" className="flex flex-col gap-4 rounded-2xl bg-foreground p-5">
-        <h2 id="study-plan-title" className="text-xl leading-snug font-bold text-balance break-keep text-background">
-          {STUDY_PLAN_TITLE}
-        </h2>
+      <section aria-labelledby="study-plan-title" className="mt-4 flex flex-col gap-4 rounded-2xl bg-foreground p-5">
+        <div>
+          <h2 id="study-plan-title" className="text-xl leading-snug font-bold text-balance break-keep text-background">
+            {cert.name} 시험일까지 무엇을 할까요?
+          </h2>
+          {note ? <p className="mt-1 text-sm text-slate-300">{note}</p> : null}
+        </div>
         <PathToExam />
         <button type="button" onClick={press} className={cn(buttonVariants(), appButtonClass.primary, "h-14 text-[17px] font-bold")}>
           {STUDY_PLAN_LABEL}
@@ -100,11 +114,14 @@ export function StudyPlanButton() {
           <DialogHeader>
             <DialogTitle className="text-lg leading-snug font-bold">{STUDY_PLAN_PREPARING}</DialogTitle>
             <DialogDescription className="text-[15px] leading-relaxed">
-              필요한 분이 얼마나 있는지 먼저 알아보고 있어요. 지금은 추천 카드를 누르면 자격증 정보를 볼 수 있어요.
+              필요한 분이 얼마나 있는지 먼저 알아보고 있어요. {" "}
+              {cert.officialUrl
+                ? "지금은 공식 사이트에서 시험 정보를 확인해 주세요."
+                : "지금은 [일정·비용·공부법 보기]에서 시험 정보를 볼 수 있어요."}
             </DialogDescription>
           </DialogHeader>
           <DialogClose className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border")}>
-            추천 결과로 돌아가기
+            자격증 정보로 돌아가기
           </DialogClose>
         </DialogContent>
       </Dialog>
