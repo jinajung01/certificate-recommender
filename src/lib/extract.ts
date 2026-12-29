@@ -36,14 +36,75 @@ const DEV_CAREER = [
 ];
 const YEARS = /(?<!\d)(\d{1,2})\s*년/u;
 
-/** "개발자 출신 AI PM", "개발자에서 PM"에서 희망 직무만 남긴다 */
+/** "개발자 출신 AI PM", "개발자에서 PM", "마케팅 일"에서 희망 직무만 남긴다 */
 function cleanJob(value: string) {
-  return clean(value.replace(/^.*(?:출신|에서)\s+/u, ""));
+  return clean(clean(value.replace(/^.*(?:출신|에서)\s+/u, "")).replace(/\s+(?:일|업무|취업)$/u, ""));
+}
+
+/** 문장 끝의 "이에요"·"희망" 등을 뗀다. "직무는 마케팅이에요"처럼 항목 이름을 앞에 쓴 답에 쓴다 */
+function cleanEnding(value: string) {
+  return value
+    .replace(/(?:이에요|예요|이요|입니다|이고|요)$/u, "")
+    .replace(/\s*(?:희망|목표)$/u, "")
+    .trim();
+}
+
+/** "직무는 마케팅", "희망 직무 마케팅"처럼 항목 이름을 앞에 쓴 직무 */
+const LABELED_JOB =
+  /^(?:제\s*)?(?:(?:희망(?:하는)?|목표|원하는)\s*직무\s*(?:는|은|:)?|(?:직무|목표)\s*(?:는|은|:))\s*(.+?)(?=\s+전공|$)/u;
+/** "전공은 시각디자인" */
+const LABELED_MAJOR =
+  /(?:^|\s)전공\s*(?:은|:)\s*(?!.*(?:없|아니|모르|몰라))(.+?)(?=\s+(?:희망|목표|원하는|직무)|$)/u;
+/** 전공 뒤에 붙는 말. 직무를 읽기 전에 뺀다 */
+const AFTER_MAJOR = new RegExp(
+  "^(?:" +
+    [
+      "전공(?:자|생)?(?:이고|이며|인데|으로|을|은|이|과|와)?(?=\\s|$)",
+      "(?:을\\s*)?살려서?",
+      "(?:무관한|상관없이|다른)",
+      "(?:을|를)?\\s*(?:나와서|나온|졸업(?:\\s*예정)?(?:자|생)?(?:이고|하고|한)?|재학(?:\\s*중)?(?:이고|인)?)(?=\\s|$)",
+      "(?:대학교?|전문대)(?=\\s)",
+      "\\d\\s*학년",
+      "(?:신입|경력)(?:으로)?(?=\\s)",
+      "\\d+\\s*년\\s*차?(?=\\s)",
+    ].join("|") +
+    ")\\s*",
+  "u",
+);
+
+/** 쉼표 없이 이어 쓴 문장에서 전공 부분을 떼고 직무가 있을 부분만 남긴다 */
+function withoutMajor(segment: string) {
+  const labeled = segment.match(LABELED_MAJOR);
+  let rest = labeled
+    ? segment.slice(labeled.index! + labeled[0].length).trim()
+    : segment.replace(/^.+?(?:학과|(?=전공))\s*/u, "");
+  while (AFTER_MAJOR.test(rest)) rest = rest.replace(AFTER_MAJOR, "");
+  return rest;
+}
+
+/** "마케팅 직무를 희망하는 시각디자인"처럼 직무를 먼저 쓴 문장에서 전공만 남긴다 */
+function withoutJob(value: string) {
+  return value.replace(/^.*(?:직무|직군|희망|목표|원하|싶)\S*\s+/u, "");
+}
+
+function findJob(segment: string): string | undefined {
+  const labeled = segment.match(LABELED_JOB);
+  if (labeled) {
+    const value = cleanEnding(labeled[1]);
+    if (value) return value;
+  }
+  return (
+    // "AI PM이 되고 싶어요"
+    segment.match(/^(.+?)(?:이|가|\s)\s*되고\s*싶/u) ??
+    // "마케팅 쪽으로 취업하고 싶어요"
+    segment.match(/^(.+?)(?:\s*(?:쪽|분야))?(?:으로|에)\s*(?:취업|이직|전향|전환)/u) ??
+    segment.match(/^(.+?)\s*(?:직무|직군|희망|목표|하고\s*싶)/u)
+  )?.[1];
 }
 
 export function extractConditions(text: string, askingField?: NextQuestion["field"]): Conditions {
   const found: Conditions = {};
-  const segments = text.split(/[,.\n·]|(?:이고|이며|하고|였고|했고|는데|지만|다가)\s/u).map((s) => s.trim()).filter(Boolean);
+  const segments = text.split(/[,.\n·]|(?:이고|이며|하고(?!\s*싶)|였고|했고|는데|지만|다가)\s/u).map((s) => s.trim()).filter(Boolean);
 
   let devCareer = false;
   let years: string | undefined;
@@ -51,16 +112,16 @@ export function extractConditions(text: string, askingField?: NextQuestion["fiel
   if (/비\s*전공/u.test(text)) found.major = NO_MAJOR;
 
   for (const seg of segments) {
-    const major = seg.match(/^(.+?)\s*(?:전공|학과)/u);
-    if (major && !found.major) found.major = clean(major[1]);
+    const labeledMajor = seg.match(LABELED_MAJOR);
+    const major = labeledMajor ?? seg.match(/^(.+?)\s*(?:전공|학과)/u);
+    if (major && !found.major) found.major = clean(labeledMajor ? cleanEnding(major[1]) : withoutJob(major[1]));
 
-    const job =
-      // "AI PM이 되고 싶어요"
-      seg.match(/^(.+?)(?:이|가|\s)\s*되고\s*싶/u) ??
-      // "마케팅 쪽으로 취업하고 싶어요" — 위에서 "하고 "로 문장이 나뉜 뒤다
-      seg.match(/^(.+?)(?:\s*(?:쪽|분야))?(?:으로|에)\s*(?:취업|이직|전향|전환)/u) ??
-      seg.match(/^(.+?)\s*(?:직무|직군|희망|하고\s*싶)/u);
-    if (job && !found.target_job && !/전공/.test(job[1])) found.target_job = cleanJob(job[1]);
+    if (!found.target_job) {
+      // 직무를 먼저 쓴 문장은 앞부분에서, 전공을 먼저 쓴 문장은 전공을 뺀 나머지에서 찾는다
+      const first = findJob(seg);
+      const job = first && !/전공|학과/u.test(first) ? first : major && findJob(withoutMajor(seg));
+      if (job) found.target_job = cleanJob(job) || undefined;
+    }
 
     if (/신입|경력[은이]?\s*없/u.test(seg)) {
       found.career = "없음";
@@ -80,7 +141,7 @@ export function extractConditions(text: string, askingField?: NextQuestion["fiel
 
   // 추가 질문(D1-1)에 입력칸으로 답하면, 문장 전체를 그 항목의 답으로 본다
   if (askingField && askingField !== "education_level" && !found[askingField]) {
-    const whole = clean(text.replace(/(이에요|예요|입니다|요)\.?$/u, ""));
+    const whole = clean(text.replace(/(이에요|예요|이요|입니다|요)\.?$/u, ""));
     // 전공을 물었는데 없거나 모른다고 답하면 문장을 전공 이름으로 쓰지 않는다
     if (askingField === "major" && /없|모르|몰라/u.test(whole)) found.major = NO_MAJOR;
     else if (whole) found[askingField] = askingField === "target_job" ? cleanJob(whole) : whole;

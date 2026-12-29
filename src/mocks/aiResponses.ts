@@ -21,17 +21,18 @@ export const needMajor: AiResponse = {
   excluded: [],
 };
 
-/** 목표 직무가 빠짐 → D1-1 직무 질문 (Day 10 D1-1 문구) */
+/** 목표 직무가 빠짐 → D1-1 직무 질문. 문구와 버튼은 2026-12-29 소프트 런칭 변경 (chat-understand-job) */
 export const needTargetJob: AiResponse = {
   status: "need_more_info",
   next_question: {
     field: "target_job",
-    text: "목표 직무도 알려 주세요. 아래에서 골라 주세요.",
-    options: ["데이터 분석가", "백엔드 개발자", "아직 모르겠어요"],
+    text: "목표 직무도 알려 주세요. 아래에서 고르거나 직접 써 주세요.",
+    options: ["AI PM", "마케팅", "디자인", "데이터 분석가", "아직 모르겠어요"],
   },
   recommendations: [],
   excluded: [],
 };
+// 선택지는 [아직 모르겠어요]를 포함해 5개 이하다 (AI 명세). 버튼에 없는 직무는 입력칸에 직접 쓴다
 // TODO(확인 필요): 직무 버튼이 전공에 따라 바뀌는지 미정 (Day 10 D1-1)
 
 /** 학력 요건 자격증이 후보에 있는데 학력이 없음 → D1-1 학력 질문 (P-04) */

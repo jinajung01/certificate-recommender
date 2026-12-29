@@ -92,3 +92,43 @@ describe("개발 경력과 비전공", () => {
     expect(extractConditions("잘 모르겠어요", "major").major).toBe("비전공");
   });
 });
+
+describe("쉼표 없이 이어 쓴 문장", () => {
+  it.each([
+    ["시각디자인학과 전공 브랜드마케팅 직무 목표", { major: "시각디자인", target_job: "브랜드마케팅" }],
+    ["시각디자인 전공 브랜드마케팅 직무 희망", { major: "시각디자인", target_job: "브랜드마케팅" }],
+    ["시각디자인학과 브랜드마케팅 목표", { major: "시각디자인", target_job: "브랜드마케팅" }],
+    ["저는 시각디자인 전공자인데 마케팅 하고 싶어요", { major: "시각디자인", target_job: "마케팅" }],
+    ["경영학 전공 AI PM이 되고 싶어요", { major: "경영학", target_job: "AI PM" }],
+    ["경영학 전공으로 마케팅 쪽으로 취업하고 싶어요", { major: "경영학", target_job: "마케팅" }],
+    ["시각디자인 전공을 살려서 브랜드마케팅 직무 희망", { major: "시각디자인", target_job: "브랜드마케팅" }],
+    ["시각디자인 전공과 다른 마케팅 직무 희망", { major: "시각디자인", target_job: "마케팅" }],
+    ["전공은 시각디자인 직무는 브랜드마케팅", { major: "시각디자인", target_job: "브랜드마케팅" }],
+    ["제 전공은 시각디자인이고 희망 직무는 브랜드마케팅이에요", { major: "시각디자인", target_job: "브랜드마케팅" }],
+    ["시각디자인 전공 희망 직무 브랜드마케팅", { major: "시각디자인", target_job: "브랜드마케팅" }],
+    ["브랜드마케팅 직무 목표 시각디자인 전공", { major: "시각디자인", target_job: "브랜드마케팅" }],
+    ["마케팅 희망하는 시각디자인 전공자예요", { major: "시각디자인", target_job: "마케팅" }],
+    ["컴퓨터공학 전공 개발자 출신 AI PM 희망", { major: "컴퓨터공학", target_job: "AI PM", career: "개발" }],
+    ["컴퓨터공학 전공 신입 백엔드 개발자 희망", { major: "컴퓨터공학", target_job: "백엔드 개발자", career: "없음" }],
+    ["경영학과 졸업 경력 3년 마케팅 직무 희망", { major: "경영", target_job: "마케팅", career: "3년" }],
+    ["시각디자인학과 4학년 재학 중 광고 기획 직무 희망", { major: "시각디자인", target_job: "광고 기획", education_level: "대학교 재학" }],
+    ["방송영상학과 대학교 졸업 예정 영상 콘텐츠 직무 희망", { major: "방송영상", target_job: "영상 콘텐츠", education_level: "대학교 졸업(예정)" }],
+  ])("%s", (text, expected) => {
+    expect(extractConditions(text)).toEqual(expected);
+  });
+
+  it.each(["시각디자인 전공", "시각디자인학과 전공이에요", "시각디자인학과 4학년 재학 중이에요", "시각디자인 전공 희망 직무는"])(
+    "직무를 쓰지 않으면 만들어 내지 않는다: %s",
+    (text) => {
+      const found = extractConditions(text);
+      expect(found.major).toBe("시각디자인");
+      expect(found.target_job).toBeUndefined();
+    },
+  );
+
+  it("직무 질문에 직접 쓴 답에서 직무 이름만 남긴다", () => {
+    for (const text of ["브랜드마케팅", "브랜드마케팅이요", "브랜드마케팅이에요", "브랜드마케팅 직무 목표", "브랜드마케팅 하고 싶어요", "브랜드마케팅 일을 하고 싶어요", "희망 직무는 브랜드마케팅입니다"]) {
+      expect(extractConditions(text, "target_job")).toEqual({ target_job: "브랜드마케팅" });
+    }
+  });
+});

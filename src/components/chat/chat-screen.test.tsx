@@ -102,8 +102,8 @@ describe("D1 AI 챗봇", () => {
     render(<ChatScreen />);
     await type("컴퓨터공학 전공이에요.");
     await advance(LATENCY);
-    expect(screen.getByText("목표 직무도 알려 주세요. 아래에서 골라 주세요.")).toBeInTheDocument();
-    for (const label of ["데이터 분석가", "백엔드 개발자", "아직 모르겠어요"]) {
+    expect(screen.getByText("목표 직무도 알려 주세요. 아래에서 고르거나 직접 써 주세요.")).toBeInTheDocument();
+    for (const label of ["AI PM", "마케팅", "디자인", "데이터 분석가", "아직 모르겠어요"]) {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
     }
 
