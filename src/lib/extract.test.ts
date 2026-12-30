@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { jobFamily } from "@/mocks/recommend-rules";
 import { extractConditions, mergeConditions } from "./extract";
 
 describe("extractConditions (조건 추출 Mock)", () => {
@@ -163,5 +164,72 @@ describe("학년과 2·3년제 (eligibility-final-year)", () => {
   it("학력을 새로 답하면 예전 학년은 버린다", () => {
     const prev = extractConditions("대학교 4학년 재학");
     expect(mergeConditions(prev, { education_level: "고등학교 졸업" })).toEqual({ education_level: "고등학교 졸업" });
+  });
+});
+
+describe("이름만 쓴 전공과 직무 (understand-major-job)", () => {
+  it.each([
+    ["컴퓨터공학", { major: "컴퓨터공학" }],
+    ["컴퓨터공학과", { major: "컴퓨터공학" }],
+    ["컴공이요", { major: "컴퓨터공학" }],
+    ["수학과", { major: "수학" }],
+    ["시각디자인", { major: "시각디자인" }],
+    ["조형예술이에요", { major: "조형예술" }],
+    ["방송영상", { major: "방송영상" }],
+    ["경영", { major: "경영" }],
+    ["디자인", { major: "디자인" }],
+    ["마케팅", { target_job: "마케팅" }],
+    ["AI PM", { target_job: "AI PM" }],
+    ["컴퓨터공학 AI PM", { major: "컴퓨터공학", target_job: "AI PM" }],
+    ["컴퓨터공학, 데이터 분석가", { major: "컴퓨터공학", target_job: "데이터 분석가" }],
+    ["컴퓨터공학 데이터 분석가 희망", { major: "컴퓨터공학", target_job: "데이터 분석가" }],
+    ["AI PM 희망 컴퓨터공학", { major: "컴퓨터공학", target_job: "AI PM" }],
+    ["시각디자인 전공 브랜드마케팅", { major: "시각디자인", target_job: "브랜드마케팅" }],
+    ["경영학 전공, 디자인", { major: "경영학", target_job: "디자인" }],
+    ["비전공 AI PM", { major: "비전공", target_job: "AI PM" }],
+    ["개발자 출신 AI PM", { career: "개발", target_job: "AI PM" }],
+    // 학교 이름은 남기지 않는다 (P-08)
+    ["한국대학교 컴퓨터공학 전공 AI PM", { major: "컴퓨터공학", target_job: "AI PM" }],
+    ["경영학인데 마케터로 일하고 싶어요", { major: "경영학", target_job: "마케터" }],
+    ["서비스 기획 준비 중이에요", { target_job: "서비스 기획" }],
+    ["마케팅에 관심 있어요", { target_job: "마케팅" }],
+    ["UI·UX 디자이너", { target_job: "UI·UX 디자이너" }],
+    ["경영학 전공이고 직무는 아직 모르겠어요", { major: "경영학", target_job: "아직 모르겠어요" }],
+  ])("%s", (text, expected) => {
+    expect(extractConditions(text)).toEqual(expected);
+  });
+
+  it.each(["안녕하세요", "자격증 추천해 주세요", "취업 준비 중이에요", "SQLD 준비 중", "정보처리기사", "시각디자인 기사 알려줘", "유학 준비"])(
+    "전공도 직무도 아닌 말은 비워 둔다: %s",
+    (text) => {
+      expect(extractConditions(text)).toEqual({});
+    },
+  );
+
+  it("직무 이름에 든 전공 낱말이나 경력을 잘못 읽지 않는다", () => {
+    expect(extractConditions("소프트웨어 개발자 희망")).toEqual({ target_job: "소프트웨어 개발자" });
+    expect(extractConditions("시각디자인 직무 희망")).toEqual({ target_job: "시각디자인" });
+    expect(extractConditions("경영학 전공, 마케팅 경력 3년")).toEqual({ major: "경영학", career: "3년" });
+    expect(extractConditions("경영학과 마케팅 인턴").target_job).toBeUndefined();
+  });
+
+  it("전공 질문에 답할 때", () => {
+    expect(extractConditions("컴퓨터공학 데이터 분석가 희망", "major")).toEqual({ major: "컴퓨터공학", target_job: "데이터 분석가" });
+    expect(extractConditions("마케팅", "major")).toEqual({ major: "마케팅" });
+    expect(extractConditions("AI PM 희망", "major")).toEqual({ target_job: "AI PM" });
+  });
+
+  it("직무 질문에 답할 때", () => {
+    expect(extractConditions("시각디자인", "target_job")).toEqual({ target_job: "시각디자인" });
+    expect(extractConditions("컴퓨터공학 AI PM", "target_job")).toEqual({ major: "컴퓨터공학", target_job: "AI PM" });
+    // 전공을 다시 쓰면 직무로 받지 않는다
+    expect(extractConditions("컴퓨터공학과", "target_job")).toEqual({ major: "컴퓨터공학" });
+    expect(extractConditions("잘 모르겠어요", "target_job")).toEqual({ target_job: "아직 모르겠어요" });
+  });
+
+  it("비슷한 직무 이름을 같은 계열로 본다", () => {
+    for (const [job, family] of [["피엠", "planning"], ["풀스택", "dev"], ["머신러닝 엔지니어", "dev"], ["일러스트레이터", "design"], ["크리에이터", "media"], ["홍보 담당자", "research"], ["브랜드 디자이너", "design"], ["광고 기획", "planning"]]) {
+      expect(jobFamily(job)).toBe(family);
+    }
   });
 });

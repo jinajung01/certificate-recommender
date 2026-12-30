@@ -1,5 +1,13 @@
 import { NO_MAJOR } from "@/mocks/recommend-rules";
 import { EDUCATION_LEVELS, type EducationDetail, type EducationLevel, type NextQuestion, type RecommendationInput } from "@/mocks/types";
+import {
+  knownMajorAtEnd,
+  looksLikeJob,
+  readAmbiguousMajor,
+  readLeadingMajor,
+  readOnlyAcademicMajor,
+  readTrailingMajor,
+} from "./extract-words";
 
 /**
  * 사용자 문장에서 전공·학력·경력·희망 직무만 뽑는다 (AI 명세 ① 조건 추출의 Mock).
@@ -67,9 +75,33 @@ const DEV_CAREER = [
 // "3년제 전문대"의 3년은 경력이 아니다
 const YEARS = /(?<!\d)(\d{1,2})\s*년(?!제)/u;
 
+/** 직무를 정하지 못했다는 답. D1-1의 [아직 모르겠어요] 버튼과 같은 값으로 둔다 */
+const UNDECIDED_JOB = "아직 모르겠어요";
+const UNDECIDED = /^(?:아직|잘|글쎄\S*|음+)?\s*(?:직무는\s*)?(?:아직\s*|잘\s*)?(?:모르|몰라|없|못\s*정|안\s*정|미정|고민)/u;
+
 /** "개발자 출신 AI PM", "개발자에서 PM", "마케팅 일"에서 희망 직무만 남긴다 */
 function cleanJob(value: string) {
-  return clean(clean(value.replace(/^.*(?:출신|에서)\s+/u, "")).replace(/\s+(?:일|업무|취업)$/u, ""));
+  if (UNDECIDED.test(value.trim())) return UNDECIDED_JOB;
+  const job = value
+    .replace(/^.*(?:출신|에서)\s+/u, "")
+    .replace(/^(?:(?:앞으로|나중에|이제|요즘|졸업\s*후에?|취업은|음+)\s+)+/u, "");
+  return clean(clean(job).replace(/\s+(?:일|업무|취업|직종|분야)$/u, ""));
+}
+
+/** "마케터로 일하고 싶어요", "서비스 기획 준비 중"처럼 직무 이름이 앞에 있을 때만 직무로 보는 말 */
+const SOFT_JOB =
+  /^(.+?)\s*(?:(?:일하|가|들어가|해\s*보|도전하|배우)고\s*싶|준비|관심|지원\s*(?:하|할|합|예정|중)|원해|원합|할래|할게|하려고|되려고|될래|생각\s*(?:중|하|이)|꿈)/u;
+
+function findSoftJob(segment: string): string | undefined {
+  const value = segment.match(SOFT_JOB)?.[1];
+  if (!value) return undefined;
+  // "분석가"의 "가"를 떼지 않도록, 그대로 직무 이름이 아닐 때만 조사를 뗀다
+  return [value, value.replace(/\s*(?:쪽|분야|직종)?(?:으로|로|에|을|를|이|가)?$/u, "")].map(cleanJob).find(looksLikeJob);
+}
+
+/** "컴퓨터공학과"에서 "학과"를 뗀 "컴퓨터공", "수학과"의 "수"처럼 "학"까지 있어야 하는 이름을 되돌린다 */
+function departmentName(value: string) {
+  return /(?:공|응용[수화]|(?:^|\s)[가-힣])$/u.test(value) ? `${value}학` : value;
 }
 
 /** 문장 끝의 "이에요"·"희망" 등을 뗀다. "직무는 마케팅이에요"처럼 항목 이름을 앞에 쓴 답에 쓴다 */
@@ -96,6 +128,8 @@ const AFTER_MAJOR = new RegExp(
       "(?:을|를)?\\s*(?:나와서|나온|졸업(?:\\s*예정)?(?:자|생)?(?:이고|하고|한)?|재학(?:\\s*중)?(?:이고|인)?)(?=\\s|$)",
       "(?:대학교?|전문대)(?=\\s)",
       "\\d\\s*학년",
+      "(?:대졸|고졸|초대졸)(?=\\s|$)",
+      "(?:나왔|졸업했)\\S*",
       "(?:신입|경력)(?:으로)?(?=\\s)",
       "\\d+\\s*년\\s*차?(?=\\s)",
     ].join("|") +
@@ -124,34 +158,65 @@ function findJob(segment: string): string | undefined {
     const value = cleanEnding(labeled[1]);
     if (value) return value;
   }
+  // "마케터로 일하고 싶어요"를 "마케터로 일"로 읽지 않도록 먼저 본다
+  const soft = /희망|직무|직군|직종|목표/u.test(segment) ? undefined : findSoftJob(segment);
+  if (soft) return soft;
   return (
     // "AI PM이 되고 싶어요"
     segment.match(/^(.+?)(?:이|가|\s)\s*되고\s*싶/u) ??
     // "마케팅 쪽으로 취업하고 싶어요"
     segment.match(/^(.+?)(?:\s*(?:쪽|분야))?(?:으로|에)\s*(?:취업|이직|전향|전환)/u) ??
-    segment.match(/^(.+?)\s*(?:직무|직군|희망|목표|하고\s*싶)/u)
+    segment.match(/^(.+?)\s*(?:직무|직군|직종|희망|지망|목표|하고\s*싶)/u)
   )?.[1];
 }
 
 export function extractConditions(text: string, askingField?: NextQuestion["field"]): Conditions {
   const found: Conditions = {};
-  const segments = text.split(/[,.\n·]|(?:이고|이며|하고(?!\s*싶)|였고|했고|는데|지만|다가)\s/u).map((s) => s.trim()).filter(Boolean);
+  const segments = text.split(/[,.\n?!~]|(?<![a-z])·|·(?![a-z])|(?:이고|이며|하고(?!\s*싶)|였고|했고|는데|지만|다가)\s/iu).map((s) => s.trim()).filter(Boolean);
 
   let devCareer = false;
   let years: string | undefined;
 
   if (/비\s*전공/u.test(text)) found.major = NO_MAJOR;
 
-  for (const seg of segments) {
+  /** 전공일 수도, 직무일 수도 있는 말("디자인")과 직무 이름만 쓴 말("AI PM"). 확실한 답이 없을 때만 쓴다 */
+  let ambiguousMajor: string | undefined;
+  let bareJob: string | undefined;
+
+  for (const original of segments) {
+    let seg = original;
+    // "컴퓨터공학 AI PM"처럼 전공 이름만 쓴 문장은 "컴퓨터공학 전공 AI PM"으로 바꿔 읽는다.
+    // 직무를 물은 뒤에는 "컴퓨터공학 AI PM"처럼 "학"으로 끝나는 전공과 직무를 함께 쓴 때만 바꾼다
+    const read = /전공|학과/u.test(seg) ? undefined : readLeadingMajor(seg);
+    const leading = askingField !== "target_job" || (read?.rest && read.major.endsWith("학")) ? read : undefined;
+    if (leading) seg = `${leading.major} 전공 ${leading.rest}`.trim();
+    else if (askingField !== "target_job" && !/전공|학과/u.test(seg)) {
+      const trailing = readTrailingMajor(seg);
+      if (trailing && (findJob(trailing.rest) || looksLikeJob(cleanJob(trailing.rest)))) {
+        found.major ??= trailing.major;
+        seg = trailing.rest;
+      }
+    }
+
     const labeledMajor = seg.match(LABELED_MAJOR);
-    const major = labeledMajor ?? seg.match(/^(.+?)\s*(?:전공|학과)/u);
-    if (major && !found.major) found.major = clean(labeledMajor ? cleanEnding(major[1]) : withoutJob(major[1]));
+    const major = labeledMajor ?? seg.match(/^(.+?)\s*(전공|학과)/u);
+    if (major && !found.major) {
+      const name = clean(labeledMajor ? cleanEnding(major[1]) : withoutJob(major[1]));
+      found.major = knownMajorAtEnd(major[2] === "학과" ? departmentName(name) : name);
+    }
 
     if (!found.target_job) {
       // 직무를 먼저 쓴 문장은 앞부분에서, 전공을 먼저 쓴 문장은 전공을 뺀 나머지에서 찾는다
       const first = findJob(seg);
       const job = first && !/전공|학과/u.test(first) ? first : major && findJob(withoutMajor(seg));
       if (job) found.target_job = cleanJob(job) || undefined;
+    }
+
+    const ambiguous = major ? undefined : readAmbiguousMajor(seg);
+    if (ambiguous && !ambiguousMajor) ambiguousMajor = ambiguous;
+    else if (!/경력|(?<!학)년(?!제)|출신$/u.test(seg)) {
+      const name = cleanJob(cleanEnding(major ? withoutMajor(seg) : seg));
+      if (looksLikeJob(name)) bareJob ??= name;
     }
 
     if (/신입|경력[은이]?\s*없/u.test(seg)) {
@@ -167,11 +232,28 @@ export function extractConditions(text: string, askingField?: NextQuestion["fiel
 
   Object.assign(found, extractEducation(text));
 
+  if (askingField !== "target_job") {
+    if (!found.major) found.major = ambiguousMajor;
+    else if (ambiguousMajor && looksLikeJob(ambiguousMajor)) bareJob ??= ambiguousMajor;
+    // 전공을 물었는데 "마케팅"이라고만 답하면 직무가 아니라 전공 이름이다
+    if (!found.target_job && (askingField !== "major" || found.major)) found.target_job = bareJob;
+    if (!found.major) delete found.major;
+    if (!found.target_job) delete found.target_job;
+  } else if (!found.target_job) {
+    // 직무를 물었는데 전공을 다시 썼으면 직무로 받지 않고 한 번 더 묻는다
+    const again = readOnlyAcademicMajor(text.trim());
+    if (again) found.major = again;
+    if (!again && found.major && bareJob) return { ...found, target_job: bareJob };
+    if (again || (found.major && /(?:전공|학과)(?:이에요|예요|이요|요|입니다)?[.]?$/u.test(text.trim()))) return found;
+  }
+
   // 추가 질문(D1-1)에 입력칸으로 답하면, 문장 전체를 그 항목의 답으로 본다
   if (askingField && askingField !== "education_level" && !found[askingField]) {
-    const whole = clean(text.replace(/(이에요|예요|이요|입니다|요)\.?$/u, ""));
+    const whole = clean(text.trim().replace(/[.?!~]+$/u, "").replace(/(이에요|예요|이요|입니다|요)$/u, ""));
     // 전공을 물었는데 없거나 모른다고 답하면 문장을 전공 이름으로 쓰지 않는다
     if (askingField === "major" && /없|모르|몰라/u.test(whole)) found.major = NO_MAJOR;
+    // 전공 대신 직무를 말했으면("AI PM 희망") 직무만 받고 전공은 다시 묻는다
+    else if (askingField === "major" && found.target_job) return found;
     else if (whole) found[askingField] = askingField === "target_job" ? cleanJob(whole) : whole;
   }
 

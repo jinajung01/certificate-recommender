@@ -14,7 +14,7 @@ type JobFamily = "planning" | "office" | "dev" | "security" | "data" | "research
 
 /** 희망 직무가 PM·기획 계열인지. 소프트 런칭 테스트 대상(AI PM 수강생)용 */
 export function isPlanningJob(targetJob: string): boolean {
-  return /(^|[^a-z])(pm|po)([^a-z]|$)|기획|프로덕트/i.test(targetJob);
+  return /(^|[^a-z])(pm|po)([^a-z]|$)|피엠|기획|프로덕트/i.test(targetJob);
 }
 
 /** AI를 다루는 직무인지. 파이썬 실기인 AICE Associate는 이때만 추천한다 */
@@ -30,12 +30,14 @@ export function jobFamily(targetJob: string): JobFamily {
   if (/보안|정보보호/.test(targetJob)) return "security";
   if (/네트워크|인프라|데브옵스|devops|클라우드|(서버|시스템)\s*(엔지니어|관리|운영)/i.test(targetJob)) return "infra";
   // "사업 개발"처럼 소프트웨어가 아닌 개발은 뺀다
-  if (/백엔드|프론트엔드|프로그래머|(데이터|소프트웨어|AI|서버|클라우드)\s*엔지니어/i.test(targetJob)) return "dev";
+  if (/백엔드|프론트엔드|풀스택|퍼블리셔|프로그래머|(데이터|소프트웨어|AI|머신러닝|서버|클라우드)\s*엔지니어/i.test(targetJob)) return "dev";
   if (/개발/.test(targetJob) && !/(사업|제품|상품|교육|신약|인재|부동산)\s*개발/.test(targetJob)) return "dev";
   if (/데이터|통계|^분석/.test(targetJob)) return "data";
   if (/조사|리서치|리서처|마케팅|마케터/.test(targetJob)) return "research";
-  if (/디자이너|디자인|(^|[^a-z])(ux|ui)([^a-z]|$)/i.test(targetJob)) return "design";
-  if (/영상|방송|콘텐츠|(^|[^a-z])pd([^a-z]|$)/i.test(targetJob)) return "media";
+  if (/디자이너|디자인|일러스트|(^|[^a-z])(ux|ui)([^a-z]|$)/i.test(targetJob)) return "design";
+  if (/영상|방송|콘텐츠|피디|크리에이터|(^|[^a-z])pd([^a-z]|$)/i.test(targetJob)) return "media";
+  // "브랜드 디자이너"·"광고 영상"은 위에서 먼저 걸러진다
+  if (/홍보|광고|브랜딩|브랜드/.test(targetJob)) return "research";
   return "other";
 }
 
