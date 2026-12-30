@@ -37,7 +37,7 @@ describe("D3 자격증 상세", () => {
       expect(within(card).getByText(label)).toBeInTheDocument();
     }
     expect(within(card).getByText("한국산업인력공단")).toBeInTheDocument();
-    expect(within(card).getByText(/기준일 2026\.12\.22/)).toBeInTheDocument();
+    expect(within(card).getByText(/기준일 2026\.12\.30/)).toBeInTheDocument();
     // 일정·응시료·공부법은 공부 계획 화면에 있다 (plan-page)
     expect(screen.queryByText(/19,400원|기출 위주로/)).toBeNull();
   });

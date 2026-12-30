@@ -51,9 +51,9 @@ export const schedules: Schedule[] = [
     writtenStudy: ok(
       {
         title: "기출 위주로 과목별로 고르게",
-        desc: "최근 기출을 과목별로 풀고, 과락(40점 미만)이 나지 않도록 약한 과목을 먼저 보완해요.",
+        desc: "2027년 필기는 4과목 80문항이에요. 예전 기출은 새 출제기준에 있는 내용만 골라 풀고, 과락(40점 미만)이 나지 않도록 약한 과목을 먼저 보완해요.",
       },
-      GUIDE,
+      "Q-Net 2027년 출제기준을 바탕으로 자격핏이 정리",
       ARCH_DATE,
     ),
     practicalStudy: ok(
