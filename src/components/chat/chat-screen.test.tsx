@@ -339,7 +339,9 @@ describe("예시 문장 눌러서 보내기 (chat-example-tap)", () => {
       const schedule = schedules.find((s) => s.certId === cert_id);
       // SQLD는 2027년 시험일이 아직 공지되지 않아 "확인 중"이다 (job-question). 나오면 이 예외를 지운다
       expect(cert_id === "sqld" ? ["date", "always", "checking"] : ["date", "always"], cert_id).toContain(nextExam(cert, schedule).kind);
-      for (const field of [schedule?.writtenFee, schedule?.practicalFee, schedule?.writtenStudy, schedule?.practicalStudy]) {
+      // 실기가 없는 시험(SQLD)은 필기만 본다
+      const practical = schedule?.writtenOnly ? [] : [schedule?.practicalFee, schedule?.practicalStudy];
+      for (const field of [schedule?.writtenFee, schedule?.writtenStudy, ...practical]) {
         expect(toDisplayable<unknown>(field).status, cert_id).toBe("shown");
       }
       // 교재와 강의가 모두 있음
