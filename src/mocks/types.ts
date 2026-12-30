@@ -101,6 +101,9 @@ export type Period = { start: string; end: string };
 
 export type StudyGuide = { title: string; desc: string };
 
+/** 이미 끝난 회차. 남은 날을 세거나 다음 날짜를 추정하는 데 쓰지 않는다 */
+export type PreviousRound = { year: number; round: string; apply: Period; examDate?: string };
+
 /** D4 일정·비용·공부법. 칸마다 승인 여부를 따로 가진다 (D4 / D4P / D4N) */
 export type Schedule = {
   certId: CertId;
@@ -121,6 +124,8 @@ export type Schedule = {
   writtenExamDate?: Sourced<string | Period>;
   /** 실기(2차) 시험일·응시료는 Day 10 D4에 없는 칸이라, 원문 값을 넣은 시험에만 보인다 */
   practicalExamDate?: Sourced<string | Period>;
+  /** 다음 일정이 공지되기 전에 참고로 보여 줄 지난 회차 (past-schedule). 시행처에서 확인한 값만 넣고, 확인하지 못한 칸은 비운다 */
+  previousRound?: Sourced<PreviousRound>;
   writtenFee: Sourced<number>;
   practicalFee?: Sourced<number>;
   writtenStudy: Sourced<StudyGuide>;

@@ -84,8 +84,26 @@ describe("출처·승인 상태 (P-05)", () => {
     renderSections("sqld");
     expect(screen.queryByText(/실기/)).toBeNull();
     expect(screen.queryByText(/2027\.03\.13/)).toBeNull();
-    expect(within(stage("시험")).getAllByText("확인 중")).toHaveLength(2);
+    expect(region("접수부터 시험까지")).toHaveTextContent("지난 일정 참고 · 2026년 제60회");
     expect(stage("시험")).toHaveTextContent("50,000원");
+  });
+
+  it("공지 전에는 지난 회차를 참고로만 보여 주고 남은 날을 세지 않는다 (past-schedule)", () => {
+    const { unmount } = renderSections("adsp");
+    const all = region("접수부터 시험까지");
+    expect(all).toHaveTextContent("지난 일정 참고 · 2026년 제48회접수 2026.01.05~2026.01.09시험 2026.02.07");
+    expect(all).toHaveTextContent("데이터자격검정 2026년 시험 일정 (기준일 2026.12.30)");
+    expect(all).not.toHaveTextContent(/D-\d|2027\.\d\d\.\d\d/);
+    unmount();
+    renderSections("sqld");
+    expect(region("접수부터 시험까지")).toHaveTextContent("접수 2026.02.02~2026.02.06");
+    expect(region("접수부터 시험까지")).not.toHaveTextContent(/시험 2026/);
+  });
+
+  it("다음 일정이 확인되면 지난 회차는 사라진다", () => {
+    renderSections("adsp", (s) => ({ ...s, writtenExamDate: { ...s.writtenExamDate!, approved: true } }));
+    expect(screen.queryByText(/지난 일정 참고/)).toBeNull();
+    expect(stage("시험")).toHaveTextContent("2027.02.27");
   });
 
   it("출처나 기준일이 비면 승인됐어도 값을 숨긴다", () => {
@@ -153,7 +171,7 @@ describe("공부 계획 화면 (plan-page)", () => {
   });
 
   it.each([
-    ["sqld", "다음 시험일은 아직 확인 중이에요."],
+    ["sqld", "2027년 일정은 아직 공지 전이에요."],
     ["computer-specialist-level-1", "상시 접수예요. 시험일은 접수할 때 골라요."],
   ] as const)("%s: 시험일이 없으면 남은 날 없이 이유를 알린다", (id, text) => {
     renderPlan(id);
