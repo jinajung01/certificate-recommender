@@ -38,6 +38,13 @@ vi.mock("@/lib/ai", async (importOriginal) => {
   };
 });
 
+/** 하루 10회 제한 스위치. 기본은 배포본과 같은 값, 다시 켰을 때의 동작은 true로 확인한다 */
+const limit = vi.hoisted(() => ({ enabled: undefined as boolean | undefined }));
+vi.mock("@/lib/usage-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/usage-limit")>();
+  return { ...actual, canRecommend: (now?: Date) => actual.canRecommend(now, limit.enabled) };
+});
+
 import { ChatScreen, LOADING_HINT, LOADING_STEPS } from "./chat-screen";
 
 const LATENCY = 1200;
@@ -72,6 +79,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   push.mockClear();
   aiSpy.calls = 0;
+  limit.enabled = undefined;
   localStorage.clear();
   sessionStorage.clear();
 });
@@ -248,7 +256,18 @@ describe("Active(중복 클릭 방지)", () => {
 describe("하루 10회 제한 (P-07)", () => {
   const FULL = "컴퓨터공학 전공, 데이터 분석 직무 희망, 대학교 졸업 예정";
 
-  it("10회째는 정상 추천, 11회째는 안내만 보이고 AI 호출이 없다. 입력 내용은 남는다", async () => {
+  it("지금은 꺼져 있어 이미 10번을 다 쓴 브라우저도 바로 추천받는다 (2026-12-30)", async () => {
+    setUsage(10);
+    render(<ChatScreen />);
+    await type(FULL);
+    await advance(LATENCY);
+    expect(screen.queryByText(LIMIT_TEXT)).not.toBeInTheDocument();
+    expect(push).toHaveBeenCalledWith("/recommendations");
+    expect(usage()).toBe(11);
+  });
+
+  it("다시 켜면 10회째는 정상 추천, 11회째는 안내만 보이고 AI 호출이 없다. 입력 내용은 남는다", async () => {
+    limit.enabled = true;
     setUsage(9);
     render(<ChatScreen />);
     await type(FULL);

@@ -4,6 +4,12 @@
  * localStorage를 쓰는 이유: 탭을 닫았다 열어도 "하루" 기준이 유지되어야 하기 때문 (design 5)
  */
 export const DAILY_LIMIT = 10;
+/**
+ * 지금은 제한을 끈다 (2026-12-30 사용자 결정). 추천이 Mock이라 호출 비용이 없기 때문이다.
+ * 실제 AI를 연결할 때 true로 바꾸면 하루 10회 제한이 그대로 다시 켜진다.
+ * 횟수는 꺼져 있어도 계속 세고, 막지만 않는다.
+ */
+export const DAILY_LIMIT_ENABLED: boolean = false;
 export const USAGE_STORAGE_KEY = "cert-recommender.dailyUsage";
 
 type Usage = { date: string; count: number };
@@ -43,8 +49,8 @@ export function getUsageCount(now: Date = new Date()): number {
   return read(now).count;
 }
 
-export function canRecommend(now: Date = new Date()): boolean {
-  return read(now).count < DAILY_LIMIT;
+export function canRecommend(now: Date = new Date(), enabled: boolean = DAILY_LIMIT_ENABLED): boolean {
+  return !enabled || read(now).count < DAILY_LIMIT;
 }
 
 /** D2 추천 결과가 나왔을 때만 부른다. D1-1·범위 밖·실패는 세지 않는다 */
