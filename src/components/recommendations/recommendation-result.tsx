@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Copy } from "lucide-react";
 import { appButtonClass } from "@/components/button-styles";
+import { CertTypeBadge } from "@/components/cert/cert-type-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { CHECKING_LABEL, parseAiResponse } from "@/lib/catalog";
 import { MAX_RECOMMENDATIONS, resultScreen } from "@/lib/chat-machine";
@@ -162,14 +163,17 @@ function RecommendationCard({ item, now }: { item: Row; now: Date }) {
         onClick={() => track(EVENT_CLICK_RECOMMENDATION)}
         className="group flex h-full flex-col rounded-2xl border border-border bg-card p-4 outline-none hover:border-accent-line focus-visible:ring-2 focus-visible:ring-ring lg:p-5"
       >
-        <span
-          data-testid="card-badge"
-          className={cn(
-            "self-start rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-            check ? "border-warning text-warning-text" : "border-success text-success-text",
-          )}
-        >
-          {check ? CARD_CHECK : CARD_AVAILABLE}
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span
+            data-testid="card-badge"
+            className={cn(
+              "rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+              check ? "border-warning text-warning-text" : "border-success text-success-text",
+            )}
+          >
+            {check ? CARD_CHECK : CARD_AVAILABLE}
+          </span>
+          <CertTypeBadge cert={cert} />
         </span>
         <span className="mt-2 block text-xl leading-snug font-bold break-keep text-foreground">{cert.name}</span>
         <span className="mt-1.5 mb-3 block text-sm leading-relaxed text-muted-foreground">{item.reason}</span>

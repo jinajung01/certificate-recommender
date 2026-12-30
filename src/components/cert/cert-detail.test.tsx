@@ -31,7 +31,8 @@ describe("D3 자격증 상세", () => {
     expect(screen.getByText("정보처리기사 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.")).toBeInTheDocument();
     const card = screen.getByRole("region", { name: "정보처리기사 요약" });
     expect(screen.getByRole("heading", { level: 1, name: "정보처리기사" })).toBeInTheDocument();
-    expect(screen.getByText("국가기술자격 · 기사")).toBeInTheDocument();
+    expect(screen.getByTestId("cert-type")).toHaveTextContent("국가기술자격");
+    expect(screen.getByText("기사")).toBeInTheDocument();
     for (const label of ["시행", "응시자격", "시험", "합격", "직무"]) {
       expect(within(card).getByText(label)).toBeInTheDocument();
     }

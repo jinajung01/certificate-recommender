@@ -5,8 +5,10 @@ import { useEffect, type ReactNode } from "react";
 import { appButtonClass } from "@/components/button-styles";
 import { ExternalLinkDialog } from "@/components/external-link-dialog";
 import { ReportNotHelpful } from "./report-not-helpful";
+import { CertTypeBadge } from "./cert-type-badge";
 import { StudyPlanCard } from "./study-plan-card";
 import { buttonVariants } from "@/components/ui/button";
+import { hasCertifiedGrades } from "@/lib/cert-type";
 import { formatDate } from "@/lib/format";
 import { nextExam } from "@/lib/next-exam";
 import { selectPostings } from "@/lib/postings";
@@ -44,10 +46,11 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
       <div className="-mt-2 lg:col-span-2 lg:-mb-3">{back}</div>
 
       <header className="lg:col-span-2">
-        <p className="text-sm font-medium text-muted-foreground">
-          {cert.certType} · {cert.grade}
+        <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
+          <CertTypeBadge cert={cert} className="bg-slate-200 text-slate-700" />
+          {hasCertifiedGrades(cert) ? null : cert.grade}
         </p>
-        <h1 className="mt-1 text-2xl leading-snug font-bold break-keep text-foreground lg:text-4xl lg:leading-tight">{cert.name}</h1>
+        <h1 className="mt-1.5 text-2xl leading-snug font-bold break-keep text-foreground lg:text-4xl lg:leading-tight">{cert.name}</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
           {state === "D3N" ? `${cert.name} 요약이에요.` : `${cert.name} 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.`}
         </p>
