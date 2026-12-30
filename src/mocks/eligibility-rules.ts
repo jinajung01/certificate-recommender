@@ -28,7 +28,16 @@ const ENGINEER_RULES = (certId: CertId, approvedHighSchool = true): EligibilityR
   // "기타"는 규칙이 없다 → "확인 중" (규칙 없는 조합 재현)
 ];
 
+/** 관련 학과여야 학력으로 응시할 수 있는 기사 (Q-Net 응시자격 안내) */
+const MAJOR_ENGINEER_RULES = (certId: CertId): EligibilityRule[] => [
+  { certId, educationLevel: "대학교 재학", availableWhen: "관련 학과라면 마지막 학년부터", approved: true },
+  { certId, educationLevel: "고등학교 졸업", availableWhen: "같은 분야 실무 경력 4년 이상이 되면", approved: true },
+  { certId, educationLevel: "전문대 졸업(예정)", availableWhen: "관련 학과라면 졸업 후 같은 분야 실무 경력 2년(3년제는 1년) 이상이 되면", approved: true },
+];
+
 export const eligibilityRules: EligibilityRule[] = [
+  ...MAJOR_ENGINEER_RULES("architecture-engineer"),
+  ...MAJOR_ENGINEER_RULES("interior-architecture-engineer"),
   ...ENGINEER_RULES("info-processing-engineer"),
   // 빅데이터분석기사는 직무 분야를 따지지 않는 직장 경력이다 (데이터자격검정 응시자격)
   { certId: "bigdata-analysis-engineer", educationLevel: "대학교 재학", availableWhen: "4년제 대학 마지막 학년부터", approved: true },

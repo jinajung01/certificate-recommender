@@ -1,11 +1,11 @@
 import type { CertId, Schedule, Sourced } from "./types";
 
 /**
- * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 2026-12-28에 더한 국가기술자격 12개 + 제외 예시 정보관리기술사.
+ * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 2026-12-28에 더한 국가기술자격 12개 + 2026-12-30에 더한 건축 6개 + 제외 예시 정보관리기술사.
  * - ok: 시행처 원문에서 확인한 값, 또는 이전부터 쓰던 공부법 예시
  * - pending: 시행처 원문과 대조하지 못한 값, 또는 운영자 검수 전 공부법 초안 → 화면에는 "확인 중"
  * 공부법 7개(SQLD, ADsP, 빅데이터분석기사 실기, 경영정보시각화능력, 사회조사분석사 2급, 서비스·경험디자인기사, 리눅스마스터 2급)는 2026-12-27 사용자가 승인했다.
- * 2026-12-28에 더한 12개의 공부법 초안은 검수 전이라 pending이다.
+ * 2026-12-28에 더한 12개와 2026-12-30에 더한 건축 6개의 공부법 초안은 검수 전이라 pending이다.
  * 대조가 끝나면 pending을 ok로 바꾸면 화면에 나온다.
  * 정기시험은 2027년 첫 회차만 넣는다. TODO(확인 필요): 접수가 지난 뒤 다음 회차 표시 방식 미정 (Day 10 D4)
  * 응시료는 2026-12-22에 안내된 금액이다. TODO(확인 필요): 2027년 변경 여부
@@ -13,6 +13,7 @@ import type { CertId, Schedule, Sourced } from "./types";
 const EXAMPLE_DATE = "2026-12-10";
 const CHECKED_DATE = "2026-12-22";
 const NOTICE_DATE = "2026-12-28";
+const ARCH_DATE = "2026-12-30";
 const HRDK_NOTICE = "한국산업인력공단 공고 제2026-195호";
 const NOTICE = "2027년 국가기술자격 검정시행계획 (고용노동부 공고 제2026-518호)";
 const QNET = "Q-Net 종목 안내";
@@ -318,6 +319,84 @@ export const schedules: Schedule[] = [
     practicalFee: ok(34000, QNET, NOTICE_DATE),
     writtenStudy: pending({ title: "색채 용어부터", desc: "색채디자인 계획과 전략에 나오는 용어를 먼저 익히고, 조색과 색채관리를 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
     practicalStudy: pending({ title: "조색 연습을 꾸준히", desc: "색을 보고 섞는 연습을 매일 조금씩 해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "architecture-engineer",
+    baseDate: ARCH_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, ARCH_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, ARCH_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, ARCH_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, ARCH_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, ARCH_DATE),
+    writtenFee: ok(19400, QNET, ARCH_DATE),
+    practicalFee: ok(22600, QNET, ARCH_DATE),
+    writtenStudy: pending({ title: "시공과 설비부터 용어 정리", desc: "건축계획, 시공, 구조, 설비, 법규의 기본 용어를 먼저 정리하고 과락이 걱정되는 과목을 보완해요." }, GUIDE_DRAFT, ARCH_DATE),
+    practicalStudy: pending({ title: "답을 직접 써 보기", desc: "실기가 필답형이라, 시공 용어와 계산 문제를 손으로 쓰며 연습해요." }, GUIDE_DRAFT, ARCH_DATE),
+  },
+  {
+    certId: "architecture-industrial-engineer",
+    baseDate: ARCH_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, ARCH_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, ARCH_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, ARCH_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, ARCH_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, ARCH_DATE),
+    writtenFee: ok(19400, QNET, ARCH_DATE),
+    practicalFee: ok(20800, QNET, ARCH_DATE),
+    writtenStudy: pending({ title: "기본 용어부터", desc: "건축계획, 시공, 구조, 설비, 법규의 기본 용어를 먼저 정리해요." }, GUIDE_DRAFT, ARCH_DATE),
+    practicalStudy: pending({ title: "답을 직접 써 보기", desc: "실기가 필답형이라, 시공 용어와 계산 문제를 손으로 쓰며 연습해요." }, GUIDE_DRAFT, ARCH_DATE),
+  },
+  {
+    certId: "interior-architecture-engineer",
+    baseDate: ARCH_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, ARCH_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, ARCH_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, ARCH_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, ARCH_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, ARCH_DATE),
+    writtenFee: ok(19400, QNET, ARCH_DATE),
+    practicalFee: ok(28700, QNET, ARCH_DATE),
+    writtenStudy: pending({ title: "계획부터 환경까지 흐름으로", desc: "실내디자인 계획, 색채와 행태 분석, 시공과 재료, 환경을 이어서 정리해요." }, GUIDE_DRAFT, ARCH_DATE),
+    practicalStudy: pending({ title: "긴 작업 시간에 익숙해지기", desc: "작업형이 6시간 정도라, 도면마다 쓸 시간을 나누는 연습을 해요." }, GUIDE_DRAFT, ARCH_DATE),
+  },
+  {
+    certId: "interior-architecture-industrial-engineer",
+    baseDate: ARCH_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, ARCH_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, ARCH_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, ARCH_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, ARCH_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, ARCH_DATE),
+    writtenFee: ok(19400, QNET, ARCH_DATE),
+    practicalFee: ok(27900, QNET, ARCH_DATE),
+    writtenStudy: pending({ title: "세 과목을 작업 순서로", desc: "실내디자인 계획, 시공과 재료, 환경을 작업 순서로 정리해요." }, GUIDE_DRAFT, ARCH_DATE),
+    practicalStudy: pending({ title: "도면 시간 나누기", desc: "작업형이 5시간 정도라, 도면마다 쓸 시간을 정해 두고 연습해요." }, GUIDE_DRAFT, ARCH_DATE),
+  },
+  {
+    certId: "interior-architecture-craftsman",
+    baseDate: ARCH_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, ARCH_DATE),
+    writtenApply: ok({ start: "2027-01-05", end: "2027-01-08" }, NOTICE, ARCH_DATE),
+    practicalApply: ok({ start: "2027-02-02", end: "2027-02-05" }, NOTICE, ARCH_DATE),
+    writtenExamDate: ok({ start: "2027-01-19", end: "2027-01-23" }, NOTICE, ARCH_DATE),
+    practicalExamDate: ok({ start: "2027-03-13", end: "2027-03-31" }, NOTICE, ARCH_DATE),
+    writtenFee: ok(14500, QNET, ARCH_DATE),
+    practicalFee: ok(22100, QNET, ARCH_DATE),
+    writtenStudy: pending({ title: "재료와 용어부터", desc: "실내디자인, 실내환경, 재료, 건축일반의 기본 용어를 정리해요." }, GUIDE_DRAFT, ARCH_DATE),
+    practicalStudy: pending({ title: "도면 그리기 반복", desc: "평면도, 입면도, 투시도를 시간을 재며 그려요." }, GUIDE_DRAFT, ARCH_DATE),
+  },
+  {
+    certId: "architectural-cad-craftsman",
+    baseDate: ARCH_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, ARCH_DATE),
+    writtenApply: ok({ start: "2027-01-05", end: "2027-01-08" }, NOTICE, ARCH_DATE),
+    practicalApply: ok({ start: "2027-02-02", end: "2027-02-05" }, NOTICE, ARCH_DATE),
+    writtenExamDate: ok({ start: "2027-01-19", end: "2027-01-23" }, NOTICE, ARCH_DATE),
+    practicalExamDate: ok({ start: "2027-03-13", end: "2027-03-31" }, NOTICE, ARCH_DATE),
+    writtenFee: ok(14500, QNET, ARCH_DATE),
+    practicalFee: ok(21000, QNET, ARCH_DATE),
+    writtenStudy: pending({ title: "도면 기호와 용어부터", desc: "건축계획과 설계도면 작성에 나오는 기호와 용어를 먼저 익혀요." }, GUIDE_DRAFT, ARCH_DATE),
+    practicalStudy: pending({ title: "같은 도면 반복해서 그리기", desc: "공개문제 도면을 컴퓨터로 시간 안에 그리는 연습을 해요." }, GUIDE_DRAFT, ARCH_DATE),
   },
   {
     certId: "multimedia-content-expert",

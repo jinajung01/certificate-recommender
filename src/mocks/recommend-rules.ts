@@ -10,11 +10,11 @@ import type { AiResponse, CertId, CertReason, RecommendationInput } from "./type
 /** 전공이 없거나 비전공이라고 답했을 때의 전공 값 (extract.ts가 넣는다) */
 export const NO_MAJOR = "비전공";
 
-type JobFamily = "planning" | "office" | "dev" | "security" | "data" | "research" | "design" | "media" | "infra" | "undecided" | "other";
+type JobFamily = "planning" | "office" | "dev" | "security" | "data" | "research" | "design" | "media" | "infra" | "architecture" | "qa" | "ai" | "operations" | "business" | "hr" | "undecided" | "other";
 
 /** 희망 직무가 PM·기획 계열인지. 소프트 런칭 테스트 대상(AI PM 수강생)용 */
 export function isPlanningJob(targetJob: string): boolean {
-  return /(^|[^a-z])(pm|po)([^a-z]|$)|피엠|기획|프로덕트/i.test(targetJob);
+  return /(^|[^a-z])(pm|po)([^a-z]|$)|피엠|기획|프로덕트|(프로젝트|프로그램)\s*(매니저|관리|리더)/i.test(targetJob);
 }
 
 /** AI를 다루는 직무인지. 파이썬 실기인 AICE Associate는 이때만 추천한다 */
@@ -25,8 +25,15 @@ function isAiJob(targetJob: string): boolean {
 /** 앞에서부터 처음 맞는 계열을 쓴다 */
 export function jobFamily(targetJob: string): JobFamily {
   if (/모르겠|못\s*정|미정/.test(targetJob)) return "undecided";
+  // 건축·실내건축 일. "건설 PM"은 여기로, "건설 마케팅"·"건축 데이터 분석"은 아래 계열로 본다
+  if (/건축|건설|시공|인테리어|실내\s*디자/.test(targetJob) && !/마케|홍보|데이터|개발자|서비스|플랫폼|앱/.test(targetJob)) return "architecture";
+  // 머리·손톱을 다루는 디자이너는 그래픽 디자인이 아니다
+  if (/헤어|네일|메이크업|미용/.test(targetJob) && /디자이너|아티스트/.test(targetJob)) return "other";
+  if (/프로덕트\s*디자/.test(targetJob)) return "design";
   if (isPlanningJob(targetJob)) return "planning";
-  if (/사무|행정|총무|경리|비서|데이터\s*(입력|관리)/.test(targetJob)) return "office";
+  if (/(^|[^a-z])qa([^a-z]|$)|테스터|테스트\s*엔지니어|품질\s*보증/i.test(targetJob)) return "qa";
+  if (/프롬프트/.test(targetJob)) return "ai";
+  if (/사무|행정|총무|경리|비서|경영\s*지원|데이터\s*(입력|관리)/.test(targetJob)) return "office";
   if (/보안|정보보호/.test(targetJob)) return "security";
   if (/네트워크|인프라|데브옵스|devops|클라우드|(서버|시스템)\s*(엔지니어|관리|운영)/i.test(targetJob)) return "infra";
   // "사업 개발"처럼 소프트웨어가 아닌 개발은 뺀다
@@ -38,6 +45,9 @@ export function jobFamily(targetJob: string): JobFamily {
   if (/영상|방송|콘텐츠|피디|크리에이터|(^|[^a-z])pd([^a-z]|$)/i.test(targetJob)) return "media";
   // "브랜드 디자이너"·"광고 영상"은 위에서 먼저 걸러진다
   if (/홍보|광고|브랜딩|브랜드/.test(targetJob)) return "research";
+  if (/(^|[^a-z])(cs|cx)([^a-z]|$)|고객\s*(지원|상담|관리|성공|경험)|커뮤니티|^운영|(서비스|플랫폼|앱|웹|게임|프로그램|교육|이러닝|쇼핑몰|커머스|부트캠프)\s*운영/i.test(targetJob)) return "operations";
+  if (/인사(?!이트)|(^|[^a-z])hr([^a-z]|$)|채용|조직\s*문화/i.test(targetJob)) return "hr";
+  if (/사업\s*개발|전략|영업|세일즈|컨설|창업|스타트업/.test(targetJob)) return "business";
   return "other";
 }
 
@@ -77,6 +87,39 @@ const SERVICE_DESIGN_MAJORS: readonly string[] = [
 
 function isServiceDesignMajor(major: string): boolean {
   return SERVICE_DESIGN_MAJORS.includes(majorName(major).replace(/\s/g, "").replace(/학$/, ""));
+}
+
+/**
+ * 건축기사·건축산업기사와 실내건축기사·실내건축산업기사의 관련 학과로 Q-Net 종목 안내에 적힌 이름 (2026-12-30 확인).
+ * 건축학과는 실내건축 쪽 안내에 그대로 적혀 있지 않아 응시할 수 있다고 말하지 않는다
+ */
+const ARCHITECTURE_MAJORS: readonly string[] = ["건축", "건축공", "건축설비", "실내건축"];
+const INTERIOR_MAJORS: readonly string[] = ["실내건축", "실내디자인", "건축설계", "건축설계디자인공"];
+
+function isMajorIn(names: readonly string[], major: string): boolean {
+  return names.includes(majorName(major).replace(/\s/g, "").replace(/학$/, ""));
+}
+
+function isInteriorJob(targetJob: string): boolean {
+  return /인테리어|실내/.test(targetJob);
+}
+
+/** 건축 직무 추천: 학력과 관련 학과로 볼 수 있는 기사·산업기사를 먼저, 그다음 응시 제한이 없는 기능사를 둔다 */
+function pickForArchitecture(major: string, input: RecommendationInput, targetJob: string): CertId[] {
+  const interior = isInteriorJob(targetJob);
+  const junior = input.education_level === "전문대 졸업(예정)";
+  const byDegree: CertId[] = [];
+  if (isGraduate(input) || junior) {
+    const building: CertId[] = isMajorIn(ARCHITECTURE_MAJORS, major) ? [junior ? "architecture-industrial-engineer" : "architecture-engineer"] : [];
+    const inside: CertId[] = isMajorIn(INTERIOR_MAJORS, major) ? [junior ? "interior-architecture-industrial-engineer" : "interior-architecture-engineer"] : [];
+    byDegree.push(...(interior ? [...inside, ...building] : [...building, ...inside]));
+  }
+  const open: CertId[] = interior
+    ? ["interior-architecture-craftsman", "architectural-cad-craftsman"]
+    : /시공|현장|건설/.test(targetJob)
+      ? ["architectural-cad-craftsman"]
+      : ["architectural-cad-craftsman", "interior-architecture-craftsman"];
+  return [...byDegree, ...open].slice(0, 3);
 }
 
 /** 개발 경력. extract.ts가 "개발 3년" 또는 기간을 모르면 "개발"로 넘긴다 */
@@ -127,14 +170,20 @@ const RELATED_MAJORS: Partial<Record<CertId, RegExp[]>> = {
   sqlp: [MAJOR.computing, MAJOR.statistics],
   adp: [MAJOR.computing, MAJOR.statistics],
   "aice-associate": [MAJOR.computing, MAJOR.statistics],
+  "architectural-cad-craftsman": [/건축|실내디자인/],
+  "interior-architecture-craftsman": [/건축|실내디자인/],
 };
 
-/** 관련 학과여야 학력으로 응시할 수 있는 디자인 분야 자격증. 추천은 isServiceDesignMajor를 통과한 전공에만 한다 */
+/** 관련 학과여야 학력으로 응시할 수 있는 디자인·건축 분야 자격증. 추천은 관련 학과 목록(isServiceDesignMajor, isMajorIn)을 통과한 전공에만 한다 */
 const DESIGN_MAJOR_CERTS: readonly CertId[] = [
   "service-experience-design-engineer",
   "visual-design-engineer",
   "visual-design-industrial-engineer",
   "colorist-engineer",
+  "architecture-engineer",
+  "architecture-industrial-engineer",
+  "interior-architecture-engineer",
+  "interior-architecture-industrial-engineer",
 ];
 
 /** 대학 졸업(예정)이나 경력이 있어야 응시할 수 있는 자격증. 나머지 추천 자격증은 응시 제한이 없다 */
@@ -200,6 +249,43 @@ const JOB_BENEFITS: Partial<Record<JobFamily, Partial<Record<CertId, string>>>> 
     gtqi: "필요한 로고와 그래픽을 일러스트레이터로 만드는 능력을 보여 줄 수 있어요.",
     "multimedia-content-expert": "필요한 콘텐츠 기획과 제작 과정을 필기와 실기로 다뤄요.",
   },
+  architecture: {
+    "architecture-engineer": "필요한 건축 계획, 구조, 시공, 법규 지식을 폭넓게 다뤄요.",
+    "architecture-industrial-engineer": "필요한 건축 계획, 구조, 시공 기본 지식을 다뤄요.",
+    "interior-architecture-engineer": "필요한 실내 공간 계획부터 시공까지의 과정을 다뤄요.",
+    "interior-architecture-industrial-engineer": "필요한 실내 공간 계획과 시공 기본 과정을 다뤄요.",
+    "interior-architecture-craftsman": "필요한 실내 공간 도면 작성 기본기를 실기로 보여 줄 수 있어요.",
+    "architectural-cad-craftsman": "필요한 건축 도면을 컴퓨터로 그리는 능력을 실기로 보여 줄 수 있어요.",
+  },
+  qa: {
+    "info-processing-engineer": "필요한 소프트웨어 개발과 테스트 기본 지식을 보여 줄 수 있어요.",
+    "info-processing-industrial-engineer": "필요한 프로그래밍과 데이터베이스 기본기를 보여 줄 수 있어요.",
+    "programming-craftsman": "필요한 프로그래밍 기초를 필기와 실기로 익힐 수 있어요.",
+    sqld: "필요한 데이터 확인을 SQL로 직접 하는 데 도움이 돼요.",
+    "linux-master-level-2": "필요한 서버 환경을 이해하는 데 도움이 돼요.",
+  },
+  ai: {
+    "aice-associate": "필요한 AI 모델이 만들어지는 과정을 파이썬 실기로 직접 익힐 수 있어요.",
+    adsp: "필요한 데이터 분석 기본 개념을 필기시험 한 번으로 보여 줄 수 있어요.",
+    sqld: "필요한 데이터를 SQL로 뽑고 정리하는 능력을 보여 줄 수 있어요.",
+  },
+  operations: {
+    sqld: "필요한 이용 현황을 SQL로 직접 뽑아 보는 데 도움이 돼요.",
+    "business-info-visualization": "필요한 운영 지표를 한눈에 보이게 정리하는 연습이 돼요.",
+    "computer-specialist-level-1": "필요한 문의와 데이터 정리를 엑셀로 하는 능력을 보여 줄 수 있어요.",
+    "social-survey-analyst-level-2": "필요한 고객 만족도 조사를 설계하고 분석하는 법을 익힐 수 있어요.",
+  },
+  business: {
+    "business-info-visualization": "필요한 매출과 시장 지표를 한눈에 보이게 정리하는 연습이 돼요.",
+    "social-survey-analyst-level-2": "필요한 시장 조사를 설계하고 분석하는 법을 익힐 수 있어요.",
+    tesat: "필요한 경제와 시장 이해도를 점수와 등급으로 보여 줄 수 있어요.",
+    "computer-specialist-level-1": "필요한 실적과 고객 자료 정리를 엑셀로 하는 능력을 보여 줄 수 있어요.",
+  },
+  hr: {
+    "computer-specialist-level-1": "필요한 인원과 평가 자료 정리를 엑셀로 하는 능력을 보여 줄 수 있어요.",
+    "social-survey-analyst-level-2": "필요한 구성원 설문을 설계하고 분석하는 법을 익힐 수 있어요.",
+    itq: "필요한 엑셀, 파워포인트, 한글 활용 능력을 과목별로 골라 보여 줄 수 있어요.",
+  },
   research: {
     gtq: "필요한 홍보 이미지를 포토샵으로 만드는 능력을 보여 줄 수 있어요.",
     "social-survey-analyst-level-2": "필요한 설문 설계와 조사 결과 분석을 익힐 수 있어요.",
@@ -228,6 +314,11 @@ const GENERAL_BENEFITS: Partial<Record<CertId, string>> = {
   "computer-specialist-level-1": "문서와 데이터를 다루는 기본기를 보여 줄 수 있어요.",
   "service-experience-design-engineer": "사용자 조사와 서비스 기획 과정을 익힐 수 있어요.",
   gtq: "포토샵 활용 능력을 실기로 보여 줄 수 있어요.",
+  "architecture-engineer": "건축 전공 지식을 자격으로 보여 줄 수 있어요.",
+  "interior-architecture-engineer": "실내 공간 계획 지식을 자격으로 보여 줄 수 있어요.",
+  "architecture-industrial-engineer": "건축 기본 지식을 자격으로 보여 줄 수 있어요.",
+  "interior-architecture-industrial-engineer": "실내 공간 계획 기본 지식을 자격으로 보여 줄 수 있어요.",
+  "architectural-cad-craftsman": "건축 도면을 컴퓨터로 그리는 능력을 실기로 보여 줄 수 있어요.",
 };
 
 /**
@@ -321,7 +412,7 @@ function pickCerts(family: JobFamily, major: string, input: RecommendationInput,
     case "research":
       return /마케팅|마케터/.test(targetJob) ? ["social-survey-analyst-level-2", "gtq"] : ["social-survey-analyst-level-2"];
     case "design":
-      if (/ux|ui|서비스|경험/i.test(targetJob)) {
+      if (/ux|ui|서비스|경험|프로덕트/i.test(targetJob)) {
         return serviceDesign
           ? ["service-experience-design-engineer", "social-survey-analyst-level-2", "gtq"]
           : ["social-survey-analyst-level-2", "gtq", "gtqi"];
@@ -334,7 +425,25 @@ function pickCerts(family: JobFamily, major: string, input: RecommendationInput,
       return serviceDesign ? ["gtq", "gtqi", "service-experience-design-engineer"] : ["gtq", "gtqi", "computer-graphics-craftsman"];
     case "media":
       return ["multimedia-content-expert", "gtq", "gtqi"];
+    case "architecture":
+      return pickForArchitecture(major, input, targetJob);
+    case "qa":
+      if (graduate) return ["info-processing-engineer", "sqld", "linux-master-level-2"];
+      return [juniorCollege ? "info-processing-industrial-engineer" : "programming-craftsman", "sqld", "linux-master-level-2"];
+    case "ai":
+      return ["aice-associate", "adsp", "sqld"];
+    case "operations":
+      return /운영/.test(targetJob)
+        ? ["sqld", "business-info-visualization", "computer-specialist-level-1"]
+        : ["computer-specialist-level-1", "social-survey-analyst-level-2", "business-info-visualization"];
+    case "business":
+      return /영업|세일즈/.test(targetJob)
+        ? ["business-info-visualization", "computer-specialist-level-1", "tesat"]
+        : ["business-info-visualization", "social-survey-analyst-level-2", "tesat"];
+    case "hr":
+      return ["computer-specialist-level-1", "social-survey-analyst-level-2", "itq"];
     case "undecided":
+      if (isMajorIn([...ARCHITECTURE_MAJORS, ...INTERIOR_MAJORS], major)) return [pickForArchitecture(major, input, "")[0], "computer-specialist-level-1"];
       if (serviceDesign) return ["service-experience-design-engineer", "gtq"];
       if (creative) return ["gtq", "computer-specialist-level-1"];
       if (computing) return graduate ? ["info-processing-engineer", "sqld"] : ["sqld", "adsp"];
@@ -363,8 +472,10 @@ function recommendReason(certId: CertId, family: JobFamily, input: Recommendatio
         : `${job} 직무에 ${(dev && DEV_BENEFITS[certId]?.(careerName)) ?? JOB_BENEFITS[family]?.[certId] ?? general}`;
 
   if (DESIGN_MAJOR_CERTS.includes(certId)) {
-    const how = certId === "visual-design-industrial-engineer" ? "전문대 졸업(예정)으로" : graduation;
-    return `${benefit} ${majorName(major)} 전공은 관련 학과 목록에 있어 ${how} 응시할 수 있어요. 심사는 졸업증명서의 학과명으로 하니 시행처에서 한 번 확인해 주세요.`;
+    const how = certId.endsWith("industrial-engineer") ? "전문대 졸업(예정)으로" : graduation;
+    // 5년제 건축학과의 4학년은 마지막 학년이 아니다
+    const fiveYear = isFinalYear(input) && /^건축/.test(major) ? " 5년제라면 5학년부터 응시할 수 있어요." : "";
+    return `${benefit} ${majorName(major)} 전공은 관련 학과 목록에 있어 ${how} 응시할 수 있어요.${fiveYear} 심사는 졸업증명서의 학과명으로 하니 시행처에서 한 번 확인해 주세요.`;
   }
   // 응시 자격을 원문으로 확인하지 못했다. 응시 제한이 없다고 말하지 않는다
   if (certId === "aice-associate") {
@@ -418,7 +529,12 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
   const major = input.major ?? "";
   const dev = devCareer(input.career);
   const wantsServiceDesign = family === "design" || (family === "planning" && MAJOR.creative.test(major));
-  if (family === "research" || family === "media" || family === "infra" || family === "undecided" || family === "other") return [];
+  if (family === "ai" || family === "operations" || family === "business" || family === "hr" || family === "research" || family === "media" || family === "infra" || family === "undecided" || family === "other") return [];
+
+  const architectEngineer: CertId = isInteriorJob(input.target_job ?? "") ? "interior-architecture-engineer" : "architecture-engineer";
+  if (family === "architecture" && graduate) {
+    return picks.includes(architectEngineer) ? [] : [{ cert_id: architectEngineer, reason: relatedMajorNeeded(major) }];
+  }
 
   if (graduate) {
     const excluded: CertReason[] = [];
@@ -449,16 +565,18 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
       ? ["info-security-engineer", "info-processing-engineer"]
       : family === "office"
         ? ["info-processing-engineer", "info-security-engineer"]
-        : family === "dev"
+        : family === "dev" || family === "qa"
           ? ["info-processing-engineer"]
-          : wantsServiceDesign
-            ? ["service-experience-design-engineer"]
-            : ["bigdata-analysis-engineer", "info-processing-engineer"];
+          : family === "architecture"
+            ? [architectEngineer]
+            : wantsServiceDesign
+              ? ["service-experience-design-engineer"]
+              : ["bigdata-analysis-engineer", "info-processing-engineer"];
 
   // 2년제인지 3년제인지 적지 않은 전문대 졸업자. 3년제면 경력 1년으로 응시할 수 있어 함께 알린다
   const mayBeThreeYear = level === "전문대 졸업(예정)" && !input.education_detail && (dev?.years ?? 0) >= 1;
   // 개발 경력 기간을 모르거나 짧으면, 추천에서 빠진 정보처리기사의 이유를 알린다
-  if (dev && !picks.includes("info-processing-engineer") && !hasEnoughCareer(input) && family !== "design") {
+  if (dev && !picks.includes("info-processing-engineer") && !hasEnoughCareer(input) && family !== "design" && family !== "architecture") {
     return [
       {
         cert_id: "info-processing-engineer",
@@ -482,7 +600,7 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
     level === "대학교 재학"
       ? input.education_detail === "저학년"
         ? "재학 중인 지금은 아직 응시할 수 없어요."
-        : `4년제 대학의 마지막 학년이면 ${wantsServiceDesign ? "관련 학과일 때 " : ""}지금도 응시할 수 있어요. \"4학년 재학\"처럼 학년을 적어 다시 추천받아 보세요.`
+        : `4년제 대학의 마지막 학년이면 ${wantsServiceDesign || family === "architecture" ? "관련 학과일 때 " : ""}지금도 응시할 수 있어요. \"4학년 재학\"처럼 학년을 적어 다시 추천받아 보세요.`
       : "기사 시험은 대학 졸업(예정)이나 정해진 경력이 있어야 응시할 수 있어요.";
   return engineers.map((cert_id) => ({ cert_id, reason }));
 }

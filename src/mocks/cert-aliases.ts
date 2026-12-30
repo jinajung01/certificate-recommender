@@ -38,6 +38,12 @@ export const certAliases: { certId: CertId; names: string[] }[] = [
   { certId: "itq", names: ["ITQ", "정보기술자격"] },
   { certId: "kbs-korean", names: ["KBS한국어능력시험", "KBS 한국어"] },
   { certId: "tesat", names: ["TESAT", "테샛"] },
+  { certId: "architecture-engineer", names: ["건축기사"] },
+  { certId: "architecture-industrial-engineer", names: ["건축산업기사", "건축산기"] },
+  { certId: "interior-architecture-engineer", names: ["실내건축기사"] },
+  { certId: "interior-architecture-industrial-engineer", names: ["실내건축산업기사"] },
+  { certId: "interior-architecture-craftsman", names: ["실내건축기능사"] },
+  { certId: "architectural-cad-craftsman", names: ["전산응용건축제도기능사", "건축제도기능사", "전산응용건축제도"] },
 ];
 
 /**

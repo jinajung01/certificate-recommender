@@ -1,6 +1,7 @@
 import { NO_MAJOR } from "@/mocks/recommend-rules";
 import { EDUCATION_LEVELS, type EducationDetail, type EducationLevel, type NextQuestion, type RecommendationInput } from "@/mocks/types";
 import {
+  expandShortDepartment,
   knownMajorAtEnd,
   looksLikeJob,
   readAmbiguousMajor,
@@ -170,7 +171,8 @@ function findJob(segment: string): string | undefined {
   )?.[1];
 }
 
-export function extractConditions(text: string, askingField?: NextQuestion["field"]): Conditions {
+export function extractConditions(message: string, askingField?: NextQuestion["field"]): Conditions {
+  const text = expandShortDepartment(message);
   const found: Conditions = {};
   const segments = text.split(/[,.\n?!~]|(?<![a-z])·|·(?![a-z])|(?:이고|이며|하고(?!\s*싶)|였고|했고|는데|지만|다가)\s/iu).map((s) => s.trim()).filter(Boolean);
 
