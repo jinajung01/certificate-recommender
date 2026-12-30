@@ -404,11 +404,8 @@ function pickCerts(family: JobFamily, major: string, input: RecommendationInput,
       return graduate ? [...picks, "info-processing-engineer"] : picks;
     }
     case "security":
-      // 정보보안기사는 관련 학과만 응시할 수 있어 전공을 확인한다
-      if (!graduate) return [];
-      return computing
-        ? ["info-security-engineer", "info-processing-engineer", "network-administrator-level-2"]
-        : ["info-processing-engineer", "network-administrator-level-2"];
+      // 정보보안기사는 모든 학과가 응시할 수 있다. 학력·경력 조건은 있다 (한국방송통신전파진흥원)
+      return graduate ? ["info-security-engineer", "info-processing-engineer", "network-administrator-level-2"] : [];
     case "office":
       return ["computer-specialist-level-1", "computer-specialist-level-2", "itq"];
     case "research":
@@ -540,12 +537,6 @@ function excludedCerts(family: JobFamily, input: RecommendationInput, picks: Cer
 
   if (graduate) {
     const excluded: CertReason[] = [];
-    if (family === "security" && !picks.includes("info-security-engineer")) {
-      excluded.push({
-        cert_id: "info-security-engineer",
-        reason: relatedMajorNeeded(major),
-      });
-    }
     // 관련 학과인데 다른 자격증이 앞서 빠진 경우는 응시할 수 없는 것이 아니므로 제외로 보이지 않는다
     if (wantsServiceDesign && !picks.includes("service-experience-design-engineer") && !isServiceDesignMajor(major)) {
       excluded.push({ cert_id: "service-experience-design-engineer", reason: relatedMajorNeeded(major) });

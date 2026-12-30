@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { eligibilityRules } from "@/mocks/eligibility-rules";
 import RecommendationsLayout from "@/app/recommendations/layout";
 import { recommendedNone, recommendedOne, recommendedThree, withUnknownCert } from "@/mocks/aiResponses";
 import { recommendByRules } from "@/mocks/recommend-rules";
@@ -164,7 +165,13 @@ describe("D2 내 추천", () => {
     it("승인 전 규칙은 확인 중 (고등학교 졸업 · 정보보안기사)", () => {
       const excluded = ["info-security-engineer", "info-processing-engineer"].map((cert_id) => ({ cert_id, reason: "x" }));
       store({ ...recommendedOne, excluded }, { major: "경영", target_job: "사무", education_level: "고등학교 졸업" });
-      renderD2();
+      const rule = eligibilityRules.find((r) => r.certId === "info-security-engineer" && r.educationLevel === "고등학교 졸업")!;
+      rule.approved = false;
+      try {
+        renderD2();
+      } finally {
+        rule.approved = true;
+      }
       expect(screen.getByText("제외: 정보보안기사").closest("li")).toHaveTextContent("응시 가능 시점: 확인 중");
       expect(screen.getByText("제외: 정보처리기사").closest("li")).toHaveTextContent(
         "응시 가능 시점: 같은 분야 실무 경력 4년 이상이 되면",

@@ -16,13 +16,13 @@ export type EligibilityRule = {
   approved: boolean;
 };
 
-const ENGINEER_RULES = (certId: CertId, approvedHighSchool = true): EligibilityRule[] => [
+const ENGINEER_RULES = (certId: CertId): EligibilityRule[] => [
   { certId, educationLevel: "대학교 재학", availableWhen: "4년제 대학 마지막 학년부터", approved: true },
   {
     certId,
     educationLevel: "고등학교 졸업",
     availableWhen: "같은 분야 실무 경력 4년 이상이 되면",
-    approved: approvedHighSchool,
+    approved: true,
   },
   { certId, educationLevel: "전문대 졸업(예정)", availableWhen: "졸업 후 같은 분야 실무 경력 2년(3년제는 1년) 이상이 되면", approved: true },
   // "기타"는 규칙이 없다 → "확인 중" (규칙 없는 조합 재현)
@@ -48,8 +48,15 @@ export const eligibilityRules: EligibilityRule[] = [
     availableWhen: "졸업 후 직장 경력 2년(3년제는 1년) 이상이 되면",
     approved: true,
   },
-  // 정보보안기사의 고등학교 졸업 규칙은 승인 전 (승인 전 규칙 재현)
-  ...ENGINEER_RULES("info-security-engineer", false),
+  // 정보보안기사는 학과와 직무 분야를 구분하지 않는다. 학력·경력 조건은 그대로 있다 (한국방송통신전파진흥원 응시자격 안내)
+  { certId: "info-security-engineer", educationLevel: "대학교 재학", availableWhen: "4년제 대학 마지막 학년부터", approved: true },
+  { certId: "info-security-engineer", educationLevel: "고등학교 졸업", availableWhen: "실무 경력 4년 이상이 되면", approved: true },
+  {
+    certId: "info-security-engineer",
+    educationLevel: "전문대 졸업(예정)",
+    availableWhen: "졸업 후 실무 경력 2년(3년제는 1년) 이상이 되면",
+    approved: true,
+  },
   // 서비스·경험디자인기사는 관련 학과여야 학력으로 응시할 수 있다 (한국디자인진흥원 응시자격 안내)
   { certId: "service-experience-design-engineer", educationLevel: "대학교 재학", availableWhen: "관련 학과라면 4년제 대학 마지막 학년부터", approved: true },
   { certId: "service-experience-design-engineer", educationLevel: "고등학교 졸업", availableWhen: "같은 분야 실무 경력 4년 이상이 되면", approved: true },

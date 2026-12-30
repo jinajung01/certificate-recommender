@@ -28,7 +28,15 @@ describe("findAvailableWhen (excluded-eligibility-timing)", () => {
   });
 
   it("승인 전 규칙은 확인 중", () => {
-    expect(findAvailableWhen("info-security-engineer", { education_level: "고등학교 졸업" })).toEqual({ kind: "checking" });
+    const rule = eligibilityRules.find((r) => r.certId === "info-security-engineer" && r.educationLevel === "고등학교 졸업")!;
+    const find = () => findAvailableWhen("info-security-engineer", { education_level: "고등학교 졸업" });
+    expect(find()).toEqual({ kind: "known", text: "실무 경력 4년 이상이 되면" });
+    rule.approved = false;
+    try {
+      expect(find()).toEqual({ kind: "checking" });
+    } finally {
+      rule.approved = true;
+    }
   });
 
   it("규칙이 없는 조합은 확인 중", () => {

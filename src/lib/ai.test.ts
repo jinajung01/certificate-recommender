@@ -164,10 +164,17 @@ describe("추천 이유는 입력한 전공·직무를 따른다 (2026-12-23 동
     }
   });
 
-  it("정보보안기사는 관련 학과일 때만 추천한다", () => {
-    const ids = (major: string) => run(major, "정보보호 담당자", "대학교 졸업(예정)").recommendations.map((r) => r.cert_id);
-    expect(ids("정보보호학")).toContain("info-security-engineer");
-    expect(ids("경영학")).not.toContain("info-security-engineer");
+  it("정보보안기사는 전공과 관계없이 대학 졸업(예정)자에게 추천하고, 학력 조건은 그대로 본다", () => {
+    for (const major of ["정보보호학", "경영학", "비전공"]) {
+      const result = run(major, "정보보호 담당자", "대학교 졸업(예정)");
+      expect(result.recommendations.map((r) => r.cert_id)).toContain("info-security-engineer");
+      expect(result.excluded.map((r) => r.cert_id)).not.toContain("info-security-engineer");
+    }
+    for (const level of ["대학교 재학", "전문대 졸업(예정)", "고등학교 졸업"] as const) {
+      const result = run("경영학", "정보보호 담당자", level);
+      expect(result.recommendations.map((r) => r.cert_id)).not.toContain("info-security-engineer");
+      expect(result.excluded.map((r) => r.cert_id)).toContain("info-security-engineer");
+    }
   });
 
   it("목록에 맞는 자격증이 없는 직무는 솔직하게 알린다", () => {
