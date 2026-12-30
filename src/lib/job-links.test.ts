@@ -74,3 +74,39 @@ describe("건축과 문장 읽기", () => {
     expect(extractConditions(text)).toMatchObject({ major, target_job: job });
   });
 });
+
+describe("직무 질문과 트랙 (job-question)", () => {
+  it.each(["PM·기획", "데이터 분석가", "엔지니어", "디자인", "마케팅", "서비스 운영", "인사", "영상 편집"])("직무 질문에 %s로 답하면 그대로 읽고 컴활만 추천하지 않는다", (job) => {
+    expect(extractConditions(job, "target_job").target_job).toBe(job);
+    for (const major of ["비전공", "컴퓨터공학", "시각디자인", "건축학"]) for (const level of EDUCATION_LEVELS) {
+      const result = names(run(major, job, level));
+      expect(result.length).toBeGreaterThanOrEqual(2);
+      expect(result).not.toEqual(["컴퓨터활용능력 1급"]);
+    }
+  });
+
+  it("엔지니어는 개발 쪽, 다른 분야 엔지니어는 아니다", () => {
+    expect(names(run("비전공", "엔지니어", "대학교 졸업(예정)"))[0]).toBe("정보처리기사");
+    expect(names(run("비전공", "전기 엔지니어", "대학교 졸업(예정)"))).not.toContain("정보처리기사");
+  });
+
+  it("컴퓨터공학 전공 데이터 분석가에게 컴활 대신 SQLD를 추천한다", () => {
+    expect(names(run("컴퓨터공학", "데이터 분석가", "대학교 졸업(예정)"))).toEqual(["빅데이터분석기사", "정보처리기사", "SQLD"]);
+  });
+
+  it.each([
+    ["엔지니어 트랙", "엔지니어"],
+    ["AI 엔지니어 트랙", "AI 엔지니어"],
+    ["AI 데이터 분석 트랙이에요", "AI 데이터 분석"],
+    ["PM 트랙", "PM"],
+    ["AI PM 트랙 듣고 있어요", "AI PM"],
+    ["비전공, AI 엔지니어 트랙, 대학교 졸업", "AI 엔지니어"],
+    ["컴퓨터공학 전공 AI 엔지니어 트랙", "AI 엔지니어"],
+    ["PM 트랙인데 마케팅 희망", "마케팅"],
+    ["AI PM 트랙 듣고 있는데 서비스 운영 하고 싶어요", "서비스 운영"],
+    ["PM 트랙, 인사 직무 희망", "인사"],
+  ])("%s → %s", (text, job) => {
+    expect(extractConditions(text).target_job).toBe(job);
+    expect(extractConditions(text, "target_job").target_job).toBe(job);
+  });
+});

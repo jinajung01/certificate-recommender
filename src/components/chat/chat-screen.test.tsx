@@ -109,8 +109,8 @@ describe("D1 AI 챗봇", () => {
     render(<ChatScreen />);
     await type("컴퓨터공학 전공이에요.");
     await advance(LATENCY);
-    expect(screen.getByText("목표 직무도 알려 주세요. 아래에서 고르거나 직접 써 주세요.")).toBeInTheDocument();
-    for (const label of ["AI PM", "마케팅", "디자인", "데이터 분석가", "아직 모르겠어요"]) {
+    expect(screen.getByText(/^어떤 일을 하고 싶으세요\?\s+버튼에 없으면 직접 써 주세요\. 예: 마케팅, 서비스 운영, 인사, 영상 편집$/)).toBeInTheDocument();
+    for (const label of ["PM·기획", "데이터 분석가", "엔지니어", "디자인", "아직 모르겠어요"]) {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
     }
 
@@ -337,7 +337,8 @@ describe("예시 문장 눌러서 보내기 (chat-example-tap)", () => {
     for (const { cert_id } of recommendations as { cert_id: string }[]) {
       const cert = certs.find((c) => c.id === cert_id)!;
       const schedule = schedules.find((s) => s.certId === cert_id);
-      expect(["date", "always"], cert_id).toContain(nextExam(cert, schedule).kind);
+      // SQLD는 2027년 시험일이 아직 공지되지 않아 "확인 중"이다 (job-question). 나오면 이 예외를 지운다
+      expect(cert_id === "sqld" ? ["date", "always", "checking"] : ["date", "always"], cert_id).toContain(nextExam(cert, schedule).kind);
       for (const field of [schedule?.writtenFee, schedule?.practicalFee, schedule?.writtenStudy, schedule?.practicalStudy]) {
         expect(toDisplayable<unknown>(field).status, cert_id).toBe("shown");
       }

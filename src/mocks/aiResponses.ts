@@ -21,13 +21,13 @@ export const needMajor: AiResponse = {
   excluded: [],
 };
 
-/** 목표 직무가 빠짐 → D1-1 직무 질문. 문구와 버튼은 2026-12-29 소프트 런칭 변경 (chat-understand-job) */
+/** 목표 직무가 빠짐 → D1-1 직무 질문. 문구와 버튼은 2026-12-30 소프트 런칭 변경 (job-question) */
 export const needTargetJob: AiResponse = {
   status: "need_more_info",
   next_question: {
     field: "target_job",
-    text: "목표 직무도 알려 주세요. 아래에서 고르거나 직접 써 주세요.",
-    options: ["AI PM", "마케팅", "디자인", "데이터 분석가", "아직 모르겠어요"],
+    text: "어떤 일을 하고 싶으세요?\n버튼에 없으면 직접 써 주세요. 예: 마케팅, 서비스 운영, 인사, 영상 편집",
+    options: ["PM·기획", "데이터 분석가", "엔지니어", "디자인", "아직 모르겠어요"],
   },
   recommendations: [],
   excluded: [],

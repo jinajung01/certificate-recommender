@@ -171,7 +171,21 @@ function findJob(segment: string): string | undefined {
   )?.[1];
 }
 
+/** "PM 트랙 듣고 있어요"처럼 듣는 과정을 말한 부분 */
+const TRACK = /[^,.\n?!~]*?트랙[가-힣]*(?:\s*(?:듣|수강)\S*(?:\s*(?:있|중)\S*)?)?/gu;
+
+/**
+ * "엔지니어 트랙"은 희망 직무 "엔지니어"로 읽는다.
+ * 듣는 과정과 하고 싶은 일이 다를 수 있어, 다른 직무를 함께 적었으면 그 직무를 쓴다 ("PM 트랙인데 마케팅 희망")
+ */
 export function extractConditions(message: string, askingField?: NextQuestion["field"]): Conditions {
+  if (!message.includes("트랙")) return readConditions(message, askingField);
+  const found = readConditions(message.replace(/\s*트랙[가-힣]*/gu, " 직무,"), askingField);
+  const other = readConditions(message.replace(TRACK, "")).target_job;
+  return other && looksLikeJob(other) ? { ...found, target_job: other } : found;
+}
+
+function readConditions(message: string, askingField?: NextQuestion["field"]): Conditions {
   const text = expandShortDepartment(message);
   const found: Conditions = {};
   const segments = text.split(/[,.\n?!~]|(?<![a-z])·|·(?![a-z])|(?:이고|이며|하고(?!\s*싶)|였고|했고|는데|지만|다가)\s/iu).map((s) => s.trim()).filter(Boolean);

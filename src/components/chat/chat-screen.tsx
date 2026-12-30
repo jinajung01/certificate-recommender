@@ -252,7 +252,7 @@ function MessageBubble({
   if (message.kind === "question") {
     return (
       <div className={cn(bubble, "flex flex-col gap-3")}>
-        <p>{message.question.text}</p>
+        <p className="whitespace-pre-line">{message.question.text}</p>
         {showOptions && message.question.options.length > 0 ? (
           <div className="flex flex-col gap-2" role="group" aria-label="선택지">
             {message.question.options.map((option) => (

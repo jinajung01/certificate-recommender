@@ -37,6 +37,8 @@ export function jobFamily(targetJob: string): JobFamily {
   if (/보안|정보보호/.test(targetJob)) return "security";
   if (/네트워크|인프라|데브옵스|devops|클라우드|(서버|시스템)\s*(엔지니어|관리|운영)/i.test(targetJob)) return "infra";
   // "사업 개발"처럼 소프트웨어가 아닌 개발은 뺀다
+  // 분야를 적지 않은 "엔지니어"와 "AI 엔지니어"는 개발로 본다. "전기 엔지니어"는 아니다
+  if (/^(?:ai\s*)?엔지니어$/i.test(targetJob.trim())) return "dev";
   if (/백엔드|프론트엔드|풀스택|퍼블리셔|프로그래머|(데이터|소프트웨어|AI|머신러닝|서버|클라우드)\s*엔지니어/i.test(targetJob)) return "dev";
   if (/개발/.test(targetJob) && !/(사업|제품|상품|교육|신약|인재|부동산)\s*개발/.test(targetJob)) return "dev";
   if (/데이터|통계|^분석/.test(targetJob)) return "data";
@@ -389,7 +391,7 @@ function pickCerts(family: JobFamily, major: string, input: RecommendationInput,
       return ["sqld", "adsp", "business-info-visualization"];
     case "data":
       if (!graduate) return ["sqld", "adsp", "business-info-visualization"];
-      if (computing) return ["bigdata-analysis-engineer", "info-processing-engineer", "computer-specialist-level-1"];
+      if (computing) return ["bigdata-analysis-engineer", "info-processing-engineer", "sqld"];
       return ["bigdata-analysis-engineer", "sqld", "adsp"];
     case "dev":
       if (/프론트엔드/.test(targetJob)) return graduate ? ["info-processing-engineer", "sqld", "web-design-craftsman"] : ["web-design-craftsman", "sqld"];
