@@ -2,7 +2,7 @@ import type { CertId, Schedule, Sourced } from "./types";
 
 /**
  * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 2026-12-28에 더한 국가기술자격 12개 + 2026-12-30에 더한 건축 6개 + 제외 예시 정보관리기술사.
- * - ok: 시행처 원문에서 확인한 값, 또는 이전부터 쓰던 공부법 예시
+ * - ok: 시행처 원문에서 확인한 값, 또는 자격핏이 시험 과목을 바탕으로 쓴 공부법
  * - pending: 시행처 원문과 대조하지 못한 값, 또는 운영자 검수 전 공부법 초안 → 화면에는 "확인 중"
  * 공부법 7개(SQLD, ADsP, 빅데이터분석기사 실기, 경영정보시각화능력, 사회조사분석사 2급, 서비스·경험디자인기사, 리눅스마스터 2급)는 2026-12-27 사용자가 승인했다.
  * 2026-12-28에 더한 12개와 2026-12-30에 더한 건축 6개의 공부법 초안은 검수 전이라 pending이다.
@@ -53,16 +53,16 @@ export const schedules: Schedule[] = [
         title: "기출 위주로 과목별로 고르게",
         desc: "최근 기출을 과목별로 풀고, 과락(40점 미만)이 나지 않도록 약한 과목을 먼저 보완해요.",
       },
-      EXAMPLE,
-      EXAMPLE_DATE,
+      GUIDE,
+      ARCH_DATE,
     ),
     practicalStudy: ok(
       {
         title: "코드 읽기와 서술형 대비",
         desc: "C·Java·Python 코드 결과 문제와 SQL, 용어 서술 문제를 매일 조금씩 연습해요.",
       },
-      EXAMPLE,
-      EXAMPLE_DATE,
+      GUIDE,
+      ARCH_DATE,
     ),
   },
   {
@@ -80,8 +80,8 @@ export const schedules: Schedule[] = [
         title: "통계 기초부터 차근차근",
         desc: "분석 기획·데이터 탐색·모델링·결과 해석 4과목 중 통계 개념을 먼저 잡아요.",
       },
-      EXAMPLE,
-      EXAMPLE_DATE,
+      GUIDE,
+      ARCH_DATE,
     ),
     practicalStudy: ok(
       {
@@ -101,13 +101,13 @@ export const schedules: Schedule[] = [
     practicalFee: ok(25000, KORCHAM, NOTICE_DATE),
     writtenStudy: ok(
       { title: "기출 문제 반복", desc: "컴퓨터 일반·스프레드시트·데이터베이스 기출을 3회 이상 반복해요." },
-      EXAMPLE,
-      EXAMPLE_DATE,
+      GUIDE,
+      ARCH_DATE,
     ),
     practicalStudy: ok(
       { title: "엑셀 함수와 액세스 실습", desc: "자주 나오는 함수와 쿼리·폼·보고서 작업을 시간 재며 연습해요." },
-      EXAMPLE,
-      EXAMPLE_DATE,
+      GUIDE,
+      ARCH_DATE,
     ),
   },
   {

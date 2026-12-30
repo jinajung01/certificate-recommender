@@ -7,7 +7,7 @@ import type { Posting } from "@/mocks/types";
  */
 // TODO(확인 필요): 3개 vs 2개 (PRD US-02는 3개, Day 10 D3·P-06 프로토타입은 2개)
 export const MAX_POSTINGS = 3;
-// TODO(확인 필요): "공고가 적다"의 기준 개수 미정. 임시로 2개 미만(1개)이면 근거 부족
+// TODO(확인 필요): "공고가 적다"의 기준 개수 미정. 임시로 2개 미만(1개)이면 D3P. 화면 모양은 D3와 같다 (postings-wording)
 export const MIN_POSTINGS = 2;
 
 export type PostingState = "D3" | "D3P" | "D3N";

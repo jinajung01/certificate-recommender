@@ -20,11 +20,14 @@ import { POSTINGS_CHECKED_ON } from "@/mocks/postings";
 import { getSchedule } from "@/mocks/schedules";
 import type { Cert, Posting } from "@/mocks/types";
 
+export const POSTINGS_CLOSED = "소개했던 공고는 접수가 모두 끝났어요. 지금은 소개할 공고가 없어요.";
+export const POSTINGS_NONE = "지금은 소개할 공고가 없어요.";
+
 /**
  * D3 · 자격증 상세 (D3 / D3P / D3N). Day 10 D3 노출 문구를 따른다.
  * 구성: [←] → 이름·안내 → 요약 → 공부 계획 카드 → 우대 공고 → 하단 버튼
  * 일정·응시료·공부법·교재는 공부 계획 화면(D4)에 있다 (plan-page)
- * 정책: P-06 우대 공고 노출 (출처 있는 공고만, 외부 이동 안내, 적으면 "근거 부족")
+ * 정책: P-06 우대 공고 노출 (출처 있는 공고만, 외부 이동 안내). "근거 부족" 딱지는 정보가 모자란 것으로 읽혀 뺐다 (postings-wording)
  */
 export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Posting[]; back: ReactNode }) {
   // 페이지는 배포할 때 미리 그려지므로, 마감 여부는 브라우저 시각으로 계산한다
@@ -77,19 +80,9 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
       </div>
 
       <section aria-labelledby="postings-title" className="rounded-2xl border border-border bg-card p-4 lg:col-start-1 lg:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="postings-title" className="text-lg font-bold text-foreground">
-            이 자격증을 우대하는 공고
-          </h2>
-          {state !== "D3" ? (
-            <span
-              className="shrink-0 rounded-full border border-warning bg-card px-2.5 py-0.5 text-sm font-semibold text-warning-text"
-              data-testid="evidence-low"
-            >
-              근거 부족
-            </span>
-          ) : null}
-        </div>
+        <h2 id="postings-title" className="text-lg font-bold text-foreground">
+          이 자격증을 우대하는 공고
+        </h2>
 
         {visible.length > 0 ? (
           <ul className="mt-2 flex flex-col">
@@ -109,9 +102,9 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
             ))}
           </ul>
         ) : (
-          // TODO(확인 필요): D3N 안내 문구 미정 (Day 10에 D3N 화면 없음). 정해지기 전 임시 문구
-          <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-            지금 접수 중인 공고 가운데 이 자격증을 우대하는 곳을 아직 찾지 못했어요.
+          <p className="mt-2 text-[15px] leading-relaxed break-keep text-muted-foreground">
+            {/* 있던 공고가 마감된 것과 처음부터 없던 것을 나눠 적는다 (postings-wording) */}
+            {postings.length > 0 ? POSTINGS_CLOSED : POSTINGS_NONE}
           </p>
         )}
         {visible.length > 0 ? (
