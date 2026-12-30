@@ -7,11 +7,10 @@ import type { Cert, CertId } from "./types";
  * 7개의 응시자격·시험·합격 기준은 source에 적은 자료에서 옮겼고, 정보관리기술사는 Q-Net과 대조했다(2026-12-30).
  * TODO(확인 필요): AICE Associate의 응시 자격은 공식 화면에서 찾지 못해 "확인 중"으로 둔다
  * TODO(확인 필요): SQLD는 시행처 원문과 대조하지 못했다. 정보처리기사 필기 과목 수는 Q-Net 2027년 출제기준(2027.1.1~2029.12.31)에서 옮겼다
- * TODO(확인 필요): 정보보안기사는 시행기관과 필기 5과목만 KCA 검정 사이트에서 확인했다. 응시자격(전공 제한 여부), 실기 방식, 합격 기준은 원문을 찾지 못해 출처에 "예시 데이터"를 남긴다
+ * TODO(확인 필요): 정보보안기사는 시행기관과 필기 5과목만 KCA 검정 사이트에서 확인했다. 응시자격(전공 제한 여부), 실기 방식, 합격 기준은 원문을 찾지 못해 "확인 중"으로 둔다
  */
-const BASE_DATE = "2026-12-10";
 const CHECKED_DATE = "2026-12-22";
-const QNET_CHECKED_DATE = "2026-12-30";
+const OFFICIAL_CHECKED_DATE = "2026-12-30";
 
 export const certs: Cert[] = [
   {
@@ -24,7 +23,7 @@ export const certs: Cert[] = [
     examType: "필기(객관식 4과목) · 실기(필답형)",
     passRule: "필기 과목당 40점 이상·평균 60점 이상, 실기 60점 이상",
     jobs: ["백엔드 개발자", "웹 개발자", "데이터 엔지니어"],
-    baseDate: QNET_CHECKED_DATE,
+    baseDate: OFFICIAL_CHECKED_DATE,
     source: "Q-Net 종목 안내, 2027년 출제기준",
   },
   {
@@ -63,7 +62,7 @@ export const certs: Cert[] = [
     examType: "필기(단답형·주관식 논술형) · 면접",
     passRule: "필기 60점 이상, 면접 60점 이상",
     jobs: ["IT 컨설턴트", "정보시스템 감리"],
-    baseDate: QNET_CHECKED_DATE,
+    baseDate: OFFICIAL_CHECKED_DATE,
     source: "Q-Net 종목 안내, 응시자격 안내",
   },
   {
@@ -72,12 +71,12 @@ export const certs: Cert[] = [
     certType: "국가기술자격",
     grade: "기사",
     organizer: "한국방송통신전파진흥원",
-    eligibility: "관련 학과 대학 졸업(예정)자 또는 동일 직무 실무 경력 4년 이상 등",
-    examType: "필기(객관식 5과목) · 실기(필답형)",
-    passRule: "필기 과목당 40점 이상·평균 60점 이상, 실기 60점 이상",
+    eligibility: "확인 중 (시행처에서 확인해 주세요)",
+    examType: "필기 5과목 · 실기 (시험 방식은 확인 중)",
+    passRule: "확인 중 (시행처에서 확인해 주세요)",
     jobs: ["보안 관제", "정보보호 담당자"],
-    baseDate: BASE_DATE,
-    source: "한국방송통신전파진흥원 종목 안내 (예시 데이터)",
+    baseDate: OFFICIAL_CHECKED_DATE,
+    source: "한국방송통신전파진흥원 국가기술자격검정 안내",
   },
   {
     id: "sqld",
