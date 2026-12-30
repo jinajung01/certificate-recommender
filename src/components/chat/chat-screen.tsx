@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, SendHorizontal } from "lucide-react";
 import { ActiveButton } from "@/components/active-button";
 import { appButtonClass } from "@/components/button-styles";
 import { ExternalLinkDialog } from "@/components/external-link-dialog";
+import { LogoMark } from "@/components/logo-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { useChat } from "@/hooks/use-chat";
 import type { MockBehavior } from "@/lib/ai";
@@ -24,6 +25,13 @@ import { educationLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { demoScenarios, scenarioToText } from "@/mocks/demo";
 import { DemoControls } from "./demo-controls";
+
+/** 말풍선 공통 모양 (chat-design). 꼬리는 말하는 쪽 아래 모서리다. 하늘색 말풍선에도 흰 글자를 쓰지 않는다 (CLAUDE.md 3) */
+const BUBBLE = "rounded-3xl px-4 py-3 text-[15px] leading-relaxed break-keep wrap-anywhere text-foreground";
+const AI_BUBBLE = cn(BUBBLE, "max-w-[88%] rounded-bl-md border border-sky-100 bg-chat");
+const USER_BUBBLE = cn(BUBBLE, "max-w-[80%] rounded-br-md bg-linear-to-br from-sky-300 to-primary");
+/** 새 말풍선이 아래에서 살짝 올라온다. 움직임 줄이기를 켠 기기에서는 바로 보인다 */
+const ENTER = "animate-in fade-in slide-in-from-bottom-2 duration-300 motion-reduce:animate-none";
 
 type ChatScreenProps = {
   /** 테스트에서 Mock 동작을 직접 정할 때 쓴다. 없으면 [오류 Fallback 체험] 토글을 따른다 */
@@ -54,13 +62,13 @@ function LoadingBubble({ onCancel }: { onCancel: () => void }) {
     return () => timers.forEach(clearTimeout);
   }, []);
   return (
-    <li className="flex justify-start" data-testid="chat-loading">
-      <div className="flex max-w-[85%] flex-col gap-2 rounded-2xl rounded-tl-sm bg-chat px-4 py-3">
+    <li className={cn("flex justify-start", ENTER)} data-testid="chat-loading">
+      <div className={cn(AI_BUBBLE, "flex flex-col gap-2")}>
         <div className="flex items-center gap-2">
           <span aria-hidden className="flex shrink-0 gap-1">
-            <span className="size-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
-            <span className="size-2 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
-            <span className="size-2 animate-bounce rounded-full bg-muted-foreground" />
+            <span className="size-2 animate-bounce rounded-full bg-accent-line motion-reduce:animate-none [animation-delay:-0.3s]" />
+            <span className="size-2 animate-bounce rounded-full bg-accent-line motion-reduce:animate-none [animation-delay:-0.15s]" />
+            <span className="size-2 animate-bounce rounded-full bg-accent-line motion-reduce:animate-none" />
           </span>
           <p className="text-[15px] leading-relaxed text-foreground" data-testid="loading-step">
             {LOADING_STEPS[step].text}
@@ -147,12 +155,24 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
   }
 
   return (
-    <div className="flex flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-[760px]">
-      <h1 className="sr-only">추천받기</h1>
+    // 휴대폰에서는 화면 끝까지, 태블릿·PC에서는 둥근 카드로 보인다. 남색 머리글 위로 흰 대화 칸이 겹쳐 올라온다
+    <div className="-mx-5 -mt-6 -mb-8 flex flex-1 flex-col bg-foreground md:mx-0 md:mt-0 md:mb-0 md:rounded-3xl md:shadow-xl md:shadow-slate-900/10 lg:mx-auto lg:w-full lg:max-w-[760px]">
+      <div className="flex items-center gap-3 px-5 py-4 lg:px-7 lg:py-5">
+        <LogoMark className="size-10 shrink-0 rounded-[11px] ring-2 ring-slate-600" />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg leading-6 font-bold text-background">추천받기</h1>
+          <p className="text-sm leading-5 text-slate-300">내 조건으로 딸 수 있는 자격증을 찾아요</p>
+        </div>
+        <svg aria-hidden viewBox="0 0 44 32" className="h-8 w-11 shrink-0">
+          <path d="M28 4c1.3 8 3.5 10.500 11 12-7.500 1.500-9.700 4-11 12-1.300-8-3.500-10.500-11-12 7.500-1.500 9.700-4 11-12Z" fill="#38bdf8" />
+          <path d="M8 3c.5 3 1.300 4 4.500 4.500C9.300 8 8.500 9 8 12c-.5-3-1.300-4-4.500-4.500C6.700 7 7.500 6 8 3Z" fill="#bae6fd" />
+        </svg>
+      </div>
 
-      <ol className="flex flex-col gap-3" aria-live="polite">
+      <div className="flex flex-1 flex-col rounded-t-[28px] bg-card px-5 pt-6 md:rounded-b-3xl md:border-x md:border-b lg:px-7">
+      <ol className="flex flex-col gap-4" aria-live="polite">
         {state.messages.map((message) => (
-          <li key={message.id} className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}>
+          <li key={message.id} className={cn("flex", ENTER, message.role === "user" ? "justify-end" : "justify-start")}>
             <MessageBubble
               message={message}
               showOptions={state.phase === "needMoreInfo" && message.id === lastQuestionId}
@@ -164,14 +184,18 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
         ))}
         {loading ? <LoadingBubble onCancel={handleCancel} /> : null}
       </ol>
-      <div ref={listEnd} />
+      {showExamples ? <ExampleMessages onSend={(example) => send(example).done} /> : null}
+      {/* 아래에 붙은 입력칸에 마지막 말풍선이 가리지 않게 그만큼 띄워서 스크롤한다 */}
+      <div ref={listEnd} className="scroll-mb-28" />
 
-      <div className="sticky bottom-0 mt-auto flex flex-col gap-2 bg-background pt-6 pb-1">
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-2 bg-linear-to-t from-card from-75% to-transparent pt-8 pb-5 md:rounded-b-3xl">
       {demo ? (
         <DemoControls onFill={handleFill} failMode={failMode} onFailModeChange={handleFailMode} notice={notice} />
       ) : null}
-      {showExamples ? <ExampleMessages onSend={(example) => send(example).done} /> : null}
-      <form onSubmit={preventSubmit} className="flex gap-2">
+      <form
+        onSubmit={preventSubmit}
+        className="flex items-center gap-2 rounded-full border border-border bg-card p-1.5 shadow-lg shadow-slate-900/10 focus-within:border-accent-line focus-within:ring-2 focus-within:ring-ring/30"
+      >
         <label htmlFor="chat-input" className="sr-only">
           전공과 목표 직무 입력
         </label>
@@ -186,17 +210,20 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
           placeholder={INPUT_PLACEHOLDER}
           autoComplete="off"
           maxLength={200}
-          className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-card px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:border-accent-line focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="h-11 min-w-0 flex-1 rounded-full bg-transparent pl-4 text-base text-ellipsis outline-none placeholder:text-muted-foreground"
         />
         <ActiveButton
           type="submit"
           onClick={handleSend}
           disabled={loading || !text.trim()}
-          className="w-auto shrink-0 px-5"
+          aria-label="전송"
+          pendingLabel={<span className="sr-only">보내는 중</span>}
+          className="size-11 shrink-0 rounded-full p-0"
         >
-          전송
+          <SendHorizontal aria-hidden className="size-5" />
         </ActiveButton>
       </form>
+      </div>
       </div>
     </div>
   );
@@ -205,7 +232,7 @@ export function ChatScreen({ getBehavior, demo = false }: ChatScreenProps) {
 /** 누르면 그 문장이 그대로 보내지는 예시. 직접 쓰는 입력칸보다 눈에 덜 띄게 둔다 */
 function ExampleMessages({ onSend }: { onSend: (example: string) => Promise<void> }) {
   return (
-    <div role="group" aria-labelledby="chat-examples" className="flex flex-col gap-2 pb-2">
+    <div role="group" aria-labelledby="chat-examples" className="mt-5 flex flex-col gap-2">
       <p id="chat-examples" className="text-sm font-medium text-foreground">
         {EXAMPLE_LABEL}
       </p>
@@ -216,7 +243,7 @@ function ExampleMessages({ onSend }: { onSend: (example: string) => Promise<void
             key={example}
             variant="secondary"
             onClick={() => onSend(example)}
-            className="h-auto min-h-11 w-auto max-w-full px-3 py-2 text-left text-sm font-normal break-keep whitespace-normal"
+            className="h-auto min-h-11 w-auto max-w-full rounded-full border-accent-line bg-card px-4 py-2 text-left text-sm font-medium break-keep whitespace-normal hover:bg-chat"
           >
             {example}
           </ActiveButton>
@@ -241,27 +268,25 @@ function MessageBubble({
 }) {
   if (message.role === "user") {
     return (
-      <p className="max-w-[80%] rounded-2xl rounded-tr-sm border border-border bg-card px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap text-foreground">
+      <p className={cn(USER_BUBBLE, "whitespace-pre-wrap")}>
         {educationLabel(message.text)}
       </p>
     );
   }
 
-  const bubble = "max-w-[90%] rounded-2xl rounded-tl-sm bg-chat px-4 py-3 text-[15px] leading-relaxed text-foreground";
-
   if (message.kind === "question") {
     return (
-      <div className={cn(bubble, "flex flex-col gap-3")}>
+      <div className={cn(AI_BUBBLE, "flex flex-col gap-3")}>
         <p className="whitespace-pre-line">{message.question.text}</p>
         {showOptions && message.question.options.length > 0 ? (
-          <div className="flex flex-col gap-2" role="group" aria-label="선택지">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="선택지">
             {message.question.options.map((option) => (
               <ActiveButton
                 key={option}
                 variant="secondary"
                 disabled={busy}
                 onClick={() => onChoose(option)}
-                className="h-11 bg-card text-[15px]"
+                className="h-11 w-auto rounded-full border-accent-line bg-card px-4 text-[15px] hover:bg-sky-100"
               >
                 {educationLabel(option)}
               </ActiveButton>
@@ -274,7 +299,7 @@ function MessageBubble({
 
   if (message.kind === "delay") {
     return (
-      <div className={cn(bubble, "flex flex-col gap-3")} role="alert">
+      <div className={cn(AI_BUBBLE, "flex flex-col gap-3")} role="alert">
         <p>{message.text}</p>
         <p className="text-sm leading-relaxed text-muted-foreground" data-testid="delay-help">
           {DELAY_REASON_TEXT[message.reason]} {DELAY_HELP_TEXT}
@@ -296,5 +321,5 @@ function MessageBubble({
     );
   }
 
-  return <p className={bubble}>{message.text}</p>;
+  return <p className={AI_BUBBLE}>{message.text}</p>;
 }
