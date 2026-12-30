@@ -150,7 +150,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
   );
 }
 
-/** 추천 자격증 카드. 카드 전체가 D3로 가는 링크이고, [자세히 보기]는 주 버튼 모양이다 (detail-button) */
+/** 추천 자격증 카드. 카드 전체가 D3로 가는 링크이고, [자세히 보기]는 남색 버튼 모양이다 (detail-button) */
 function RecommendationCard({ item, now }: { item: Row; now: Date }) {
   const cert = getCert(item.cert_id);
   if (!cert) return null;
@@ -179,11 +179,11 @@ function RecommendationCard({ item, now }: { item: Row; now: Date }) {
           data-slot="detail-cta"
           className={cn(
             appButtonClass.primary,
-            "mt-4 flex items-center justify-center gap-1 group-hover:bg-primary/85 group-active:bg-primary/85",
+            "mt-4 flex items-center justify-center gap-1 bg-foreground text-background group-hover:bg-slate-700 hover:bg-slate-700 group-active:bg-slate-700",
           )}
         >
           자세히 보기
-          <ChevronRight aria-hidden className="size-5" />
+          <ChevronRight aria-hidden className="size-5 text-sky-400" />
         </span>
       </Link>
     </li>
