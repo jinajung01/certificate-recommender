@@ -150,7 +150,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
   );
 }
 
-/** 추천 자격증 카드. 카드 전체가 D3로 가는 링크다 */
+/** 추천 자격증 카드. 카드 전체가 D3로 가는 링크이고, [자세히 보기]는 주 버튼 모양이다 (detail-button) */
 function RecommendationCard({ item, now }: { item: Row; now: Date }) {
   const cert = getCert(item.cert_id);
   if (!cert) return null;
@@ -160,7 +160,7 @@ function RecommendationCard({ item, now }: { item: Row; now: Date }) {
       <Link
         href={`/certs/${cert.id}`}
         onClick={() => track(EVENT_CLICK_RECOMMENDATION)}
-        className="flex h-full flex-col rounded-2xl border border-border bg-card p-4 outline-none hover:border-accent-line focus-visible:ring-2 focus-visible:ring-ring lg:p-5"
+        className="group flex h-full flex-col rounded-2xl border border-border bg-card p-4 outline-none hover:border-accent-line focus-visible:ring-2 focus-visible:ring-ring lg:p-5"
       >
         <span
           data-testid="card-badge"
@@ -174,7 +174,14 @@ function RecommendationCard({ item, now }: { item: Row; now: Date }) {
         <span className="mt-2 block text-xl leading-snug font-bold break-keep text-foreground">{cert.name}</span>
         <span className="mt-1.5 mb-3 block text-sm leading-relaxed text-muted-foreground">{item.reason}</span>
         <NextExamLine exam={nextExam(cert, getSchedule(cert.id), now)} />
-        <span className="mt-3 flex items-center justify-end gap-0.5 text-[15px] font-semibold text-link">
+        {/* 카드 전체가 링크라 버튼 모양만 둔다. 링크를 하나 더 넣으면 이벤트가 두 번 나갈 수 있다 (detail-button) */}
+        <span
+          data-slot="detail-cta"
+          className={cn(
+            appButtonClass.primary,
+            "mt-4 flex items-center justify-center gap-1 group-hover:bg-primary/85 group-active:bg-primary/85",
+          )}
+        >
           자세히 보기
           <ChevronRight aria-hidden className="size-5" />
         </span>

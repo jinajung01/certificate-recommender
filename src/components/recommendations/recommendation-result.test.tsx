@@ -242,6 +242,16 @@ describe("추천에서 상세로 넘어간 비율 (study-plan-button)", () => {
     ]);
   });
 
+  it("버튼 모양의 '자세히 보기'를 눌러도 이벤트는 한 번만 보낸다 (detail-button)", () => {
+    store(recommendedThree);
+    renderD2();
+    const card = screen.getByRole("link", { name: /정보처리기사.*자세히 보기/ });
+    card.addEventListener("click", (e) => e.preventDefault());
+    expect(card.querySelector("a, button")).toBeNull();
+    fireEvent.click(card.querySelector('[data-slot="detail-cta"]')!);
+    expect(events().filter(([, name]) => name === "click_recommendation")).toHaveLength(1);
+  });
+
   it("추천이 0개면 보내지 않는다", () => {
     store(recommendedNone);
     renderD2();
