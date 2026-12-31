@@ -253,7 +253,7 @@ describe("추천에서 상세로 넘어간 비율 (study-plan-button)", () => {
     ]);
   });
 
-  it("버튼 모양의 '자세히 보기'를 눌러도 이벤트는 한 번만 보낸다 (detail-button)", () => {
+  it("'자세히 보기'를 눌러도 이벤트는 한 번만 보낸다 (detail-button)", () => {
     store(recommendedThree);
     renderD2();
     const card = screen.getByRole("link", { name: /정보처리기사.*자세히 보기/ });
