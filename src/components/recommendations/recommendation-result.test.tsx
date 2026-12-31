@@ -7,7 +7,6 @@ import { recommendByRules } from "@/mocks/recommend-rules";
 import type { AiResponse } from "@/mocks/types";
 import { saveResult } from "@/lib/session-store";
 import type { Conditions } from "@/lib/extract";
-import { ENGLISH_TITLE } from "./english-tests";
 import { demoScenarios } from "@/mocks/demo";
 import {
   CARD_AVAILABLE,
@@ -297,15 +296,6 @@ describe("다른 추천 더 보기 (more-recommendations)", () => {
     again.unmount();
     storeAll();
     renderD2();
-    expect(cards()).toHaveLength(3);
-  });
-
-  it("토익·토플은 자격증 추천과 개수에 섞지 않고 따로 설명한다", () => {
-    storeAll();
-    renderD2();
-    const box = screen.getByRole("region", { name: ENGLISH_TITLE });
-    expect(box).toHaveTextContent("합격·불합격이 없고");
-    expect(box).not.toHaveTextContent(/국가공인|가산점|유리/);
     expect(cards()).toHaveLength(3);
   });
 

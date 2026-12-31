@@ -18,7 +18,6 @@ import { nextExam, type NextExam } from "@/lib/next-exam";
 import { saveResult, type StoredResult } from "@/lib/session-store";
 import { EVENT_CLICK_MORE_RECOMMENDATIONS, EVENT_CLICK_RECOMMENDATION, EVENT_VIEW_RECOMMENDATIONS, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
-import { EnglishTests } from "./english-tests";
 import { getCert } from "@/mocks/certs";
 import { getSchedule } from "@/mocks/schedules";
 
@@ -174,12 +173,6 @@ function ResultView({ stored }: { stored: StoredResult }) {
       {n > 0 && hasExcluded ? (
         <div className="lg:col-span-2 lg:row-start-4">
           <ExcludedSection excluded={response.excluded} conditions={conditions} />
-        </div>
-      ) : null}
-
-      {n > 0 ? (
-        <div className="lg:col-span-2 lg:row-start-5">
-          <EnglishTests />
         </div>
       ) : null}
 

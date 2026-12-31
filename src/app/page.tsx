@@ -52,6 +52,10 @@ export default function HomePage() {
             안녕하세요! 전공과 목표 직무만 알려 주세요. 지금 응시할 수 있는 자격증을 골라 드리고, 일정·응시료·공부법까지 함께 안내해 드려요.
           </p>
           <p className="mt-3 text-sm font-medium break-keep text-sky-200">국가기술자격과 국가공인 민간자격을 다뤄요</p>
+          {/* 다루지 않는 범위와 이유 (2026-12-31 사용자 요청, more-recommendations) */}
+          <p className="mt-1 text-[13px] leading-relaxed break-keep text-slate-300">
+            토익, 오픽 같은 외국어 시험은 다루지 않아요. 직무보다 지원하는 회사에 따라 필요한 시험과 점수가 달라서예요.
+          </p>
           <Link href="/chat" className={cn(buttonVariants(), appButtonClass.primary, "mt-6 h-14 text-[17px] font-bold lg:mt-8 lg:w-80")}>
             나에게 맞는 자격증 추천받기
             <ArrowRight aria-hidden className="size-5" />
