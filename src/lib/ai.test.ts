@@ -125,7 +125,9 @@ describe("추천 이유는 입력한 전공·직무를 따른다 (2026-12-23 동
         for (const level of EDUCATION_LEVELS) {
           const { recommendations, excluded } = run(major, job, level);
           for (const { reason } of recommendations) {
-            expect(reason).toContain(`${major} 전공`);
+            // 고졸에게는 전공을 마친 것처럼 말하지 않는다 (more-recommendations)
+            if (level === "고등학교 졸업") expect(reason).not.toContain(`${major} 전공`);
+            else expect(reason).toContain(`${major} 전공`);
             expect(reason).toContain(`${job} 직무`);
           }
           for (const { reason } of [...recommendations, ...excluded]) {

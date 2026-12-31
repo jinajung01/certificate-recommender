@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getCert } from "@/mocks/certs";
+import { BASICS_NOTE, BASICS_TITLE } from "@/mocks/cert-basics";
 import { getPostings } from "@/mocks/postings";
+import { recommendByRules } from "@/mocks/recommend-rules";
 import type { CertId } from "@/mocks/types";
+import { saveResult } from "@/lib/session-store";
 import { BackLinkView } from "./back-link";
-import { CertDetail, CertNotFound, POSTINGS_CLOSED, POSTINGS_NONE } from "./cert-detail";
+import { CertDetail, CertNotFound, POSTINGS_CLOSED, POSTINGS_NONE, POSTINGS_OTHER_JOB } from "./cert-detail";
 import { isStudyPlanLabel, STUDY_PLAN_LABEL, STUDY_PLAN_LABEL_NO_DATE } from "@/lib/study-plan";
 
 const searchParams = vi.hoisted(() => ({ value: new URLSearchParams() }));
@@ -28,7 +31,7 @@ describe("D3 자격증 상세", () => {
     const start = performance.now();
     renderD3("info-processing-engineer");
     expect(performance.now() - start).toBeLessThan(3000);
-    expect(screen.getByText("정보처리기사 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.")).toBeInTheDocument();
+    expect(screen.getByText("프로그램을 설계하고 만드는 기본기가 있다는 걸 보여 줘요.")).toBeInTheDocument();
     const card = screen.getByRole("region", { name: "정보처리기사 요약" });
     expect(screen.getByRole("heading", { level: 1, name: "정보처리기사" })).toBeInTheDocument();
     expect(screen.getByTestId("cert-type")).toHaveTextContent("국가기술자격");
@@ -63,6 +66,32 @@ describe("D3 자격증 상세", () => {
     expect(screen.getByText(POSTINGS_CLOSED)).toBeInTheDocument();
   });
 
+  it("시작 전에 알면 좋은 것은 정리한 자격증에만, 필수가 아니라는 말과 함께 보인다", () => {
+    const { unmount } = renderD3("adsp");
+    expect(screen.getByRole("heading", { name: BASICS_TITLE })).toBeInTheDocument();
+    expect(screen.getByText("평균, 확률 같은 기초 통계")).toBeInTheDocument();
+    expect(screen.getByText(BASICS_NOTE)).toBeInTheDocument();
+    unmount();
+    renderD3("tesat");
+    expect(screen.queryByText(BASICS_TITLE)).toBeNull();
+  });
+
+  it("추천받은 직무와 이어지지 않는 공고는 숨기고, 이어지는 직무면 보여 준다 (more-recommendations)", () => {
+    const store = (target_job: string) => {
+      const conditions = { major: "비전공", target_job, education_level: "고등학교 졸업" } as const;
+      saveResult({ conditions, response: recommendByRules({ user_message: "", ...conditions }) });
+    };
+    store("AI PM");
+    const { unmount } = renderD3("social-survey-analyst-level-2");
+    expect(screen.getByText(POSTINGS_OTHER_JOB)).toBeInTheDocument();
+    expect(screen.queryByText(/게임물/)).toBeNull();
+    unmount();
+    store("시장 조사");
+    renderD3("social-survey-analyst-level-2");
+    expect(screen.getByText(/게임물 모니터링/)).toBeInTheDocument();
+    sessionStorage.clear();
+  });
+
   it("[공고 ↗] → 외부 이동 안내 → 이동하기면 새 창, 닫기면 D3에 남는다", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderD3("info-processing-engineer");
@@ -74,7 +103,7 @@ describe("D3 자격증 상세", () => {
     expect(open).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(open).not.toHaveBeenCalled();
-    expect(screen.getByText("정보처리기사 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.")).toBeInTheDocument();
+    expect(screen.getByText("프로그램을 설계하고 만드는 기본기가 있다는 걸 보여 줘요.")).toBeInTheDocument();
 
     fireEvent.click(first);
     fireEvent.click(await screen.findByRole("button", { name: "이동하기" }));

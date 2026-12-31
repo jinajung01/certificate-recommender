@@ -6,6 +6,7 @@ import type { CertId, Posting } from "./types";
  * - 자격증 이름이 공고나 공고문에 적힌 것만 넣고, 어떻게 쓰이는지를 benefit에 적는다
  * - 민간 채용 사이트(사람인·원티드)는 약관이 정보를 제3자에게 제공하는 것을 막아 쓰지 않는다
  * - 마감이 지난 공고는 화면에서 자동으로 사라진다 (src/lib/postings.ts)
+ * families는 공고의 업무와 이어지는 희망 직무다(판단). 추천받은 직무와 다르면 상세에서 숨긴다 (2026-12-31 사용자 결정, more-recommendations)
  * 공고를 못 찾은 자격증은 비워 둔다. 비슷한 공고로 채우지 않는다
  */
 export const POSTINGS_CHECKED_ON = "2026-12-28";
@@ -19,6 +20,7 @@ const alio = (idx: number) => `https://job.alio.go.kr/recruitview.do?idx=${idx}`
 const notices: Notice[] = [
   {
     key: "pnuh-it-intern",
+    families: ["dev", "infra", "it", "security"],
     job: "전산지원 체험형 청년인턴",
     company: "부산대학교병원",
     career: "신입",
@@ -31,6 +33,7 @@ const notices: Notice[] = [
   {
     // 서류 자격증 표: 같은 표의 일반 기준. 사회조사분석사 2급의 점수 칸은 원문 표에서 확정하지 못해 점수를 적지 않는다
     key: "grac-monitoring",
+    families: ["research", "operations"],
     job: "게임물 모니터링·확률형 아이템 조사 기간제",
     company: "게임물관리위원회",
     career: "신입·경력",
@@ -46,6 +49,7 @@ const notices: Notice[] = [
   },
   {
     key: "upa-office",
+    families: ["office", "operations", "hr"],
     job: "사무행정 (육아휴직 대체 계약직)",
     company: "울산항만공사",
     career: "신입",
@@ -60,6 +64,7 @@ const notices: Notice[] = [
   },
   {
     key: "komount-staff",
+    families: ["office", "operations"],
     job: "2027년 기간제 직원",
     company: "한국등산·트레킹지원센터",
     career: "신입·경력",
@@ -76,6 +81,7 @@ const notices: Notice[] = [
   {
     // 공고문 붙임4. 공통(IT·국어)은 5점, ICT 직무 자격증은 10점 또는 8점. ICT 지원자는 공통 IT 가점에서 빠진다
     key: "koen-ict",
+    families: ["dev", "infra", "it", "security", "data", "ai", "qa"],
     job: "2027년 신입사원 (ICT)",
     company: "한국남동발전",
     career: "신입",
@@ -94,6 +100,7 @@ const notices: Notice[] = [
   },
   {
     key: "koen-general",
+    families: ["office", "business", "hr", "quality"],
     job: "2027년 신입사원 (사무·기술)",
     company: "한국남동발전",
     career: "신입",

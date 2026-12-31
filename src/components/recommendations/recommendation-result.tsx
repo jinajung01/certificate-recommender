@@ -1,24 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronRight, Copy } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, Copy } from "lucide-react";
 import { appButtonClass } from "@/components/button-styles";
 import { CertTypeBadge } from "@/components/cert/cert-type-badge";
 import { buttonVariants } from "@/components/ui/button";
-import { CHECKING_LABEL, parseAiResponse } from "@/lib/catalog";
+import { useStoredResult } from "@/hooks/use-stored-result";
+import { moreRecommendations } from "@/lib/ai";
+import { CHECKING_LABEL } from "@/lib/catalog";
 import { MAX_RECOMMENDATIONS, resultScreen } from "@/lib/chat-machine";
 import { findAvailableWhen } from "@/lib/eligibility-timing";
 import type { Conditions } from "@/lib/extract";
 import { educationLabel, formatDate } from "@/lib/format";
 import { needsCheck } from "@/lib/needs-check";
 import { nextExam, type NextExam } from "@/lib/next-exam";
-import { readResultRaw, subscribeResult, type StoredResult } from "@/lib/session-store";
-import { EVENT_CLICK_RECOMMENDATION, EVENT_VIEW_RECOMMENDATIONS, track } from "@/lib/track";
+import { saveResult, type StoredResult } from "@/lib/session-store";
+import { EVENT_CLICK_MORE_RECOMMENDATIONS, EVENT_CLICK_RECOMMENDATION, EVENT_VIEW_RECOMMENDATIONS, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
+import { EnglishTests } from "./english-tests";
 import { getCert } from "@/mocks/certs";
 import { getSchedule } from "@/mocks/schedules";
-import type { AiResponse } from "@/mocks/types";
 
 /** P-09 고지 문구. AI 응답이 아니라 화면이 고정으로 붙인다 */
 export const DISCLAIMER = "입력하신 학력·경력으로 판단한 결과예요. 최종 응시 자격은 시행처에서 확인해 주세요.";
@@ -32,23 +34,6 @@ export function Disclaimer() {
   );
 }
 
-function useStoredResult(): StoredResult | null | undefined {
-  // 서버 렌더에서는 undefined(아직 모름), 브라우저에서는 저장된 값 또는 null(없음)
-  const raw = useSyncExternalStore(subscribeResult, readResultRaw, () => undefined);
-  return useMemo(() => {
-    if (raw === undefined) return undefined;
-    if (raw === null) return null;
-    try {
-      const stored = JSON.parse(raw) as StoredResult;
-      const parsed = parseAiResponse(stored.response);
-      if (!parsed.ok || parsed.response.status !== "recommended") return null;
-      return { conditions: stored.conditions ?? {}, response: parsed.response };
-    } catch {
-      return null;
-    }
-  }, [raw]);
-}
-
 /**
  * D2 · 내 추천 (D2 / D2P / D2N / 결과 없음).
  * 정책: P-03 추천 기준(최대 3개, 제외는 이유와 함께) / P-09 고지
@@ -58,7 +43,7 @@ export function RecommendationResult() {
 
   if (stored === undefined) return null;
   if (stored === null) return <NoResult />;
-  return <ResultView response={stored.response} conditions={stored.conditions} />;
+  return <ResultView stored={stored} />;
 }
 
 /** 추천 결과 없이 D2에 들어옴 (D2의 Error) */
@@ -76,13 +61,33 @@ function NoResult() {
   );
 }
 
-function ResultView({ response, conditions }: { response: AiResponse; conditions: Conditions }) {
+/** [다른 추천 더 보기]를 한 번 누를 때 더 보여 주는 개수 */
+export const MORE_STEP = 3;
+export const MORE_LABEL = "다른 추천 더 보기";
+export const MORE_DONE = "지금 조건에 맞는 자격증을 모두 보여 드렸어요.";
+
+function ResultView({ stored }: { stored: StoredResult }) {
+  const { response, conditions } = stored;
   const screen = resultScreen(response);
   const recommendations = response.recommendations.slice(0, MAX_RECOMMENDATIONS);
   const n = recommendations.length;
   const toCheck = recommendations.filter(needsCheck).length;
   const hasExcluded = response.excluded.length > 0;
   const [now] = useState(() => new Date());
+
+  // 처음 3개(P-03)는 그대로 두고, 이어지는 다른 자격증을 원할 때만 더 보여 준다 (more-recommendations)
+  const others = useMemo(() => {
+    if (response.recommendations.length === 0) return [];
+    const seen = [...response.recommendations.slice(0, MAX_RECOMMENDATIONS), ...response.excluded].map((r) => r.cert_id);
+    return moreRecommendations(conditions, seen);
+  }, [conditions, response]);
+  const more = others.slice(0, stored.moreShown ?? 0);
+  const shown = [...recommendations, ...more];
+
+  function showMore() {
+    track(EVENT_CLICK_MORE_RECOMMENDATIONS);
+    saveResult({ ...stored, moreShown: more.length + MORE_STEP });
+  }
 
   // 추천에서 상세로 넘어간 비율의 분모. 누를 카드가 있는 결과만 센다
   useEffect(() => {
@@ -117,7 +122,7 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
       <div className="flex flex-col gap-3 lg:col-span-2 lg:row-start-3 lg:gap-4">
         <div className="flex items-baseline justify-between gap-2">
           <h1 className="text-lg font-bold text-foreground lg:text-2xl">추천 결과</h1>
-          <p className="text-sm text-muted-foreground">{countText(n, toCheck)}</p>
+          <p className="text-sm text-muted-foreground">{countText(shown.length, shown.filter(needsCheck).length)}</p>
         </div>
         {n > 0 ? (
           <ul className={cn("grid gap-3 lg:gap-5", n === 2 && "lg:grid-cols-2", n === 3 && "lg:grid-cols-3")} aria-label="추천된 자격증">
@@ -125,6 +130,34 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
               <RecommendationCard key={item.cert_id} item={item} now={now} />
             ))}
           </ul>
+        ) : null}
+        {more.length > 0 ? (
+          <>
+            <h2 className="mt-2 text-lg font-bold text-foreground lg:text-xl">다른 추천</h2>
+            <ul className="grid gap-3 lg:grid-cols-3 lg:gap-5" aria-label="다른 추천 자격증">
+              {more.map((item) => (
+                <RecommendationCard key={item.cert_id} item={item} now={now} />
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {more.length < others.length ? (
+          <button
+            type="button"
+            onClick={showMore}
+            className={cn(buttonVariants({ variant: "secondary" }), appButtonClass.secondary, "border lg:w-72 lg:self-center")}
+          >
+            {MORE_LABEL}
+            <ChevronDown aria-hidden className="size-5" />
+          </button>
+        ) : null}
+        {more.length > 0 && more.length === others.length ? (
+          <p role="status" className="text-center text-sm leading-relaxed text-muted-foreground">
+            {MORE_DONE}{" "}
+            <Link href="/chat" className="font-medium text-link underline underline-offset-2">
+              조건 바꿔 다시 추천받기
+            </Link>
+          </p>
         ) : null}
         {n === 0 && hasExcluded ? <ExcludedSection excluded={response.excluded} conditions={conditions} /> : null}
       </div>
@@ -144,8 +177,14 @@ function ResultView({ response, conditions }: { response: AiResponse; conditions
         </div>
       ) : null}
 
+      {n > 0 ? (
+        <div className="lg:col-span-2 lg:row-start-5">
+          <EnglishTests />
+        </div>
+      ) : null}
+
       <div className="lg:col-start-2 lg:row-start-2">
-        <CopyResultButton text={resultToText(recommendations, response.excluded)} />
+        <CopyResultButton text={resultToText(shown, response.excluded)} />
       </div>
     </section>
   );

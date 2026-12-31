@@ -3,10 +3,10 @@ import { certs } from "@/mocks/certs";
 import { certTypeLabel, hasCertifiedGrades } from "./cert-type";
 
 describe("자격증 종류 딱지 (cert-type-badge)", () => {
-  it("38개 모두 종류가 있고, 국가기술자격 26개와 국가공인 민간자격 12개다", () => {
+  it("42개 모두 종류가 있고, 국가기술자격 30개와 국가공인 민간자격 12개다", () => {
     const labels = certs.map((c) => certTypeLabel(c));
     expect(labels).not.toContain(null);
-    expect(labels.filter((l) => l === "국가기술자격")).toHaveLength(26);
+    expect(labels.filter((l) => l === "국가기술자격")).toHaveLength(30);
     expect(labels.filter((l) => l?.startsWith("국가공인 민간자격"))).toHaveLength(12);
   });
 

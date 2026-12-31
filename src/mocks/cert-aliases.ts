@@ -43,6 +43,10 @@ export const certAliases: { certId: CertId; names: string[] }[] = [
   { certId: "interior-architecture-engineer", names: ["실내건축기사"] },
   { certId: "interior-architecture-industrial-engineer", names: ["실내건축산업기사"] },
   { certId: "interior-architecture-craftsman", names: ["실내건축기능사"] },
+  { certId: "quality-management-engineer", names: ["품질경영기사", "품경기"] },
+  { certId: "human-factors-engineer", names: ["인간공학기사"] },
+  { certId: "embedded-engineer", names: ["임베디드기사"] },
+  { certId: "vocational-counselor-level-2", names: ["직업상담사 2급", "직업상담사"] },
   { certId: "architectural-cad-craftsman", names: ["전산응용건축제도기능사", "건축제도기능사", "전산응용건축제도"] },
 ];
 

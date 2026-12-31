@@ -7,6 +7,7 @@ import { recommendByRules } from "@/mocks/recommend-rules";
 import type { AiResponse } from "@/mocks/types";
 import { saveResult } from "@/lib/session-store";
 import type { Conditions } from "@/lib/extract";
+import { ENGLISH_TITLE } from "./english-tests";
 import { demoScenarios } from "@/mocks/demo";
 import {
   CARD_AVAILABLE,
@@ -16,6 +17,9 @@ import {
   DISCLAIMER,
   EXCLUDED_CHECK_TITLE,
   EXCLUDED_TITLE,
+  MORE_DONE,
+  MORE_LABEL,
+  MORE_STEP,
   NOT_ENTERED,
   RecommendationResult,
   TOAST_MS,
@@ -263,5 +267,51 @@ describe("추천에서 상세로 넘어간 비율 (study-plan-button)", () => {
     store(recommendedNone);
     renderD2();
     expect(events()).toEqual([]);
+  });
+});
+
+describe("다른 추천 더 보기 (more-recommendations)", () => {
+  const conditions: Conditions = { major: "산업공학", target_job: "AI PM", education_level: "대학교 졸업(예정)" };
+  const storeAll = () => store(recommendByRules({ user_message: "", ...conditions }), conditions);
+  const cards = () => screen.getAllByRole("link", { name: /자세히 보기/ });
+
+  it("처음에는 3개만 보이고, 누를 때마다 이어지는 자격증이 더 보이고, 끝나면 알려 준다", () => {
+    storeAll();
+    renderD2();
+    expect(cards()).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: MORE_LABEL }));
+    expect(cards()).toHaveLength(3 + MORE_STEP);
+    expect(new Set(cards().map((c) => c.getAttribute("href"))).size).toBe(3 + MORE_STEP);
+    for (let i = 0; i < 10 && screen.queryByRole("button", { name: MORE_LABEL }); i++) fireEvent.click(screen.getByRole("button", { name: MORE_LABEL }));
+    expect(screen.getByText(MORE_DONE, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
+  });
+
+  it("상세에 다녀와도 펼친 추천이 남고, 새로 추천받으면 다시 3개다", () => {
+    storeAll();
+    const { unmount } = renderD2();
+    fireEvent.click(screen.getByRole("button", { name: MORE_LABEL }));
+    unmount();
+    const again = renderD2();
+    expect(cards()).toHaveLength(3 + MORE_STEP);
+    again.unmount();
+    storeAll();
+    renderD2();
+    expect(cards()).toHaveLength(3);
+  });
+
+  it("토익·토플은 자격증 추천과 개수에 섞지 않고 따로 설명한다", () => {
+    storeAll();
+    renderD2();
+    const box = screen.getByRole("region", { name: ENGLISH_TITLE });
+    expect(box).toHaveTextContent("합격·불합격이 없고");
+    expect(box).not.toHaveTextContent(/국가공인|가산점|유리/);
+    expect(cards()).toHaveLength(3);
+  });
+
+  it("추천이 없는 결과에는 버튼이 없다", () => {
+    store(recommendedNone);
+    renderD2();
+    expect(screen.queryByRole("button", { name: MORE_LABEL })).toBeNull();
   });
 });

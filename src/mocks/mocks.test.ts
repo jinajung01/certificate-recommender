@@ -35,13 +35,18 @@ const LAUNCH_NAMES = [
   "실내건축산업기사",
   "실내건축기능사",
   "전산응용건축제도기능사",
+  // 2026-12-31 추가 (이공계 전공, 인사·취업 지원)
+  "품질경영기사",
+  "인간공학기사",
+  "임베디드기사",
+  "직업상담사 2급",
 ];
 /** 간단 정보와 공식 사이트만 있는 국가공인 민간자격 (2026-12-27) */
 const SIMPLE_NAMES = ["GTQ(포토샵)", "GTQi(일러스트)", "네트워크관리사 2급", "SQLP", "ADP", "AICE Associate", "ITQ(정보기술자격)", "KBS한국어능력시험", "TESAT(테샛)"];
 const ALLOWED_NAMES = [...LAUNCH_NAMES, ...SIMPLE_NAMES, "정보관리기술사", "정보보안기사"];
 
 describe("자격증 Mock (cert-catalog: 자격증 목록 범위)", () => {
-  it("자격증은 정해진 38개뿐이고, 국가기술자격이 아니면 모두 국가공인 민간자격이다", () => {
+  it("자격증은 정해진 42개뿐이고, 국가기술자격이 아니면 모두 국가공인 민간자격이다", () => {
     expect(certs.map((c) => c.name).sort()).toEqual([...ALLOWED_NAMES].sort());
     expect(certs.map((c) => c.id).sort()).toEqual([...CERT_IDS].sort());
     const others = certs.filter((c) => c.certType !== "국가기술자격");

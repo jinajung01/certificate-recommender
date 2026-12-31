@@ -1,11 +1,11 @@
 import type { CertId, Schedule, Sourced } from "./types";
 
 /**
- * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 2026-12-28에 더한 국가기술자격 12개 + 2026-12-30에 더한 건축 6개 + 제외 예시 정보관리기술사.
+ * 자격증별 일정·응시료·공부법 (P-05). 소프트 런칭 8개 + 리눅스마스터 2급 + 2026-12-28에 더한 국가기술자격 12개 + 2026-12-30에 더한 건축 6개 + 2026-12-31에 더한 4개 + 제외 예시 정보관리기술사.
  * - ok: 시행처 원문에서 확인한 값, 또는 자격핏이 시험 과목을 바탕으로 쓴 공부법
  * - pending: 시행처 원문과 대조하지 못한 값, 또는 운영자 검수 전 공부법 초안 → 화면에는 "확인 중"
  * 공부법 7개(SQLD, ADsP, 빅데이터분석기사 실기, 경영정보시각화능력, 사회조사분석사 2급, 서비스·경험디자인기사, 리눅스마스터 2급)는 2026-12-27 사용자가 승인했다.
- * 2026-12-28에 더한 12개와 2026-12-30에 더한 건축 6개의 공부법 초안은 검수 전이라 pending이다.
+ * 2026-12-28에 더한 12개와 2026-12-30에 더한 건축 6개, 2026-12-31에 더한 4개의 공부법 초안은 검수 전이라 pending이다.
  * 대조가 끝나면 pending을 ok로 바꾸면 화면에 나온다.
  * 정기시험은 2027년 첫 회차만 넣는다. TODO(확인 필요): 접수가 지난 뒤 다음 회차 표시 방식 미정 (Day 10 D4)
  * 응시료는 2026-12-22에 안내된 금액이다. TODO(확인 필요): 2027년 변경 여부
@@ -14,6 +14,7 @@ const EXAMPLE_DATE = "2026-12-10";
 const CHECKED_DATE = "2026-12-22";
 const NOTICE_DATE = "2026-12-28";
 const ARCH_DATE = "2026-12-30";
+const SCIENCE_DATE = "2026-12-31";
 const HRDK_NOTICE = "한국산업인력공단 공고 제2026-195호";
 const NOTICE = "2027년 국가기술자격 검정시행계획 (고용노동부 공고 제2026-518호)";
 const QNET = "Q-Net 종목 안내";
@@ -327,6 +328,59 @@ export const schedules: Schedule[] = [
     practicalFee: ok(34000, QNET, NOTICE_DATE),
     writtenStudy: pending({ title: "색채 용어부터", desc: "색채디자인 계획과 전략에 나오는 용어를 먼저 익히고, 조색과 색채관리를 정리해요." }, GUIDE_DRAFT, NOTICE_DATE),
     practicalStudy: pending({ title: "조색 연습을 꾸준히", desc: "색을 보고 섞는 연습을 매일 조금씩 해요." }, GUIDE_DRAFT, NOTICE_DATE),
+  },
+  {
+    certId: "quality-management-engineer",
+    baseDate: SCIENCE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, SCIENCE_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, SCIENCE_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, SCIENCE_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, SCIENCE_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, SCIENCE_DATE),
+    writtenFee: ok(19400, QNET, SCIENCE_DATE),
+    practicalFee: ok(22600, QNET, SCIENCE_DATE),
+    writtenStudy: pending({ title: "통계 기초부터", desc: "실험계획법과 통계적품질관리를 먼저 공부하고, 신뢰성관리와 품질경영으로 넓혀요." }, GUIDE_DRAFT, SCIENCE_DATE),
+    practicalStudy: pending({ title: "계산 과정을 직접 써 보기", desc: "실기가 필답형이라, 계산 문제를 풀이까지 손으로 쓰며 연습해요." }, GUIDE_DRAFT, SCIENCE_DATE),
+  },
+  {
+    certId: "human-factors-engineer",
+    baseDate: SCIENCE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, SCIENCE_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, SCIENCE_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, SCIENCE_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, SCIENCE_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, SCIENCE_DATE),
+    writtenFee: ok(19400, QNET, SCIENCE_DATE),
+    practicalFee: ok(22600, QNET, SCIENCE_DATE),
+    writtenStudy: pending({ title: "인간공학개론부터", desc: "인간공학개론으로 기본 개념을 잡고, 작업생리학과 산업심리학으로 넓혀요." }, GUIDE_DRAFT, SCIENCE_DATE),
+    practicalStudy: pending({ title: "답을 직접 써 보기", desc: "실기가 필답형이라, 작업 평가 방법과 용어를 짧게 쓰는 연습을 해요." }, GUIDE_DRAFT, SCIENCE_DATE),
+  },
+  // 2027년에는 3회차만 시행한다
+  {
+    certId: "embedded-engineer",
+    baseDate: SCIENCE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, SCIENCE_DATE),
+    writtenApply: ok({ start: "2027-07-20", end: "2027-07-23" }, NOTICE, SCIENCE_DATE),
+    practicalApply: ok({ start: "2027-09-21", end: "2027-09-24" }, NOTICE, SCIENCE_DATE),
+    writtenExamDate: ok({ start: "2027-08-13", end: "2027-09-01" }, NOTICE, SCIENCE_DATE),
+    practicalExamDate: ok({ start: "2027-10-30", end: "2027-11-19" }, NOTICE, SCIENCE_DATE),
+    writtenFee: ok(19400, QNET, SCIENCE_DATE),
+    practicalFee: ok(22600, QNET, SCIENCE_DATE),
+    writtenStudy: pending({ title: "하드웨어와 펌웨어의 관계부터", desc: "기기가 켜지고 프로그램이 도는 순서를 먼저 이해해요." }, GUIDE_DRAFT, SCIENCE_DATE),
+    practicalStudy: pending({ title: "작은 기기로 직접 해 보기", desc: "펌웨어와 응용 소프트웨어를 직접 짜서 돌려 봐요." }, GUIDE_DRAFT, SCIENCE_DATE),
+  },
+  {
+    certId: "vocational-counselor-level-2",
+    baseDate: SCIENCE_DATE,
+    applyUrl: ok("https://www.q-net.or.kr/", QNET, SCIENCE_DATE),
+    writtenApply: ok({ start: "2027-01-18", end: "2027-01-21" }, NOTICE, SCIENCE_DATE),
+    practicalApply: ok({ start: "2027-03-22", end: "2027-03-25" }, NOTICE, SCIENCE_DATE),
+    writtenExamDate: ok({ start: "2027-02-12", end: "2027-03-02" }, NOTICE, SCIENCE_DATE),
+    practicalExamDate: ok({ start: "2027-04-17", end: "2027-05-04" }, NOTICE, SCIENCE_DATE),
+    writtenFee: ok(19400, QNET, SCIENCE_DATE),
+    practicalFee: ok(20800, QNET, SCIENCE_DATE),
+    writtenStudy: pending({ title: "직업심리부터", desc: "직업심리와 직업상담 및 취업지원을 먼저 공부하고, 고용노동관계법규로 과락을 막아요." }, GUIDE_DRAFT, SCIENCE_DATE),
+    practicalStudy: pending({ title: "답을 직접 써 보기", desc: "실기가 필답형이라, 상담 이론을 짧게 서술하는 연습을 해요." }, GUIDE_DRAFT, SCIENCE_DATE),
   },
   {
     certId: "architecture-engineer",

@@ -1,3 +1,4 @@
+import { jobFamily } from "@/mocks/recommend-rules";
 import type { Posting } from "@/mocks/types";
 
 /**
@@ -15,6 +16,17 @@ export type PostingState = "D3" | "D3P" | "D3N";
 /** 마감 시각이 지났는지. 시각이 없으면 그날(한국 시간) 끝까지 접수로 본다 */
 export function isClosed(p: Pick<Posting, "deadline" | "deadlineTime">, now: Date): boolean {
   return now.getTime() > Date.parse(`${p.deadline}T${p.deadlineTime ?? "23:59"}:00+09:00`);
+}
+
+/**
+ * 추천받은 희망 직무와 이어지는 공고만 남긴다 (more-recommendations, 2026-12-31 사용자 결정).
+ * 추천을 받지 않았거나 직무를 정하지 않았거나 분류하지 못한 직무면 무엇이 맞는지 알 수 없어 모두 보여 준다
+ */
+export function postingsForJob(all: Posting[], targetJob: string | undefined): Posting[] {
+  if (!targetJob) return all;
+  const family = jobFamily(targetJob);
+  if (family === "undecided" || family === "other") return all;
+  return all.filter((p) => !p.families || p.families.includes(family));
 }
 
 /** now가 없으면(서버에서 미리 그릴 때) 마감을 따지지 않는다. 브라우저에서 열린 뒤 다시 계산한다 */

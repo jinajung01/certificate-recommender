@@ -5,8 +5,8 @@ import {
   needTargetJob,
   outOfScope,
 } from "@/mocks/aiResponses";
-import { recommendByRules } from "@/mocks/recommend-rules";
-import type { RecommendationInput } from "@/mocks/types";
+import { moreByRules, recommendByRules } from "@/mocks/recommend-rules";
+import type { CertReason, RecommendationInput } from "@/mocks/types";
 
 /**
  * AI 호출을 감싸는 함수 하나 (app-foundation design 3).
@@ -50,6 +50,15 @@ export function pickMockResponse(input: RecommendationInput): unknown {
   if (!input.education_level) return needEducation;
 
   return recommendByRules(input);
+}
+
+/**
+ * [다른 추천 더 보기]의 후보 (more-recommendations). 이미 보여 준 추천과 제외한 자격증은 빼고 돌려준다.
+ * 저장된 조건으로 바로 고르므로 새 요청이 아니다. 하루 횟수(P-07)에도 넣지 않는다
+ */
+export function moreRecommendations(conditions: Omit<RecommendationInput, "user_message">, seen: readonly string[]): CertReason[] {
+  if (!conditions.major || !conditions.target_job || !conditions.education_level) return [];
+  return moreByRules({ user_message: "", ...conditions }, seen);
 }
 
 export function requestRecommendation(

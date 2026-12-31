@@ -48,7 +48,7 @@ describe("[도움 안 됨] (US-07, P-11)", () => {
     await act(() => vi.advanceTimersByTimeAsync(500));
     expect(screen.queryByText("어떤 점이 아쉬웠나요?")).toBeNull();
     expect(readFeedback()).toHaveLength(0);
-    expect(screen.getByText("정보처리기사 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.")).toBeInTheDocument();
+    expect(screen.getByText("프로그램을 설계하고 만드는 기본기가 있다는 걸 보여 줘요.")).toBeInTheDocument();
   });
 
   it("AC: 사유 선택 → 감사 안내 1.5초 → 닫힘, 기록 1건", async () => {

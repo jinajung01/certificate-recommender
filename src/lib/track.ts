@@ -4,6 +4,8 @@
  */
 export const EVENT_VIEW_RECOMMENDATIONS = "view_recommendations";
 export const EVENT_CLICK_RECOMMENDATION = "click_recommendation";
+/** 추천 결과에서 [다른 추천 더 보기]를 누름 */
+export const EVENT_CLICK_MORE_RECOMMENDATIONS = "click_more_recommendations";
 export const EVENT_VIEW_CERT_DETAIL = "view_cert_detail";
 export const EVENT_CLICK_STUDY_PLAN = "click_study_plan";
 /** 같은 자리의 버튼이지만 공부법이 없어 일정·응시료만 보는 경우. 공부 계획 수요와 섞이지 않게 따로 센다 */
@@ -18,6 +20,7 @@ export const EVENT_CLICK_MATERIAL_STORE = "click_material_store";
 type EventName =
   | typeof EVENT_VIEW_RECOMMENDATIONS
   | typeof EVENT_CLICK_RECOMMENDATION
+  | typeof EVENT_CLICK_MORE_RECOMMENDATIONS
   | typeof EVENT_VIEW_CERT_DETAIL
   | typeof EVENT_CLICK_STUDY_PLAN
   | typeof EVENT_CLICK_EXAM_INFO

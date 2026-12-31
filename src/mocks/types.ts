@@ -43,6 +43,10 @@ export const CERT_IDS = [
   "interior-architecture-industrial-engineer",
   "interior-architecture-craftsman",
   "architectural-cad-craftsman",
+  "quality-management-engineer",
+  "human-factors-engineer",
+  "embedded-engineer",
+  "vocational-counselor-level-2",
 ] as const;
 // TODO(확인 필요): Day 10 AI 명세에 cert_id 표기 규칙이 없음. 실제 cert_catalog ID 형식과 맞춘다
 
@@ -95,7 +99,12 @@ export type Posting = {
   url: string;
   /** 출처가 없는 공고는 화면에서 숨긴다 (P-06) */
   source: string;
+  /** 이 공고와 이어지는 희망 직무 계열. 다른 직무를 고른 사람에게는 보여 주지 않는다 (more-recommendations) */
+  families?: readonly JobFamily[];
 };
+
+/** 희망 직무 계열. 분류 규칙은 recommend-rules.ts의 jobFamily */
+export type JobFamily = "planning" | "office" | "dev" | "it" | "security" | "data" | "research" | "design" | "media" | "infra" | "architecture" | "qa" | "quality" | "ai" | "operations" | "business" | "hr" | "undecided" | "other";
 
 export type Period = { start: string; end: string };
 

@@ -11,17 +11,22 @@ import { buttonVariants } from "@/components/ui/button";
 import { hasCertifiedGrades } from "@/lib/cert-type";
 import { formatDate } from "@/lib/format";
 import { nextExam } from "@/lib/next-exam";
-import { selectPostings } from "@/lib/postings";
+import { useStoredResult } from "@/hooks/use-stored-result";
+import { postingsForJob, selectPostings } from "@/lib/postings";
 import { planButtonLabel } from "@/lib/study-plan";
 import { EVENT_VIEW_CERT_DETAIL, track } from "@/lib/track";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
+import { BASICS_NOTE, BASICS_TITLE, certBasics } from "@/mocks/cert-basics";
+import { certSkills } from "@/mocks/cert-skills";
 import { POSTINGS_CHECKED_ON } from "@/mocks/postings";
 import { getSchedule } from "@/mocks/schedules";
 import type { Cert, Posting } from "@/mocks/types";
 
 export const POSTINGS_CLOSED = "소개했던 공고는 접수가 모두 끝났어요. 지금은 소개할 공고가 없어요.";
 export const POSTINGS_NONE = "지금은 소개할 공고가 없어요.";
+/** 공고는 있지만 추천받은 직무와 이어지지 않아 숨긴 경우 */
+export const POSTINGS_OTHER_JOB = "희망 직무와 이어지는 공고는 아직 찾지 못했어요.";
 
 /**
  * D3 · 자격증 상세 (D3 / D3P / D3N). Day 10 D3 노출 문구를 따른다.
@@ -32,7 +37,9 @@ export const POSTINGS_NONE = "지금은 소개할 공고가 없어요.";
 export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Posting[]; back: ReactNode }) {
   // 페이지는 배포할 때 미리 그려지므로, 마감 여부는 브라우저 시각으로 계산한다
   const now = useNow();
-  const { visible, state } = selectPostings(postings, now);
+  const matching = postingsForJob(postings, useStoredResult()?.conditions.target_job);
+  const { visible, state } = selectPostings(matching, now);
+  const hiddenByJob = visible.length === 0 && selectPostings(postings, now).visible.length > 0;
 
   // 공부 계획 버튼을 누른 비율의 분모
   useEffect(() => track(EVENT_VIEW_CERT_DETAIL), [cert.id]);
@@ -54,8 +61,8 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
           {hasCertifiedGrades(cert) ? null : cert.grade}
         </p>
         <h1 className="mt-1.5 text-2xl leading-snug font-bold break-keep text-foreground lg:text-4xl lg:leading-tight">{cert.name}</h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-          {state === "D3N" ? `${cert.name} 요약이에요.` : `${cert.name} 요약과 이 자격증이 도움이 되는 채용 공고를 정리했어요.`}
+        <p className="mt-2 text-[15px] leading-relaxed break-keep text-foreground lg:text-base" data-slot="cert-skill">
+          {certSkills[cert.id]}
         </p>
       </header>
 
@@ -72,6 +79,13 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         <p className="mt-4 text-xs text-muted-foreground">
           출처: {cert.source} (기준일 {formatDate(cert.baseDate)})
         </p>
+        {certBasics[cert.id] ? (
+          <div className="mt-4 border-t border-border pt-4" data-slot="cert-basics">
+            <h3 className="text-[15px] font-bold text-foreground">{BASICS_TITLE}</h3>
+            <p className="mt-1 text-[15px] leading-relaxed break-keep text-foreground">{certBasics[cert.id]}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{BASICS_NOTE}</p>
+          </div>
+        ) : null}
       </section>
 
       {/* 3칸(요약부터 하단 버튼까지)에 걸쳐 두어, 왼쪽을 내리는 동안 카드가 따라온다 */}
@@ -104,7 +118,7 @@ export function CertDetail({ cert, postings, back }: { cert: Cert; postings: Pos
         ) : (
           <p className="mt-2 text-[15px] leading-relaxed break-keep text-muted-foreground">
             {/* 있던 공고가 마감된 것과 처음부터 없던 것을 나눠 적는다 (postings-wording) */}
-            {postings.length > 0 ? POSTINGS_CLOSED : POSTINGS_NONE}
+            {hiddenByJob ? POSTINGS_OTHER_JOB : postings.length > 0 ? POSTINGS_CLOSED : POSTINGS_NONE}
           </p>
         )}
         {visible.length > 0 ? (
