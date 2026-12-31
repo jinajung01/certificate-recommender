@@ -3,8 +3,7 @@ import { ExternalLinkDialog } from "@/components/external-link-dialog";
 import { CHECKING_LABEL, toDisplayable, type Displayable } from "@/lib/catalog";
 import { dDay } from "@/lib/d-day";
 import { formatDate, formatWon } from "@/lib/format";
-import { previousRound } from "@/lib/previous-round";
-import type { Cert, Period, PreviousRound, Schedule, Sourced, StudyGuide } from "@/mocks/types";
+import type { Cert, Period, Schedule, Sourced, StudyGuide } from "@/mocks/types";
 
 const period = (p: Period) => `${formatDate(p.start)}~${formatDate(p.end)}`;
 const dateOrPeriod = (d: string | Period) => (typeof d === "string" ? formatDate(d) : period(d));
@@ -63,9 +62,7 @@ function fullStages(s: Schedule, now: Date | undefined): { common: RowItem[]; st
     rows: [
       ...(alwaysOpen
         ? []
-        : previousRound(s)
-          ? []
-          : [dateRow("접수", toDisplayable(s.writtenApply), now), dateRow("시험", toDisplayable(s.writtenExamDate), now)]),
+        : [dateRow("접수", toDisplayable(s.writtenApply), now), dateRow("시험", toDisplayable(s.writtenExamDate), now)]),
       row("응시료", toDisplayable(s.writtenFee), formatWon),
     ],
     guide: toDisplayable(s.writtenStudy),
@@ -112,9 +109,8 @@ export function PlanStages({ cert, schedule, now }: { cert: Cert; schedule: Sche
       : !schedule && cert.officialUrl
         ? { kind: "공식", href: cert.officialUrl }
         : null;
-  const previous = previousRound(schedule);
   const hasGuide = stages.some((s) => s.guide?.status === "shown");
-  const fields: AnyField[] = [...(previous ? [previous] : []), ...common.map((r) => r.field), ...stages.flatMap((s) => [...s.rows.map((r) => r.field), ...(s.guide ? [s.guide] : [])])];
+  const fields = [...common.map((r) => r.field), ...stages.flatMap((s) => [...s.rows.map((r) => r.field), ...(s.guide ? [s.guide] : [])])];
   const sources = new Set(fields.flatMap((f) => (f.status === "shown" ? [`${f.source} (기준일 ${formatDate(f.baseDate)})`] : [])));
 
   return (
@@ -134,7 +130,6 @@ export function PlanStages({ cert, schedule, now }: { cert: Cert; schedule: Sche
           <Rows items={common} />
         </div>
       ) : null}
-      {previous ? <PreviousRoundNote previous={previous.value} /> : null}
       <ol className="mt-4 flex flex-col">
         {stages.map(({ title, rows, guide }, i) => (
           <li key={title} aria-label={title} className="relative flex gap-3 pb-7 last:pb-0">
@@ -173,20 +168,6 @@ export function PlanStages({ cert, schedule, now }: { cert: Cert; schedule: Sche
         </p>
       ) : null}
     </section>
-  );
-}
-
-/** 지난 회차 참고. 앞으로의 날짜로 읽히지 않게 남은 날을 붙이지 않고, 지난 일정이라고 적는다 (past-schedule) */
-function PreviousRoundNote({ previous }: { previous: PreviousRound }) {
-  return (
-    <div className="mt-3 rounded-xl border border-dashed border-slate-300 p-4 text-[15px] leading-relaxed" data-slot="previous-round">
-      <p className="font-semibold text-foreground">
-        지난 일정 참고 · {previous.year}년 {previous.round}
-      </p>
-      <p className="text-muted-foreground">접수 {period(previous.apply)}</p>
-      {previous.examDate ? <p className="text-muted-foreground">시험 {formatDate(previous.examDate)}</p> : null}
-      <p className="mt-2 text-sm break-keep text-muted-foreground">{previous.year + 1}년 날짜는 이와 다를 수 있어요.</p>
-    </div>
   );
 }
 

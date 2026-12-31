@@ -4,7 +4,6 @@ import { BackLinkView } from "@/components/cert/back-link";
 import { daysUntil } from "@/lib/d-day";
 import { selectMaterials } from "@/lib/materials";
 import { nextExam, noDateText, type NextExam } from "@/lib/next-exam";
-import { notAnnouncedText, previousRound } from "@/lib/previous-round";
 import { isStudyPlanLabel, planButtonLabel, STUDY_PLAN_LABEL } from "@/lib/study-plan";
 import { useNow } from "@/lib/use-now";
 import { getSchedule } from "@/mocks/schedules";
@@ -22,7 +21,6 @@ export function StudyPlan({ cert }: { cert: Cert }) {
   const exam = nextExam(cert, schedule, now);
   const label = planButtonLabel(cert, schedule, exam);
   const isPlan = isStudyPlanLabel(label);
-  const previous = previousRound(schedule);
 
   return (
     <div
@@ -43,7 +41,7 @@ export function StudyPlan({ cert }: { cert: Cert }) {
       </header>
       {/* PC에서는 제목 아래에서 두 칸이 같은 높이로 시작하고, 오른쪽 칸 위에 남은 날, 아래에 교재. 휴대폰에서는 남은 날 → 단계 → 교재 순서 */}
       <div className="lg:col-start-2 lg:row-start-3">
-        <Countdown exam={exam} now={now} notAnnounced={previous ? notAnnouncedText(previous.value) : null} />
+        <Countdown exam={exam} now={now} />
       </div>
       <div className="lg:col-start-1 lg:row-span-2 lg:row-start-3">
         <PlanStages cert={cert} schedule={schedule} now={now} />
@@ -55,7 +53,7 @@ export function StudyPlan({ cert }: { cert: Cert }) {
   );
 }
 
-function Countdown({ exam, now, notAnnounced }: { exam: NextExam; now: Date | undefined; notAnnounced: string | null }) {
+function Countdown({ exam, now }: { exam: NextExam; now: Date | undefined }) {
   return (
     <section aria-label="남은 날" className="rounded-2xl bg-foreground p-5">
       {exam.kind === "date" ? (
@@ -70,11 +68,6 @@ function Countdown({ exam, now, notAnnounced }: { exam: NextExam; now: Date | un
               시험 기간의 첫날 기준이에요. 실제 시험일은 접수할 때 확인해 주세요.
             </p>
           ) : null}
-        </>
-      ) : notAnnounced ? (
-        <>
-          <p className="text-lg leading-snug font-bold break-keep text-background">{notAnnounced}</p>
-          <p className="mt-1.5 text-[15px] leading-relaxed break-keep text-slate-300">날짜가 나오기 전에 공부법부터 시작해 보세요.</p>
         </>
       ) : (
         <p className="text-lg leading-snug font-bold break-keep text-background">{noDateText(exam)}</p>

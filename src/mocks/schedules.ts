@@ -22,7 +22,6 @@ const KORCHAM = "대한상공회의소 자격평가사업단";
 const KIDP = "한국디자인진흥원 2027년 시험 안내";
 const KAIT = "한국정보통신진흥협회 2027년 시험 안내";
 const DATAQ = "데이터자격검정";
-const DATAQ_CALENDAR = "데이터자격검정 2026년 시험 일정";
 const DATAQ_FEE = "데이터자격검정 검정수수료 안내";
 const SECONDARY = "민간 사이트 정리 (시행처 원문 대조 전)";
 const KGQ = "한국콘텐츠진흥원 게임국가기술자격검정";
@@ -118,8 +117,6 @@ export const schedules: Schedule[] = [
     applyUrl: ok("https://www.dataq.or.kr/", DATAQ),
     writtenApply: pending({ start: "2027-02-01", end: "2027-02-05" }),
     writtenExamDate: pending("2027-03-13"),
-    // TODO(확인 필요): 제60회 시험일은 시행처 달력 캡처에서 가려져 있어 넣지 않았다
-    previousRound: ok({ year: 2026, round: "제60회", apply: { start: "2026-02-02", end: "2026-02-06" } }, DATAQ_CALENDAR, ARCH_DATE),
     writtenFee: ok(50000, DATAQ_FEE, NOTICE_DATE),
     writtenStudy: ok(
       {
@@ -137,11 +134,6 @@ export const schedules: Schedule[] = [
     applyUrl: ok("https://www.dataq.or.kr/", DATAQ),
     writtenApply: pending({ start: "2027-01-25", end: "2027-01-29" }),
     writtenExamDate: pending("2027-02-27"),
-    previousRound: ok(
-      { year: 2026, round: "제48회", apply: { start: "2026-01-05", end: "2026-01-09" }, examDate: "2026-02-07" },
-      DATAQ_CALENDAR,
-      ARCH_DATE,
-    ),
     writtenFee: ok(50000, DATAQ_FEE, NOTICE_DATE),
     writtenStudy: ok(
       {
